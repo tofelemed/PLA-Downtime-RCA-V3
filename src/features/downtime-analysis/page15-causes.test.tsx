@@ -145,13 +145,8 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
     expect(screen.queryByTestId('downtime-export')).toBeNull();
     view.unmount();
     view = open('&analysis=assets');
-    band = await screen.findByRole('group', { name: 'Downtime scope' }, LONG);
-    const exporter = await within(band).findByTestId('downtime-export');
-    expect((band.querySelector('[data-band-line="1"]') as HTMLElement).lastElementChild).toContainElement(exporter);
-    view.unmount();
-    actAs('operator');
-    open('&analysis=assets');
     await screen.findByTestId('bad-actors', {}, LONG);
+    // owner 13 Dec 2026: no export on analysis pages (Reports exports)
     expect(screen.queryByTestId('downtime-export')).toBeNull();
   });
 

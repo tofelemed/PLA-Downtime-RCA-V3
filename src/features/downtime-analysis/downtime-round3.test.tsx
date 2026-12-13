@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { DataCoverageView, KpiAggregateView } from '@/api/v2/types/reports';
 import { EventHubEnvContext, type EventHubEnv } from '@/features/event-hub/use-event-hub-env';
@@ -64,18 +64,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Downtime round-3 QA fixes', () => {
-  it('N5: the summary states the data coverage and names the periods without an approved plan, in its one note', async () => {
+  it('N5: the summary states the data coverage and names the periods without an approved plan, in its one "!"', async () => {
     const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
     render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper });
-    const note = screen.getByTestId('snapshot-incomplete');
-    expect(note).toContainElement(screen.getByTestId('data-coverage'));
-    expect(screen.getByTestId('data-coverage')).toHaveTextContent('data covers 43 % of the window');
-    expect(screen.getByTestId('data-coverage')).not.toHaveTextContent('not counted as scheduled or available time');
-    // page 13 ruling 10: what the coverage means is in the card's help, not behind its own ⓘ
+    const glyph = screen.getByTestId('kpi-summary-notices');
+    expect(glyph).toHaveAccessibleName(expect.stringContaining('Data covers 43 % of the window.'));
+    expect(glyph).toHaveAccessibleName(expect.stringContaining('4 periods in this window: No approved plan or declared target covers this period.'));
+    expect(glyph).not.toHaveAccessibleName(expect.stringContaining('not counted as scheduled or available time'));
+    // page 13 ruling 10: what the coverage means is not behind its own ⓘ
     expect(screen.queryByRole('button', { name: 'About Data coverage' })).toBeNull();
-    expect(note).toContainElement(screen.getByTestId('data-coverage-no-plan'));
-    expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent('4 periods in this window: No approved plan or declared target covers this period');
     expect(screen.getByTestId('kpi-scheduled_availability')).toHaveTextContent('93.8 %');
     expect(reasonText('no_known_time')).toBe('No state data covers this window');
   });
@@ -90,33 +88,12 @@ describe('Downtime round-3 QA fixes', () => {
     expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent(/^1 period in this window/);
   });
 
-  it('L17: the controllable view is kept in the URL', async () => {
+  it('owner 13 Dec 2026: the controllable availability is shown by default, no "Show controllable view" switch', async () => {
     const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    let search = '';
-    const Probe = () => {
-      search = useLocation().search;
-      return null;
-    };
-    render(<><KpiSummary bundle={result.current} filters={FILTERS} /><Probe /></>, { wrapper });
-    expect(screen.queryByTestId('kpi-controllable_availability')).toBeNull();
-    fireEvent.click(screen.getByTestId('controllable-switch'));
-    expect(new URLSearchParams(search).get('controllable')).toBe('1');
+    render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper });
     expect(screen.getByTestId('kpi-controllable_availability')).toBeInTheDocument();
-  });
-
-  it('L17: a reload with controllable=1 opens the controllable view', async () => {
-    const reload = ({ children }: { children: ReactNode }) => (
-      <MemoryRouter initialEntries={[`/downtime?${SEARCH}&controllable=1`]}>
-        <QueryClientProvider client={client}>
-          <EventHubEnvContext.Provider value={ENV}>{children}</EventHubEnvContext.Provider>
-        </QueryClientProvider>
-      </MemoryRouter>
-    );
-    const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper: reload });
-    await waitFor(() => expect(result.current.data).toBeDefined());
-    render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper: reload });
-    expect(screen.getByTestId('controllable-switch')).toHaveAttribute('data-state', 'checked');
+    expect(screen.queryByTestId('controllable-switch')).toBeNull();
   });
 
   it('L23 / cleanup: export reason on hover and focus; no unit chip or page subtitle', async () => {

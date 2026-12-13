@@ -36,7 +36,7 @@ export function RevisionSelect({ approvedOnly, onChange }: { approvedOnly: boole
 /** Micro-stops in the period figures (page 13 ruling 6): a checkbox whose label says what it does; no hover text. */
 export function MicroStopsToggle({ checked, onChange }: { checked: boolean; onChange: Patch }) {
   return (
-    <div className="flex h-9 items-center gap-2">
+    <div className="flex h-8 items-center gap-2 text-[13px]">
       <Checkbox id="downtime-micro" checked={checked} onCheckedChange={(value) => onChange({ includeMicroStops: value === true })} />
       <Label htmlFor="downtime-micro">Include micro-stops</Label>
     </div>

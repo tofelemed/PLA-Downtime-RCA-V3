@@ -88,7 +88,7 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
     expect(screen.queryByTestId('period-selection-note')).toBeNull();
   });
 
-  it('snapshot pages: one Provisional badge on the summary card (runs in its help); the export and its reason stay', async () => {
+  it('snapshot pages: one Provisional badge on the summary card; no export on the page (owner 13 Dec 2026)', async () => {
     openDowntime(`/downtime?${WINDOW}`);
     const status = await screen.findByTestId('snapshot-runs');
     expect(status).toHaveAttribute('data-run-ids', 'run-1,run-2');
@@ -96,19 +96,16 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
     expect(within(status).getByTestId('figure-status')).toHaveAttribute('data-tone', 'warning');
     expect(screen.queryByRole('button', { name: 'About Provisional figures' })).toBeNull();
     await waitFor(() => expect(screen.getAllByText('Provisional', { ignore: 'option, script, style' })).toHaveLength(1));
-    expect(screen.getByTestId('downtime-export')).toBeDisabled();
-    expect(screen.queryByTestId('disabled-reason')).toBeNull();
-    expect(screen.getByTestId('downtime-export-reason')).toHaveAttribute('title', expect.stringContaining('choose “Approved only”'));
-    expect(document.body.textContent).not.toMatch(/tick “Approved only”/);
-    // page 13 ruling 8: the badge sits on the summary card's title line, not in the page header
-    expect(screen.getByRole('heading', { level: 2, name: 'Downtime summary' }).closest('[data-testid="section-head"]')).toContainElement(status);
+    expect(screen.queryByTestId('downtime-export')).toBeNull();
+    // page 13 ruling 8: the badge sits on the summary card's head, not in the page header
+    expect(screen.getByRole('heading', { level: 2, name: 'Downtime summary' }).closest('[data-testid="card-head"]')).toContainElement(status);
   });
 
-  it('filters: the band card — Units, Revision on line 1 (the window is the header\'s, round 3); what, class, trend step, micro-stops on line 2; h-9 controls named by their options', async () => {
+  it('filters: one row, no card (owner 13 Dec 2026) — Units, products, shifts, crews, Revision, class, trend step, micro-stops (the window is the header\'s, round 3); h-8 controls named by their options', async () => {
     openDowntime(`/downtime/trends?${WINDOW}`);
     const band = await screen.findByTestId('downtime-filters');
-    expect(band).toHaveClass('rounded-lg', 'border', 'bg-card');
-    const order = ['filter-units', 'downtime-revision', 'filter-products', 'filter-shifts', 'filter-crews', 'downtime-class', 'downtime-trend', 'downtime-micro'];
+    expect(band).not.toHaveClass('border');
+    const order = ['filter-units', 'filter-products', 'filter-shifts', 'filter-crews', 'downtime-revision', 'downtime-class', 'downtime-trend', 'downtime-micro'];
     const found = Array.from(band.querySelectorAll('[data-testid], select, button[role="checkbox"]'))
       .map((node) => node.getAttribute('data-testid') ?? node.id)
       .filter((id, index, all) => order.includes(id) && all.indexOf(id) === index);
@@ -136,16 +133,17 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
 });
 
 describe('Downtime analysis cleanup: Overview', () => {
-  it('summary tiles: dashboard tiles without an ⓘ (definitions in the card help); no current-stops or trend caption', async () => {
+  it('summary figures: KPI cards, the meaning on hover only (owner P01); the trend has no "?"', async () => {
     openDowntime(`/downtime?${WINDOW}`);
-    const tile = await screen.findByTestId('kpi-downtime_total');
-    expect(within(tile).getByText('Total downtime').className).toContain('uppercase');
+    const card = await screen.findByTestId('kpi-downtime_total-card');
+    expect(within(card).getByText('Total downtime')).toBeInTheDocument();
+    expect(within(card).getByRole('tooltip')).toHaveTextContent(/Union of stop time/);
     expect(screen.queryByRole('button', { name: 'About Total downtime' })).toBeNull();
-    const text = document.body.textContent ?? '';
+    const shown = [...document.body.querySelectorAll('*')].filter((node) => node.children.length === 0 && !node.closest('[role="tooltip"]')).map((node) => node.textContent ?? '').join(' ');
     for (const caption of [/Union of stop time/, /Run time ÷ scheduled time/, /Current stops are live/, /Buckets use the plant/, /Share of stop time with a reason code/]) {
-      expect(text).not.toMatch(caption);
+      expect(shown).not.toMatch(caption);
     }
-    expect(screen.getByRole('button', { name: 'About this card: Downtime by day' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: Downtime by day' })).toBeNull();
     expect(screen.queryByText('More downtime figures')).toBeNull();
   });
 

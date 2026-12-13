@@ -73,13 +73,14 @@ const openHelp = async () => {
 };
 
 describe('page 17: header, band and carried filters (rulings 1–3)', () => {
-  it('header is the eyebrow and the title', async () => {
+  it('header is the eyebrow and the title, the filters top right (owner 13 Dec 2026)', async () => {
     open();
     const h1 = await screen.findByRole('heading', { level: 1 });
     expect(h1).toHaveTextContent(/^Reliability \(MTBF\/MTTR\)$/);
     const header = h1.closest('header') as HTMLElement;
     expect(header).toHaveTextContent(/^Downtime analysis/);
-    expect(within(header).queryByRole('button')).toBeNull();
+    const band = within(header).getByRole('group', { name: 'Downtime scope' });
+    expect(within(header).getAllByRole('button').every((button) => band.contains(button))).toBe(true);
     expect(within(header).queryByTestId('figure-status')).toBeNull();
   });
 

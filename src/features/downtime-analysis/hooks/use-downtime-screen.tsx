@@ -1,11 +1,10 @@
-import { useState, type ReactNode } from 'react';
-import { reportSnapshot } from '@/api/v2/queries/reports';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import type { DowntimeView } from '@/features/analysis-navigation/analysis-pages';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { SnapshotBadge } from '../components/snapshot-badge';
 import { pageBundleQuery } from '../model/bundle-views';
-import { reportBase } from '../model/downtime-filters';
+import { overviewFilters } from '../model/overview-grain';
 import { downtimeViewsOf } from '../model/page-modes';
 import { downtimePageSettings } from '../model/page-settings';
 import { useCausesMode } from './use-causes-mode';
@@ -33,7 +32,7 @@ function statusOf(view: DowntimeView, settings: Settings, response: DowntimeBund
 /**
  * Everything one Downtime page needs: the filters, its settings and row of views, the page snapshot and — built once —
  * the snapshot's status badge for the page's first snapshot card (page 13 ruling 8). `waiting`: Causes & Pareto does not
- * know its default view yet (page 15 ruling 3).
+ * know its default view yet (page 15 ruling 3). The Overview's snapshot steps its trend by the window (`overviewFilters`).
  */
 export function useDowntimeScreen(view: DowntimeView) {
   const env = useEventHubEnv();
@@ -44,11 +43,11 @@ export function useDowntimeScreen(view: DowntimeView) {
   const causes = useCausesMode(filters.unitIds[0]);
   const settings = downtimePageSettings(view, view === 'causes' ? withAnalysis(params, causes.mode) : params);
   const views = downtimeViewsOf(view, { isDeclared: causes.isDeclared });
-  const bundle = useDowntimeBundle(pageBundleQuery(filters, view, settings.mode), env.timezone, settings.bundled);
-  const snapshot = settings.bundled && bundle.data ? reportSnapshot(bundle.data, reportBase(filters)) : null;
+  const snapshotFilters = useMemo(() => (view === 'overview' ? overviewFilters(filters) : filters), [view, filters]);
+  const bundle = useDowntimeBundle(pageBundleQuery(snapshotFilters, view, settings.mode), env.timezone, settings.bundled);
   const status = statusOf(view, settings, bundle.data, filters.approvedOnly);
   return {
-    env, filters, change, clearDates, params, settings, views, bundle, snapshot, status, waiting: view === 'causes' && causes.waiting,
+    env, filters, change, clearDates, params, settings, views, bundle, status, waiting: view === 'causes' && causes.waiting,
     closing, setClosing, coding, setCoding,
   };
 }

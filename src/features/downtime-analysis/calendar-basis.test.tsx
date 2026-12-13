@@ -100,17 +100,19 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     await renderSummary();
     const section = screen.getByTestId('calendar-basis');
     expect(within(section).getByTestId('calendar-basis-badge')).toHaveTextContent(CALENDAR_BASIS_BADGE);
-    expect(within(section).getByTestId('calendar-basis-unit')).toHaveTextContent('Blow moulding: 18 Oct 2026');
-    expect(within(section).getByTestId('calendar-basis-unit')).not.toHaveTextContent('default OEE policy');
+    // owner 13 Dec 2026: the units and their days are the badge's hover, no text rows
+    expect(within(section).getByTestId('calendar-basis-badge')).toHaveAttribute('data-units', 'Blow moulding: 18 Oct 2026');
+    expect(within(section).getByTestId('calendar-basis-badge')).not.toHaveAttribute('title', expect.stringContaining('default OEE policy'));
     const tiles = within(section).getByTestId('calendar-basis-tiles');
     expect(within(tiles).getByTestId('kpi-calendar-calendar_availability')).toHaveTextContent('91.7 %');
-    expect(within(tiles).getByTestId('kpi-calendar-calendar_availability')).not.toHaveTextContent('not ISO 22400 availability');
+    expect(within(tiles).getByTestId('kpi-calendar-calendar_availability-card')).toHaveAccessibleDescription(expect.stringContaining('not ISO 22400 availability'));
     // page 13 ruling 10: the calendar basis is explained in the summary's help, not behind tile ⓘ
     expect(screen.queryByRole('button', { name: 'About Calendar availability' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Calendar basis' })).toBeNull();
     expect(section).not.toHaveTextContent('Computed from the stops over 24 h');
     expect(within(tiles).getByTestId('kpi-calendar-stop_count')).toHaveAttribute('data-value', '2');
-    expect(within(tiles).getByTestId('kpi-calendar-mtbf')).toHaveTextContent('MTBF—Not availableNo failures in the window');
+    expect(within(tiles).getByTestId('kpi-calendar-mtbf-card')).toHaveAccessibleDescription(expect.stringMatching(/^Not available: No failures in the window\./));
+    expect(within(within(tiles).getByTestId('kpi-calendar-mtbf-card')).getByTestId('kpi-card-value')).toHaveTextContent(/^—$/);
     expect(tileInfo(CALENDAR_TILES[4], { quality: 'unavailable', reason: 'no_failures' } as KpiAggregateView)).toContain(reasonText('no_failures') ?? '-');
     // the calculated tiles keep the run-based values: nothing is added up in the browser
     // P4 follow-up 2: one tile per id on the card; the calendar tiles carry their own ids
@@ -128,7 +130,7 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     expect(card).toHaveTextContent('Plant rule not configured');
     expect(card).toHaveTextContent('OEE rules is not configured');
     expect(within(card).getByTestId('plant-rule-link')).toHaveAttribute('href', '/setup/loss-accounting#plant-rule-oee_policy');
-    expect(screen.queryByTestId('calendar-basis-unit')).toBeNull();
+    expect(screen.queryByTestId('calendar-basis-badge')).toBeNull();
     expect(card.querySelector('[data-value]')).toBeNull();
   });
 
@@ -140,9 +142,10 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('says why the calendar basis is left out under a filter only calculated periods carry', () => {
-    render(<CalendarBasisSection calendar={{ ...CALENDAR, omitted: 'approved_only', units: [] }} filters={FILTERS} />, { wrapper });
-    expect(screen.getByTestId('calendar-basis-omitted')).toHaveTextContent('Approved only');
+  it('says why the calendar basis is left out under a filter only calculated periods carry, as a line of the summary\'s "!"', async () => {
+    serve({ ...CALENDAR, omitted: 'approved_only', units: [] });
+    await renderSummary();
+    expect(screen.getByTestId('kpi-summary-notices')).toHaveAccessibleName(expect.stringContaining('“Approved only” counts calculated periods only.'));
     expect(screen.queryByTestId('calendar-basis-badge')).toBeNull();
   });
 

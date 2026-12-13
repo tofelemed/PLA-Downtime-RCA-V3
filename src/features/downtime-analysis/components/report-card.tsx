@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
+import { ReportCard as SplitHeadCard } from '@/features/pla-analytics/components/report-card';
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { isIncomplete, snapshotNoteText } from '@/features/pla-analytics/model/snapshot-basis';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
@@ -9,6 +10,7 @@ import { policyVersionsLabel } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { StatusIcon } from '@/lib/icons';
 import { formatRatio, INCOMPLETE_EXTRA } from '../model/kpi-display';
 import { FigureStatus } from './figure-status';
@@ -78,6 +80,13 @@ export interface ReportCardProps {
   legend?: ReactNode;
   /** opt-in: the card's visible top line in the title's place, before the status (the reason level path, page 15 ruling 6) */
   lead?: ReactNode;
+  /**
+   * opt-in (owner 13 Dec 2026, the PLA card head): one slim head row — the title and the status badge at the start, the
+   * actions, the "?" and the card's ONE "!" (`notices`, one hover line each) at the end; no note rows in the card
+   */
+  splitHead?: boolean;
+  /** with `splitHead`: the card's notices, behind its one "!" (none: no glyph) */
+  notices?: readonly string[];
   children: ReactNode;
 }
 
@@ -102,6 +111,7 @@ function titleAsideOf({ title, info, status, response, showMeta = true, approved
  */
 export function ReportCard(props: ReportCardProps) {
   const { title, testId, note, actions, help, titleHidden } = props;
+  if (props.splitHead) return <SplitReportCard {...props} />;
   return (
     <Section framed title={title} titleHidden={titleHidden} titleAside={titleAsideOf(props) ?? undefined} actions={actions} help={help}>
       <div className="space-y-3">
@@ -111,6 +121,19 @@ export function ReportCard(props: ReportCardProps) {
         </div>
       </div>
     </Section>
+  );
+}
+
+/** The `splitHead` card: the PLA report card's slim head, the status as its badge and the notices as its one "!". */
+function SplitReportCard(props: ReportCardProps) {
+  const { title, testId, actions, help, titleHidden, status, notices = [] } = props;
+  const glyph = notices.length > 0 ? <WarnGlyph text={notices} testId={`${testId}-notices`} /> : undefined;
+  return (
+    <SplitHeadCard title={title} titleHidden={titleHidden} help={help} badge={status} titleAside={glyph} actions={actions} splitHead>
+      <div data-testid={testId} className="space-y-2">
+        <CardBody {...props} sharedStatus />
+      </div>
+    </SplitHeadCard>
   );
 }
 

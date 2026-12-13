@@ -1,18 +1,10 @@
 import type { KpiAggregateView } from '@/api/v2/types/reports';
 import { KpiTile, type KpiDrill } from '@/features/pla-analytics/dashboard/kpi-tile';
 import { unavailableReason } from '@/features/pla-analytics/dashboard/kpi-unavailable';
-import { DurationText } from '@/features/ux-kit/duration-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
-import { useCalendarPreference } from '@/lib/dates';
-import { formatCount, formatRatio, tileInfo, type TileSpec } from '../model/kpi-display';
-
-function TileValue({ spec, value }: { spec: TileSpec; value: string }) {
-  const { digits } = useCalendarPreference();
-  if (spec.kind === 'duration') return <DurationText seconds={value} />;
-  if (spec.kind === 'ratio') return <>{formatRatio(value, 1, digits)}</>;
-  return <>{formatCount(value, digits)}</>;
-}
+import { tileInfo, type TileSpec } from '../model/kpi-display';
+import { FigureValue } from './figure-value';
 
 export interface FigureTileProps {
   spec: TileSpec;
@@ -64,7 +56,7 @@ export function FigureTile(props: FigureTileProps) {
     <div className="h-full min-w-0" data-testid={`${idPrefix}${spec.metric}`} data-value={value ?? ''}>
       <KpiTile
         spec={{ title: spec.title, info: info ? tileInfo(spec, view) : undefined }}
-        value={value === null ? null : <span data-testid="kpi-value"><TileValue spec={spec} value={value} /></span>}
+        value={value === null ? null : <span data-testid="kpi-value"><FigureValue spec={spec} value={value} /></span>}
         testId={`${idPrefix}${spec.metric}-tile`}
         drill={value === null || !drill ? undefined : drill}
         caption={captionOf(props)}

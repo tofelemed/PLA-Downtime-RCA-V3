@@ -64,56 +64,59 @@ afterEach(() => {
 /** The page has its views and cards: Causes & Pareto drops its skeleton once the plant's accounting mode is read. */
 const settled = () => waitFor(() => expect(screen.queryByTestId('causes-mode-loading')).toBeNull());
 
-/** Page 13 rulings 2–7 and the controller's band ruling: the five Downtime pages share the band; no foot strip (owner 9 Dec 2026). */
-describe('the downtime band on every page', () => {
-  it.each(DOWNTIME_PAGES.map((page) => page.path))('%s: the band, and no foot strip', async (path) => {
+/** The filter controls of the group, in order (inputs, selects, comboboxes, checkboxes). */
+const controlsOf = (group: HTMLElement) => Array.from(group.querySelectorAll('input, select, button[role="combobox"], button[role="checkbox"]'));
+
+/** Owner 13 Dec 2026 (the PLA pattern): no tab row, no export, no foot strip; filters top right or one row under the title. */
+describe('the downtime filters on every page', () => {
+  it.each(DOWNTIME_PAGES.map((page) => page.path))('%s: units first, no tab row, export or foot strip', async (path) => {
     open(`${path}?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    const first = band.querySelector('input, select, button');
-    expect(first).toBe(within(band).getByRole('combobox', { name: 'Units' }));
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(controlsOf(group)[0]).toBe(within(group).getByRole('combobox', { name: 'Units' }));
     await settled();
+    expect(screen.queryByRole('navigation', { name: 'Downtime analysis pages' })).toBeNull();
+    expect(screen.queryByTestId('downtime-export')).toBeNull();
     expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it('no page keeps a mode select: Trends starts its filters line with Products (page 16 ruling 3)', async () => {
-    open(`/downtime/trends?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    const line2 = within(band).getByRole('group', { name: 'Filters' });
-    expect(within(band).queryByText('Compare')).toBeNull();
-    expect(line2.querySelector('select, input, button')).toBe(within(line2).getByRole('combobox', { name: 'Products' }));
-    expect(within(line2).getByLabelText('Trend by')).toHaveValue('day');
-    expect([...(within(line2).getByLabelText('Trend by') as HTMLSelectElement).options].map((option) => option.text)).toEqual(['By shift', 'By day', 'By week', 'By month']);
+  it.each(['/downtime', '/downtime/reliability'])('%s (no views): the filters sit in the page header, top right', async (path) => {
+    open(`${path}?${WINDOW}`);
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(group.closest('header')).not.toBeNull();
+    expect(group).toHaveClass('justify-end');
+    expect(screen.queryByTestId('view-row')).toBeNull();
+    expect(within(group).queryByTestId('view-fields')).toBeNull();
   });
 
-  it.each([
-    ['/downtime', true],
-    ['/downtime/trends', true],
-    ['/downtime/causes?analysis=assets', true],
-    ['/downtime/stops', false],
-    ['/downtime/reliability', false],
-    ['/downtime/causes', false],
-  ])('export only on bundle pages, at the band end: %s', async (path, shown) => {
-    open(`${path}${path.includes('?') ? '&' : '?'}${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+  it.each(['/downtime/stops', '/downtime/causes', '/downtime/trends'])('%s (views): views top right, one left-aligned filter row under the title', async (path) => {
+    open(`${path}?${WINDOW}`);
     await settled();
-    const exporter = within(band).queryByTestId('downtime-export');
-    if (!shown) {
-      expect(exporter).toBeNull();
-      return;
-    }
-    expect(exporter).not.toBeNull();
-    const line1 = band.querySelector('[data-band-line="1"]') as HTMLElement;
-    expect(line1.lastElementChild).toContainElement(exporter);
+    const views = await screen.findByTestId('view-row');
+    expect(views.closest('header')).not.toBeNull();
+    const group = screen.getByRole('group', { name: 'Downtime scope' });
+    expect(group.closest('header')).toBeNull();
+    expect(group).toHaveClass('w-full', 'justify-start');
+    expect(within(group).getByTestId('view-fields')).toBeInTheDocument();
+    expect(within(group).getByTestId('view-action')).toBeInTheDocument();
+  });
+
+  it('no page keeps a mode select: on Trends Products follows Units; Trend by keeps its steps (page 16 ruling 3)', async () => {
+    open(`/downtime/trends?${WINDOW}`);
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(within(group).queryByText('Compare')).toBeNull();
+    expect(controlsOf(group)[1]).toBe(within(group).getByRole('combobox', { name: 'Products' }));
+    expect(within(group).getByLabelText('Trend by')).toHaveValue('day');
+    expect([...(within(group).getByLabelText('Trend by') as HTMLSelectElement).options].map((option) => option.text)).toEqual(['By shift', 'By day', 'By week', 'By month']);
   });
 
   it('products apply when the list closes', async () => {
     open(`/downtime?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    fireEvent.click(within(band).getByRole('button', { name: 'Show all products' }));
-    fireEvent.click(await within(band).findByRole('option', { name: 'Film grade · HD1' }));
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    fireEvent.click(within(group).getByRole('button', { name: 'Show all products' }));
+    fireEvent.click(await within(group).findByRole('option', { name: 'Film grade · HD1' }));
     expect(new URLSearchParams(search).has('products')).toBe(false);
-    fireEvent.keyDown(within(band).getByRole('combobox', { name: 'Products' }), { key: 'Escape' });
+    fireEvent.keyDown(within(group).getByRole('combobox', { name: 'Products' }), { key: 'Escape' });
     await waitFor(() => expect(new URLSearchParams(search).getAll('products')).toEqual(['p1']));
   });
 
@@ -124,17 +127,26 @@ describe('the downtime band on every page', () => {
     fireEvent.click(box);
     await waitFor(() => expect(new URLSearchParams(search).get('micro')).toBe('1'));
   });
-});
 
-/** `matchMedia` answering `(min-width: Npx)` for a window `width` px wide. */
-function viewport(width: number) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
+  it('Stops: the schedule class ends the scope fields; the timeline drops it', async () => {
+    const { unmount } = open(`/downtime/stops?${WINDOW}`);
+    let group = await screen.findByRole('group', { name: 'Downtime scope' });
+    await settled();
+    expect(controlsOf(group).at(-1)).toBe(within(group).getByLabelText('Schedule class'));
+    unmount();
+    open(`/downtime/stops?${WINDOW}&presentation=timeline`);
+    group = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(within(group).queryByLabelText('Schedule class')).toBeNull();
+  });
+
+  it('Causes on Lost production: the scope fields end with Revision, no mode select (page 15 ruling 4)', async () => {
+    open(`/downtime/causes?${WINDOW}`);
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    await settled();
+    expect(controlsOf(group).at(-1)).toBe(within(group).getByLabelText('Revision'));
+    expect(within(group).queryByLabelText('Rank by')).toBeNull();
+  });
+});
 
 /** Unprefixed width classes wider than a 390 px phone's content (390 − 2 × 16 px gutter). */
 function tooWide(root: HTMLElement): string[] {
@@ -147,96 +159,11 @@ function tooWide(root: HTMLElement): string[] {
   });
 }
 
-/** Screenshot check F1 (PLA pages 1–8 pattern, UI review X2): on a phone the band is one summary button with every control in its sheet. */
-describe('the downtime band on a phone', () => {
-  it.each(DOWNTIME_PAGES.map((page) => page.path))('%s: one summary button; no band control or wide element on the page', async (path) => {
-    viewport(390);
+describe('the downtime filters on a phone', () => {
+  it.each(DOWNTIME_PAGES.map((page) => page.path))('%s: no wide element on the page', async (path) => {
     open(`${path}?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    await screen.findByRole('group', { name: 'Downtime scope' });
     await settled();
-    expect(within(band).getAllByRole('button')).toEqual([within(band).getByTestId('band-summary')]);
-    expect(within(band).queryByRole('combobox')).toBeNull();
-    expect(screen.queryByLabelText('From')).toBeNull();
-    expect(screen.queryByTestId('downtime-export')).toBeNull();
     expect(tooWide(screen.getByTestId('downtime-analysis'))).toEqual([]);
-  });
-
-  it('the button reads the scope; its sheet holds line 1, line 2 and the export, in that order', async () => {
-    viewport(390);
-    open(`/downtime?${WINDOW}&class=planned`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    // the production day (06:00) comes with the plant's site, so the range settles once the site is read
-    fireEvent.click(await within(band).findByRole('button', { name: 'Downtime scope: HDPE Extruder 1 · 13 Oct – 11 Nov 2026 · Include drafts · Planned' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Downtime scope' });
-    const order = [
-      within(sheet).getByRole('combobox', { name: 'Units' }),
-      within(sheet).getByLabelText('Revision'), within(sheet).getByRole('combobox', { name: 'Products' }), within(sheet).getByLabelText('Schedule class'),
-      within(sheet).getByRole('checkbox', { name: 'Include micro-stops' }), within(sheet).getByTestId('downtime-export'),
-    ];
-    expect(order.slice(1).every((node, i) => order[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-  });
-
-  it('a rolling window reads by its name; narrowing filters are named, defaults are not', async () => {
-    viewport(390);
-    open('/downtime/trends?window=30d&products=p1&micro=1');
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    await waitFor(() => expect(within(band).getByRole('button', { name: 'Downtime scope: All units · Last 30 days · Include drafts · Film grade · HD1 · Include micro-stops' })).toBeInTheDocument());
-  });
-});
-
-/** Screenshot check F2: line 2's fields have fixed widths (as page 10's band), so the line keeps one row at 1440. */
-describe('the filters line keeps one row', () => {
-  it('fixed widths on the search fields and selects of line 2', async () => {
-    open(`/downtime/trends?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    const line2 = within(band).getByRole('group', { name: 'Filters' });
-    for (const name of ['Products', 'Shifts', 'Crews']) expect(within(line2).getByRole('combobox', { name }).parentElement).toHaveClass('sm:w-40');
-    expect(within(line2).getByLabelText('Schedule class')).toHaveClass('sm:w-36');
-    expect(within(line2).getByLabelText('Trend by')).toHaveClass('sm:w-32');
-  });
-});
-
-/** Page 14 screenshot check F2: a line 2 that would hold one control is not drawn; the control ends line 1 (as page 10's band). */
-describe('one control joins line 1', () => {
-  const lines = (band: HTMLElement) => ({ one: band.querySelector('[data-band-line="1"]') as HTMLElement, two: band.querySelector('[data-band-line="2"]') });
-
-  it.each([
-    ['/downtime/stops', 'Schedule class'],
-  ])('%s: one band row, the single control at its end', async (path, label) => {
-    open(`${path}?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    await settled();
-    const { one, two } = lines(band);
-    expect(two).toBeNull();
-    expect(within(band).queryByRole('group', { name: 'Filters' })).toBeNull();
-    const control = within(one).getByLabelText(label);
-    const controls = Array.from(one.querySelectorAll('input, select, button[role="combobox"]'));
-    expect(controls[controls.length - 1]).toBe(control);
-  });
-
-  it('/downtime/causes on Lost production: one band row ending with Revision, no mode select (page 15 ruling 4)', async () => {
-    open(`/downtime/causes?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    await settled();
-    const { one, two } = lines(band);
-    expect(two).toBeNull();
-    const controls = Array.from(one.querySelectorAll('input, select, button[role="combobox"]'));
-    expect(controls[controls.length - 1]).toBe(within(one).getByLabelText('Revision'));
-    expect(within(band).queryByLabelText('Rank by')).toBeNull();
-  });
-
-  it.each(['/downtime', '/downtime/trends'])('%s: two rows, line 2 the filters', async (path) => {
-    open(`${path}?${WINDOW}`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    const { two } = lines(band);
-    expect(two).not.toBeNull();
-    expect(within(band).getByRole('group', { name: 'Filters' })).toContainElement(within(band).getByLabelText('Schedule class'));
-  });
-
-  it('the timeline and Reliability have no line 2 and nothing added to line 1', async () => {
-    open(`/downtime/stops?${WINDOW}&presentation=timeline`);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    expect(lines(band).two).toBeNull();
-    expect(within(band).queryByLabelText('Schedule class')).toBeNull();
   });
 });

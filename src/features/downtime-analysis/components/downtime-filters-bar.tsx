@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react';
-import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
+import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import type { ViewSlots } from '@/features/pla-analytics/components/view-slots-context';
 import { PageDatesChip } from '@/features/ux-kit/global-window';
-import { usePeriodSelectionOptions } from '../hooks/use-period-selection-options';
-import { useDowntimeBandSummary } from '../hooks/use-downtime-band-summary';
-import { choiceSummary } from '../model/band-summary';
+import { cn } from '@/lib/utils';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import type { DowntimeFilterScope } from '../model/page-settings';
 import { MicroStopsToggle, RevisionSelect, ScheduleSelect, TrendSelect } from './band-selects';
@@ -18,95 +16,65 @@ export interface DowntimeFiltersBarProps {
   onChange: (patch: Partial<DowntimeFilters>) => void;
   /** drops a link's dates (the header window applies again); null or absent while the header window is in force */
   onClearDates?: (() => void) | null;
-  /** the page's export at the band's far end (snapshot pages, money roles) */
-  end?: ReactNode;
+  /**
+   * a page with a row of views (owner 13 Dec 2026, the PLA pattern): the filters are one full-width row under the title,
+   * left aligned, the view's own fields after them and the view's action at the row's end
+   */
+  row?: Pick<ViewSlots, 'fieldsRef' | 'actionRef'>;
 }
 
 /** Which filters the page's figures take (the scope rules of `page-settings.ts`, unchanged). */
 function shownFilters({ scope = 'period', showTrend = true, showSchedule = true }: DowntimeFiltersBarProps) {
   return {
     period: scope === 'period',
+    revision: scope !== 'operational',
     schedule: showSchedule && (scope === 'period' || scope === 'operational'),
     trend: showTrend,
     micro: scope === 'period',
   };
 }
 
-/** The chosen products, shifts and crews in their fields' words ("Film grade", "2 shifts"); choices left at "all" give none. */
-function usePeriodWords(filters: DowntimeFilters): string[] {
-  const options = usePeriodSelectionOptions();
-  const narrowed = [
-    filters.productIds.length > 0 && choiceSummary(filters.productIds, options.products, { all: 'All products', many: (count) => `${count} products` }),
-    filters.shiftNames.length > 0 && choiceSummary(filters.shiftNames, options.shifts, { all: 'All shifts', many: (count) => `${count} shifts` }),
-    filters.crewIds.length > 0 && choiceSummary(filters.crewIds, options.crews, { all: 'All crews', many: (count) => `${count} crews` }),
-  ];
-  return narrowed.filter((word): word is string => Boolean(word));
+/** The units, the search field of the scope. */
+function UnitsField({ filters, onChange }: Pick<DowntimeFiltersBarProps, 'filters' | 'onChange'>) {
+  const env = useEventHubEnv();
+  return (
+    <ObjectSearchSelect
+      label="Units"
+      allLabel="All units"
+      manyLabel={(count) => `${count} units`}
+      testId="filter-units"
+      options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
+      selected={filters.unitIds}
+      onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
+    />
+  );
 }
 
-type Shown = ReturnType<typeof shownFilters>;
-
-/** Line 2's controls: the filters the page's figures take. */
-function LineControls({ filters, onChange, shown }: Pick<DowntimeFiltersBarProps, 'filters' | 'onChange'> & { shown: Shown }) {
+/**
+ * The Downtime filters (owner 13 Dec 2026, the PLA pattern): in the page header, top right, or — on a page with a row of
+ * views — one full-width row under the title (`row`). Units, then the products / shifts / crews, "Clear dates ×" while a
+ * link's dates override the header window (the window itself is the header's, round 3), the revision, the schedule class,
+ * the trend step and micro-stops. Filters that do not apply to the page's figures are not offered; every filter keeps
+ * its URL parameter. No export: Reports exports.
+ */
+export function DowntimeFiltersBar(props: DowntimeFiltersBarProps) {
+  const { filters, onChange, onClearDates, row } = props;
+  const shown = shownFilters(props);
   return (
-    <>
+    <div role="group" aria-label="Downtime scope" data-testid="downtime-filters" className={cn('flex flex-wrap items-center gap-2', row ? 'w-full justify-start' : 'justify-end')}>
+      <UnitsField filters={filters} onChange={onChange} />
       {shown.period && <PeriodSelectionFilters filters={filters} onChange={onChange} />}
+      {onClearDates && <PageDatesChip onClear={onClearDates} testId="downtime-dates-clear" />}
+      {shown.revision && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
       {shown.schedule && <ScheduleSelect value={filters.scheduleClass} onChange={onChange} />}
       {shown.trend && <TrendSelect value={filters.trendBy} onChange={onChange} />}
       {shown.micro && <MicroStopsToggle checked={filters.includeMicroStops} onChange={onChange} />}
-    </>
+      {row && (
+        <>
+          <span ref={row.fieldsRef} className="contents" data-testid="view-fields" />
+          <span ref={row.actionRef} className="ms-auto flex items-center empty:hidden" data-testid="view-action" />
+        </>
+      )}
+    </div>
   );
-}
-
-/** How many controls line 2 would hold (products, shifts and crews are three fields). */
-function lineTwoCount(shown: Shown): number {
-  return (shown.period ? 3 : 0) + Number(shown.schedule) + Number(shown.trend) + Number(shown.micro);
-}
-
-/**
- * The band itself: line 1 the scope with the export at its far end, line 2 "Filters"; a line 2 of one control is not
- * drawn and the control ends line 1 (page 14 F2, as page 10's band). Below 640 px one summary button.
- */
-function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { periodWords: readonly string[] }) {
-  const { filters, onChange, onClearDates, scope = 'period', end } = props;
-  const env = useEventHubEnv();
-  const shown = shownFilters(props);
-  const revision = scope !== 'operational';
-  const summary = useDowntimeBandSummary(filters, { revision, schedule: shown.schedule, micro: shown.micro }, periodWords);
-  const count = lineTwoCount(shown);
-  const controls = count > 0 ? <LineControls filters={filters} onChange={onChange} shown={shown} /> : null;
-  const single = count === 1;
-  return (
-    <PageBand label="Downtime scope" testId="downtime-filters" end={end} summary={summary} second={{ label: 'Filters', summary, content: single ? null : controls }}>
-      <ObjectSearchSelect
-        label="Units"
-        allLabel="All units"
-        manyLabel={(count) => `${count} units`}
-        testId="filter-units"
-        options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
-        selected={filters.unitIds}
-        onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
-      />
-      {onClearDates && <PageDatesChip onClear={onClearDates} testId="downtime-dates-clear" />}
-      {revision && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
-      {single && controls}
-    </PageBand>
-  );
-}
-
-/** A period page's band: its product, shift and crew choices are read only where those fields are offered. */
-function PeriodScopeBand(props: DowntimeFiltersBarProps) {
-  return <ScopeBand {...props} periodWords={usePeriodWords(props.filters)} />;
-}
-
-/**
- * The downtime band (page 13 rulings 3–7, the PLA band pattern X18): line 1 holds the scope — the units as the band's
- * search field, the revision, "Clear dates ×" while a link's dates override the header window (the window itself — a
- * preset or a custom range — is the header's, owner 13 Dec 2026 round 3) — with the export at its far end; line 2 holds the
- * products / shifts / crews, schedule class, trend step and micro-stops, each at a fixed width (F2), or
- * joins line 1 when it would hold one control (page 14 F2). Below
- * 640 px the whole band is one summary button whose sheet holds both lines and the export (F1, as the PLA pages).
- * Dropdowns are named by their options. Filters that do not apply to the page's figures are not offered.
- */
-export function DowntimeFiltersBar(props: DowntimeFiltersBarProps) {
-  return shownFilters(props).period ? <PeriodScopeBand {...props} /> : <ScopeBand {...props} periodWords={[]} />;
 }

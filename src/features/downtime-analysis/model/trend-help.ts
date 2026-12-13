@@ -70,18 +70,14 @@ function figures(grain: TrendGroup, onTrends: boolean): HelpSection {
   return { heading: 'Figures', terms: onTrends ? [...classes, ...stops] : classes };
 }
 
-/** The class drills; on Trends what they carry and why a bar opens nothing (page 16 ruling 12). */
+/** Where a bar leads (owner 13 Dec 2026: a segment opens its class; no "Show what is behind a bar" list). */
 function leads(grain: TrendGroup, onTrends: boolean): HelpSection {
-  const drill = `Each class opens Stop records with that class for the whole window, not one ${grain}`;
+  const drill = `A segment opens Stop records with its class for the whole window, not one ${grain}`;
   const carries = ': the stops of the same units, window and class, overlapping the window. It does not carry products, shifts, crews or “Include micro-stops”.';
-  const bar: HelpTerm = { term: 'A bar', text: 'Opens nothing on its own: the figures name a day, shift, week or month, not its start and end. To see one day’s stops, choose that day in the band.' };
+  const values: HelpTerm = { term: 'View values', text: 'The same figures as a table.' };
   return {
     heading: 'Where the figures lead',
-    terms: [
-      { term: 'Show what is behind a bar', text: onTrends ? `${drill}${carries}` : `${drill}.` },
-      ...(onTrends ? [bar] : []),
-      { term: 'View values', text: 'The same figures as a table.' },
-    ],
+    terms: [{ term: 'A bar segment', text: onTrends ? `${drill}${carries}` : `${drill}.` }, ...(onTrends ? [values] : [])],
   };
 }
 

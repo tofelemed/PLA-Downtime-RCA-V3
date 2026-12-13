@@ -60,44 +60,44 @@ const loaded = async () => {
   return summaryCard();
 };
 const order = (nodes: Element[]) => nodes.slice(1).every((node, i) => nodes[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+const hrefOf = (card: HTMLElement) => new URL(card.getAttribute('href') ?? '', 'http://app');
+const cardOf = (metric: string, prefix = 'kpi-') => screen.getByTestId(`${prefix}${metric}-card`);
 
-describe('page 13: header, band and status', () => {
-  it('header is the eyebrow and the title', async () => {
+describe('page 13 (owner 13 Dec 2026): header and filters', () => {
+  it('header is the eyebrow and the title; no tab row, no export', async () => {
     openDowntime(WINDOW);
     const h1 = await screen.findByRole('heading', { level: 1 });
     expect(h1).toHaveTextContent(/^Overview$/);
     const header = h1.closest('header') as HTMLElement;
     expect(header).toHaveTextContent(/^Downtime analysis/);
     expect(document.title).toMatch(/^Downtime analysis · Overview/);
-    expect(within(header).queryByRole('button')).toBeNull();
     expect(within(header).queryByTestId('figure-status')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Downtime analysis pages' })).toBeNull();
+    expect(screen.queryByTestId('downtime-export')).toBeNull();
   });
 
-  it('band: line 1 the scope with the export at its far end (the window is the header\'s, round 3), line 2 the filters', async () => {
+  it('the filters sit top right in the header, in order (the window is the header\'s, round 3)', async () => {
     openDowntime(WINDOW);
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    const line1 = band.querySelector('[data-band-line="1"]') as HTMLElement;
-    const line2 = within(band).getByRole('group', { name: 'Filters' });
-    for (const gone of ['Window', 'From', 'To']) expect(within(band).queryByLabelText(gone)).toBeNull();
-    const scope = [within(line1).getByRole('combobox', { name: 'Units' }), within(line1).getByLabelText('Revision'), within(line1).getByTestId('downtime-export')];
-    expect(order(scope)).toBe(true);
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(group.closest('header')).not.toBeNull();
+    for (const gone of ['Window', 'From', 'To']) expect(within(group).queryByLabelText(gone)).toBeNull();
     const filters = [
-      within(line2).getByRole('combobox', { name: 'Products' }), within(line2).getByRole('combobox', { name: 'Shifts' }), within(line2).getByRole('combobox', { name: 'Crews' }),
-      within(line2).getByLabelText('Schedule class'), within(line2).getByRole('checkbox', { name: 'Include micro-stops' }),
+      within(group).getByRole('combobox', { name: 'Units' }), within(group).getByRole('combobox', { name: 'Products' }), within(group).getByRole('combobox', { name: 'Shifts' }),
+      within(group).getByRole('combobox', { name: 'Crews' }), within(group).getByLabelText('Revision'), within(group).getByLabelText('Schedule class'),
+      within(group).getByRole('checkbox', { name: 'Include micro-stops' }),
     ];
     expect(order(filters)).toBe(true);
     for (const [name, text] of [['Units', 'HDPE Extruder 1'], ['Products', 'All products'], ['Shifts', 'All shifts'], ['Crews', 'All crews']]) {
-      expect(within(band).getByRole('combobox', { name })).toHaveAttribute('placeholder', text);
+      expect(within(group).getByRole('combobox', { name })).toHaveAttribute('placeholder', text);
     }
-    expect(screen.queryByRole('button', { name: /^Units:/ })).toBeNull();
   });
 
   it('selects are named by their options', async () => {
     openDowntime('window=30d');
-    const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    expect(within(band).getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'All units');
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(within(group).getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'All units');
     for (const [label, first] of [['Schedule class', 'All classes'], ['Revision', 'Approved only']]) {
-      const select = within(band).getByLabelText(label) as HTMLSelectElement;
+      const select = within(group).getByLabelText(label) as HTMLSelectElement;
       expect(document.querySelector(`label[for="${select.id}"]`)).toHaveClass('sr-only');
       expect([...select.options].find((option) => !option.disabled)?.text).toBe(first);
     }
@@ -124,115 +124,111 @@ describe('page 13: header, band and status', () => {
     expect(shown).toHaveAttribute('data-tone', 'success');
   });
 
-  it('one help button per card', async () => {
+  it('one "?" on the page, the summary\'s, with the formulas only', async () => {
     openDowntime(WINDOW);
     await loaded();
-    expect(screen.getByRole('button', { name: 'About this card: Downtime summary' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About this card: Downtime by day' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^About / })).toHaveLength(2);
-  });
-
-  it('summary help parts in order, with the data basis', async () => {
-    openDowntime(WINDOW);
-    await loaded();
+    expect(screen.getAllByRole('button', { name: /^About / })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Downtime summary' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'Micro-stops', 'When figures are missing', 'Calendar basis', 'Data basis',
-    ]);
-    expect(dialog).toHaveTextContent('42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 12 Nov 02:28');
-    expect(dialog).toHaveTextContent('Now: 7 d 16 h = 28 h 50 min + 3 d 17 h + 14 h 59 min + 2 d 4 h + 0 s');
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Formulas']);
+    expect(dialog).toHaveTextContent('Controllable availability = run time ÷ (scheduled time − stop time classed external)');
   });
 });
 
 describe('page 13: the summary card', () => {
-  it('one note with its clauses', async () => {
+  it('one "!" whose hover lists each notice; no note rows', async () => {
     openDowntime(WINDOW);
     await loaded();
-    const note = screen.getByTestId('snapshot-incomplete');
-    expect(screen.getAllByTestId('snapshot-incomplete')).toHaveLength(1);
-    expect(note).toHaveTextContent(/^Totals are incomplete:/);
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
-    expect(note).toHaveTextContent('calendar basis below');
-    expect(within(note).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window: No approved plan or declared target covers this period');
-    expect(within(note).getByTestId('data-coverage')).toHaveTextContent('data covers 5 % of the window');
-    expect(within(note).getByTestId('unknown-lower-bound')).toBeInTheDocument();
-    expect(within(note).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
-    expect(screen.queryByText(/Incomplete data/)).toBeNull();
+    const glyph = within(summaryCard()).getByTestId('kpi-summary-notices');
+    expect(screen.getAllByTestId('kpi-summary-notices')).toHaveLength(1);
+    expect(glyph).toHaveAccessibleName(
+      [
+        'Totals are incomplete: 98 % of periods calculated (1 period not calculated yet).',
+        '40 periods in this window: No approved plan or declared target covers this period.',
+        'Data covers 5 % of the window.',
+        'Some stop time is not classed planned or unplanned yet.',
+        'Units and days without a plan or calendar are on calendar basis below.',
+      ].join(' '),
+    );
+    expect(screen.queryByTestId('snapshot-incomplete')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Plans' })).toBeNull();
   });
 
-  it('three rows, no disclosure', async () => {
+  it('three rows of KPI cards, the controllable availability shown by default, no switch', async () => {
     openDowntime(WINDOW);
     const summary = await loaded();
-    expect(screen.queryByText('More downtime figures')).toBeNull();
-    expect(within(summary).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Stop time split', 'Other figures']);
+    expect(screen.queryByText('Show controllable view')).toBeNull();
+    expect(within(summary).queryAllByRole('heading', { level: 3 })).toHaveLength(0);
     const metrics = (row: string) => [...screen.getByTestId(row).querySelectorAll('[data-value]')].map((tile) => tile.getAttribute('data-testid'));
+    expect(metrics('figures-headline')).toEqual(['kpi-downtime_total', 'kpi-stop_count', 'kpi-scheduled_availability', 'kpi-coded_downtime_ratio', 'kpi-controllable_availability']);
     expect(metrics('figures-split')).toEqual(['kpi-downtime_planned', 'kpi-downtime_unplanned', 'kpi-downtime_external', 'kpi-unknown_time', 'kpi-microstop_time']);
-    expect(metrics('figures-headline')).toEqual(['kpi-downtime_total', 'kpi-stop_count', 'kpi-scheduled_availability', 'kpi-coded_downtime_ratio']);
-    expect(within(screen.getByTestId('kpi-unknown_time')).getByText('Not classified')).toBeInTheDocument();
-    expect(within(screen.getByTestId('figures-headline')).getByTestId('kpi-downtime_total')).toHaveTextContent('7 d 16 h');
+    expect(within(cardOf('unknown_time')).getByText('Not classified')).toBeInTheDocument();
+    expect(within(cardOf('downtime_total')).getByTestId('kpi-card-value')).toHaveTextContent('7 d 16 h');
+    expect(within(cardOf('controllable_availability')).getByTestId('kpi-card-value')).toHaveTextContent('93.8 %');
   });
 
-  it('tiles drill to their records', async () => {
+  it('a card is label, icon and value; its meaning is the hover line', async () => {
     openDowntime(WINDOW);
     await loaded();
-    const hrefOf = (testId: string, name: string) => new URL(within(within(screen.getByTestId('figures-headline')).getByTestId(testId)).getByRole('link', { name }).getAttribute('href') ?? '', 'http://app');
-    const total = hrefOf('kpi-downtime_total', 'Stop records');
+    const card = cardOf('downtime_in_schedule');
+    expect(card.textContent?.replace(within(card).getByRole('tooltip').textContent ?? '', '')).toBe('Downtime in schedule7 d 16 h');
+    expect(within(card).getByRole('tooltip')).toHaveTextContent(/^Stop time inside the schedule/);
+  });
+
+  it('the whole card opens its records', async () => {
+    openDowntime(WINDOW);
+    await loaded();
+    const total = hrefOf(cardOf('downtime_total'));
     expect(total.pathname).toBe('/downtime/stops');
     expect(total.searchParams.get('units')).toBe('u1');
     expect(total.searchParams.get('from')).toBe('2026-10-13T02:30:00.000Z');
-    const planned = new URL(within(screen.getByTestId('kpi-downtime_planned')).getByRole('link', { name: 'Stop records' }).getAttribute('href') ?? '', 'http://app');
-    expect(planned.searchParams.get('class')).toBe('planned');
-    const toCode = hrefOf('kpi-coded_downtime_ratio', 'To code');
+    expect(hrefOf(cardOf('downtime_planned')).searchParams.get('class')).toBe('planned');
+    const toCode = hrefOf(cardOf('coded_downtime_ratio'));
     expect(`${toCode.pathname}?${toCode.searchParams}`).toMatch(/^\/events\?kinds=downtime&coding=uncoded&/);
-    for (const metric of ['microstop_time', 'downtime_equivalent', 'downtime_maintenance_overrun']) expect(within(screen.getByTestId(`kpi-${metric}`)).queryByRole('link')).toBeNull();
-    const calendar = screen.getByRole('region', { name: 'Calendar basis' });
-    expect(within(within(calendar).getByTestId('kpi-calendar-mtbf')).queryByRole('link')).toBeNull();
-    expect(within(within(calendar).getByTestId('kpi-calendar-mtbf')).getByText('No failures in the window')).toBeInTheDocument();
+    for (const metric of ['microstop_time', 'downtime_equivalent', 'downtime_maintenance_overrun']) expect(cardOf(metric).tagName).toBe('DIV');
+    const mtbf = cardOf('mtbf', 'kpi-calendar-');
+    expect(mtbf.tagName).toBe('DIV');
+    expect(within(mtbf).getByRole('tooltip')).toHaveTextContent(/^Not available: No failures in the window\./);
   });
 
-  it('a missing figure says why on screen', async () => {
+  it('a missing figure is "—", its reason on hover, and opens nothing', async () => {
     openDowntime(WINDOW.replace('units=u1', 'units=u1&class=planned'));
     await loaded();
-    const headline = screen.getByTestId('figures-headline');
-    const availability = within(headline).getByTestId('kpi-scheduled_availability');
-    expect(availability).toHaveTextContent('—');
-    expect(availability).toHaveTextContent('Not available');
-    expect(within(headline).getAllByText('Not available: not split by schedule class.')).toHaveLength(1);
-    for (const tile of summaryCard().querySelectorAll('[data-value]')) expect(tile).not.toHaveTextContent(/not split by schedule class/i);
-    expect(within(availability).queryByRole('link')).toBeNull();
+    const availability = cardOf('scheduled_availability');
+    expect(within(availability).getByTestId('kpi-card-value')).toHaveTextContent(/^—$/);
+    expect(within(availability).getByRole('tooltip')).toHaveTextContent(/^Not available: Not split by schedule class\./);
+    expect(availability.tagName).toBe('DIV');
+    expect(screen.getByTestId('kpi-summary-notices')).toHaveAccessibleName(expect.stringContaining('not shown while a schedule class is chosen'));
   });
 
-  it('no calculated period: one message', async () => {
+  it('no calculated period: one message, no figures, no "Totals are incomplete"', async () => {
     world.empty = true;
     openDowntime(WINDOW);
     await waitFor(() => expect(within(summaryCard()).getByText('No calculated period in this window.')).toBeInTheDocument());
     expect(screen.queryByTestId('figures-headline')).toBeNull();
     expect(within(trendCard()).getByText('No calculated period in this window.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Calendar basis' })).toBeInTheDocument();
-    expect(screen.queryByTestId('snapshot-incomplete')).toBeNull();
+    expect(screen.getByTestId('kpi-summary-notices')).not.toHaveAccessibleName(expect.stringContaining('Totals are incomplete'));
   });
 
-  it('calendar basis in ranges', async () => {
+  it('calendar basis: its badge, the units and days in ranges on its hover', async () => {
     openDowntime(WINDOW);
     await loaded();
-    expect(screen.getAllByTestId('calendar-basis-unit').map((unit) => unit.textContent)).toEqual(['EXT-Line2: 13 Oct – 11 Nov 2026', 'HDPE Extruder 1: 13 – 16 Oct 2026, 6 – 11 Nov 2026']);
-    expect(screen.getByTestId('calendar-basis-badge')).toHaveTextContent('Calendar basis — no plan or calendar for these units/days');
+    const badge = screen.getByTestId('calendar-basis-badge');
+    expect(badge).toHaveTextContent('Calendar basis — no plan or calendar for these units/days');
+    expect(badge).toHaveAttribute('data-units', 'EXT-Line2: 13 Oct – 11 Nov 2026 · HDPE Extruder 1: 13 – 16 Oct 2026, 6 – 11 Nov 2026');
   });
 });
 
-describe('page 13: trend, foot strip and roles', () => {
-  it('trend names its measure', async () => {
+describe('page 13: trend, current stops and roles', () => {
+  it('trend names its measure; the chart alone: no "?", values table or "Show what is behind a bar"', async () => {
     const { unmount } = openDowntime(WINDOW);
     await loaded();
     const trend = trendCard();
     expect(within(trend).getByRole('heading', { level: 2 })).toHaveTextContent(/^Downtime by day$/);
-    expect(within(trend).getByText('View values')).toBeInTheDocument();
-    await waitFor(() => expect(trend.querySelectorAll('th')[0]).toHaveTextContent(/^Day$/));
-    expect(trend.querySelector('tbody tr td')).toHaveTextContent(/^17 Oct 2026$/);
-    const drills = within(trend).getByText('Show what is behind a bar:').parentElement as HTMLElement;
-    const classes = within(drills).getAllByRole('link').map((link) => [link.textContent, new URL(link.getAttribute('href') ?? '', 'http://app').searchParams.get('class')]);
-    expect(classes).toEqual([['Planned', 'planned'], ['Unplanned', 'unplanned'], ['External', 'external'], ['Not classified', 'unknown']]);
+    expect(within(trend).queryByText('View values')).toBeNull();
+    expect(within(trend).queryByText(/Show what is behind a bar/)).toBeNull();
+    expect(within(trend).queryByRole('button', { name: /^About / })).toBeNull();
     unmount();
     client.clear();
     openDowntime(`${WINDOW}&metric=frequency`);
@@ -240,67 +236,52 @@ describe('page 13: trend, foot strip and roles', () => {
     expect(within(trendCard()).getByRole('heading', { level: 2 })).toHaveTextContent(/^Stops by day$/);
   });
 
-  it('no foot strip and no "Next" link: the window is the band\'s (owner 9 Dec 2026)', async () => {
+  it('a 1-year window is stepped by month, asked of the server', async () => {
+    const fetchSpy = vi.mocked(fetch);
+    openDowntime(`from=2025-11-12T02:30:00.000Z&to=${encodeURIComponent('2026-11-12T02:30:00.000Z')}&window=Chosen%20dates&units=u1`);
+    await loaded();
+    expect(within(trendCard()).getByRole('heading', { level: 2 })).toHaveTextContent(/^Downtime by month$/);
+    const bundle = fetchSpy.mock.calls.map(([input]) => new URL(String(input))).find((url) => url.pathname.endsWith('/reports/downtime-bundle'));
+    expect(bundle?.searchParams.getAll('views').every((token) => token.startsWith('month:'))).toBe(true);
+  });
+
+  it('no foot strip and no "Next" link', async () => {
     openDowntime(WINDOW);
     await loaded();
     expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it('roles: no export or Plans for an operator; the accountant sees the export disabled with its reason', async () => {
+  it('roles: no export for an operator or the accountant', async () => {
     actAs('operator');
     const { unmount } = openDowntime(WINDOW);
     await loaded();
     expect(screen.queryByTestId('downtime-export')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Plans' })).toBeNull();
     unmount();
     client.clear();
     actAs('production_accountant');
     openDowntime(WINDOW);
     await loaded();
-    const exporter = screen.getByTestId('downtime-export');
-    expect(exporter).toBeDisabled();
-    expect(exporter).toHaveAttribute('title', expect.stringContaining('choose “Approved only”'));
-  });
-});
-
-describe('page 13 screenshot-check fixes', () => {
-  it('F3: every tile fills its row; the drill sits on its own line under the value', async () => {
-    openDowntime(WINDOW);
-    await loaded();
-    for (const row of ['figures-headline', 'figures-split', 'figures-other']) {
-      for (const cell of screen.getByTestId(row).querySelectorAll('[data-value]')) {
-        expect(cell).toHaveClass('h-full');
-        expect(cell.firstElementChild).toHaveClass('flex', 'h-full', 'flex-col');
-      }
-    }
-    const total = within(screen.getByTestId('figures-headline')).getByTestId('kpi-downtime_total');
-    const value = within(total).getByTestId('kpi-value');
-    const link = within(total).getByRole('link', { name: 'Stop records' });
-    expect(value.parentElement?.parentElement).not.toContainElement(link);
-    expect(value.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('downtime-export')).toBeNull();
   });
 
-  it('F4: no open stop: no side column; one quiet line above the full-width summary', async () => {
+  it('F4: no open stop: one quiet line above the summary', async () => {
     openDowntime(WINDOW);
     await loaded();
     const line = await screen.findByText('Current stops: none open.');
     expect(line).toHaveAttribute('data-testid', 'current-stops');
     expect(line.compareDocumentPosition(summaryCard()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const view = screen.getByTestId('downtime-view-overview');
-    expect(view.querySelector('[class*="grid-cols-[minmax(0,1fr)_20rem]"]')).toBeNull();
     expect(screen.queryByText('Current stops (0)')).toBeNull();
   });
 
-  it('F4: an open stop keeps the column beside the summary; page 29: framed card without a count, stops only', async () => {
+  it('an open stop: the Current stops card above the full-width summary; framed, no count, stops only', async () => {
     world.openStop = true;
     const fetchSpy = vi.mocked(fetch);
     openDowntime(WINDOW);
     await loaded();
     const stop = await screen.findByTestId('current-stop');
-    const column = screen.getByTestId('downtime-view-overview').querySelector('[class*="grid-cols-[minmax(0,1fr)_20rem]"]') as HTMLElement;
-    expect(column).toContainElement(summaryCard());
-    expect(column).toContainElement(stop);
+    expect(stop.compareDocumentPosition(summaryCard()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('downtime-view-overview').querySelector('[class*="grid-cols-[minmax(0,1fr)_20rem]"]')).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Current stops' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'About this card: Current stops' })).toBeNull();
     expect(stop).toHaveTextContent('Not coded');

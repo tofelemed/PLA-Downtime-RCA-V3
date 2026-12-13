@@ -84,15 +84,11 @@ describe('page 16: views row, band, titles and help (rulings 1–4, 9)', () => {
       const band = await screen.findByRole('group', { name: 'Downtime scope' }, LONG);
       expect(within(band).queryByText('Compare')).toBeNull();
       expect(Boolean(within(band).queryByLabelText('Trend by'))).toBe(trendBy);
-      const exporter = await within(band).findByTestId('downtime-export');
-      expect((band.querySelector('[data-band-line="1"]') as HTMLElement).lastElementChild).toContainElement(exporter);
+      // owner 13 Dec 2026: no export on analysis pages (Reports exports)
+      expect(screen.queryByTestId('downtime-export')).toBeNull();
       view.unmount();
       client.clear();
     }
-    actAs('operator');
-    open('&comparison=crew');
-    await crewRows();
-    expect(screen.queryByTestId('downtime-export')).toBeNull();
   });
 
   it.each([
@@ -151,7 +147,7 @@ describe('page 16: measure, status and note (rulings 5, 6, 8)', () => {
     world.provisional = false;
     open('&approved=1');
     await screen.findByRole('radio', { name: 'Duration' }, LONG);
-    await waitFor(() => expect(screen.getByTestId('trend-drills')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('trend-chart')).toBeInTheDocument());
     expect(screen.queryByTestId('figure-status')).toBeNull();
   });
 });
