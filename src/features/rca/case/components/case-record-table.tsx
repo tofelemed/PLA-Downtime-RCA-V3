@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { HEAD_BAND } from '@/features/ux-kit/data-table';
 
 export interface CaseRecordColumn {
   id: string;
@@ -33,7 +34,7 @@ export function CaseRecordTable({ caption, columns, testId, busy, children }: Ca
   return (
     <Table data-testid={testId} aria-busy={busy || undefined}>
       <caption className="sr-only">{caption}</caption>
-      <TableHeader>
+      <TableHeader className={HEAD_BAND}>
         <TableRow className="hover:bg-transparent">
           {columns.map((column) => (
             <TableHead

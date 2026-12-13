@@ -205,21 +205,17 @@ function unitColumns(context: EventColumnContext): DataTableColumn<ProductionEve
   return [{ id: 'unit', header: 'Unit', nowrap: true, cell: (event) => <UnitLabel unitId={event.unitId} /> }, ...assetColumn];
 }
 
-/** Desktop (owner 13 Dec 2026: one value per cell): Kind and Class in their own columns. */
+/**
+ * Desktop (owner 13 Dec 2026: one value per cell, only the important columns — the event page has the rest): the kind
+ * alone; the schedule class, planned and actual are on the event page.
+ */
 function kindColumns(): DataTableColumn<ProductionEventView>[] {
-  return [
-    { id: 'kind', header: 'Kind', nowrap: true, cell: (event) => <span data-testid="event-kind">{labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType)}</span> },
-    { id: 'class', header: 'Class', nowrap: true, cell: (event) => <span data-testid="event-kind-detail">{labelOf(SCHEDULE_CLASS_LABELS, event.classification.scheduleClass)}</span> },
-  ];
+  return [{ id: 'kind', header: 'Kind', nowrap: true, cell: (event) => <span data-testid="event-kind">{labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType)}</span> }];
 }
 
-/** Desktop declared mode: the declared loss, planned and actual in three columns (one value per cell). */
+/** Desktop declared mode: the declared loss alone (planned and actual are on the event page). */
 function declaredColumns(): DataTableColumn<ProductionEventView>[] {
-  return [
-    { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', cell: (event) => <DeclaredFigureCell event={event} figure="shortfall" /> },
-    { id: 'planned', ...unitHeading('Planned', 't'), align: 'right', cell: (event) => <DeclaredFigureCell event={event} figure="planned" /> },
-    { id: 'actual', ...unitHeading('Actual', 't'), align: 'right', cell: (event) => <DeclaredFigureCell event={event} figure="actual" /> },
-  ];
+  return [{ id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', cell: (event) => <DeclaredFigureCell event={event} figure="shortfall" /> }];
 }
 
 /**

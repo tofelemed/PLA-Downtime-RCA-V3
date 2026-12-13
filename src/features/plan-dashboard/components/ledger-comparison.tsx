@@ -4,6 +4,7 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import { isDataFlag } from '../model/candidate-derivation';
 import { flagLabel } from '../model/display';
 import { DECLARED_NOT_AVAILABLE } from '@/features/pla-analytics/model/declared-access';
+import { HEAD_BAND } from '@/features/ux-kit/data-table';
 
 export interface LedgerComparisonProps {
   accounting: AnalyticsResponse<PeriodAccountingView> | null;
@@ -52,7 +53,7 @@ export function LedgerComparison({ accounting, ledger, declared = false }: Ledge
         return (
           <div key={sliceId} className="overflow-x-auto">
             <table className="w-full text-sm" aria-label="Ledger totals">
-              <thead>
+              <thead className={HEAD_BAND}>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th className="font-normal">Figure</th>
                   <th className={ledger === 'plan' ? 'font-semibold text-foreground' : 'font-normal'}>Plan ledger</th>

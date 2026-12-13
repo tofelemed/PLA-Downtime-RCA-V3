@@ -10,6 +10,7 @@ import { eventNoun } from '@/features/ux-kit/labels';
 import { changedFields, type EventDraft } from '../model/event-draft';
 import { formValuesOf, type EventFormValues } from '../model/event-form';
 import { useEventHubEnv } from '../use-event-hub-env';
+import { HEAD_BAND } from '@/features/ux-kit/data-table';
 
 export interface ConflictDialogProps {
   open: boolean;
@@ -90,7 +91,7 @@ export function ConflictDialog({ open, eventId, draft, onApplyMine, onDiscardMin
         </DialogHeader>
         <DataState state={dataStateOf(latest)} error={latest.error}>
           <Table>
-            <TableHeader>
+            <TableHeader className={HEAD_BAND}>
               <TableRow>
                 <TableHead>Field</TableHead>
                 <TableHead>Stored now</TableHead>

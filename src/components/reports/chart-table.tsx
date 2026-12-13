@@ -1,4 +1,5 @@
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { HEAD_BAND } from '@/features/ux-kit/data-table';
 
 export interface ChartTableRow {
   key: string;
@@ -12,7 +13,7 @@ export function ChartTable({ caption, headers, rows }: { caption: string; header
   return (
     <table className="w-full text-sm">
       <caption className="sr-only">{caption}</caption>
-      <thead>
+      <thead className={HEAD_BAND}>
         <tr className="border-b text-left">
           {headers.map((header, index) => (
             <th key={header} scope="col" className={index === 0 ? 'py-1 pr-2 font-medium' : 'py-1 pl-2 text-right font-medium'}>

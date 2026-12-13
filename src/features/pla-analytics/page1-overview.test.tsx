@@ -223,7 +223,10 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(closes.querySelector('svg')).not.toBeNull();
     // owner P01: the whole KPI card is the drill, no "Per day" link inside it
     expect(screen.queryByRole('link', { name: 'Per day' })).toBeNull();
-    for (const id of ['waterfall-total-opening', 'waterfall-total-closing']) expect(screen.getByTestId(id).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
+    for (const id of ['waterfall-total-opening', 'waterfall-total-closing', 'waterfall-kpi-shortfall']) expect(screen.getByTestId(id).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
+    // owner 13 Dec 2026: four KPIs on the plan ledger — the statement's shortfall and unaccounted loss join the two ends
+    expect(within(screen.getByTestId('waterfall-kpis')).getAllByRole('link')).toHaveLength(4);
+    expect(screen.getByTestId('waterfall-kpi-unaccounted').getAttribute('href')).toMatch(/^\/pla-analytics\/reconciliation\?/);
   });
 
   it('11 · no foot strip and no "Next" link: the window is the band\'s (owner 9 Dec 2026)', async () => {

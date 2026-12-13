@@ -12,7 +12,7 @@ export { unitHeading } from './unit-heading';
 export type { UnitHeading } from './unit-heading';
 export { StackedCell } from './stacked-cell';
 export type { StackedCellProps, StackedLine } from './stacked-cell';
-export { HEAD_CELL, REPORT_HEAD, STICKY_FIRST_CELL } from './data-table-cells';
+export { HEAD_BAND, HEAD_CELL, REPORT_HEAD, STICKY_FIRST_CELL } from './data-table-cells';
 export { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, isPagerHidden, rangeOf } from './pager-model';
 export type { PagerModel } from './pager-model';
 export { useClientPager } from './use-client-pager';

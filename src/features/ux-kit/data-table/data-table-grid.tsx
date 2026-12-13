@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { useReportLook } from '../report-look/use-report-look';
-import { cellClass, headClass, renderCellValue, rowActivationProps, rowHintOf, rowLabelHint, REPORT_HEAD, STICKY_FIRST_CELL } from './data-table-cells';
+import { cellClass, headClass, renderCellValue, rowActivationProps, rowHintOf, rowLabelHint, HEAD_BAND, REPORT_HEAD, STICKY_FIRST_CELL } from './data-table-cells';
 import { EmptyRow, SkeletonRows } from './data-table-states';
 import { OverflowRegion } from './overflow-region';
 import type { DataTableColumn, DataTableDensity, DataTableEmpty } from './data-table-types';
@@ -43,10 +43,10 @@ interface GridHeaderProps<T> {
 function GridHeader<T>({ columns, density, sticky, stickyFirst }: GridHeaderProps<T>) {
   const report = useReportLook() !== null;
   return (
-    <TableHeader className={cn(sticky && 'sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]')}>
+    <TableHeader className={cn(HEAD_BAND, sticky && 'sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]')}>
       <TableRow className="hover:bg-transparent">
         {columns.map((column, index) => (
-          <TableHead key={column.id} scope="col" aria-label={column.headerLabel} className={cn(headClass(column, density), report && REPORT_HEAD, stickyFirst && index === 0 && STICKY_FIRST_CELL)} style={{ width: column.width }}>
+          <TableHead key={column.id} scope="col" aria-label={column.headerLabel} className={cn(headClass(column, density), report && REPORT_HEAD, stickyFirst && index === 0 && cn(STICKY_FIRST_CELL, HEAD_BAND))} style={{ width: column.width }}>
             {column.header}
           </TableHead>
         ))}

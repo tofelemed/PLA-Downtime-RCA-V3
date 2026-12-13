@@ -3,6 +3,7 @@ import { formatDecimal } from '@/features/ux-kit/format/decimal';
 import { withUnit } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { proposalComparison, type ComparisonGroup, type ComparisonRow } from '../model/snapshot-figures';
+import { HEAD_BAND } from '@/features/ux-kit/data-table';
 
 function Figure({ value, unit }: { value: string | null; unit: string | null }) {
   const { digits } = useNumberFormat();
@@ -50,7 +51,7 @@ export function ProposalComparison({ p }: { p: ChangeProposalView }) {
       {!showAfter && <p className="pt-1 text-muted-foreground">The new figures are calculated when the proposal is accepted.</p>}
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead>
+          <thead className={HEAD_BAND}>
             <tr className="text-muted-foreground">
               <th className="px-2 text-left font-normal">Figure</th>
               <th className="px-2 text-right font-normal">Before (approved)</th>

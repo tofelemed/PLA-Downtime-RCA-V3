@@ -5,20 +5,18 @@ import type { ScopeWaterfallView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CHART_PLOT_CLASS } from '@/features/ux-kit/chart-frame';
 import { DataTable, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { Quantity } from '@/features/ux-kit/quantity';
 import { formatQuantity, QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
 import { waterfallQuery, type AnalyticsScope } from '../model/analytics-scope';
-import { capacityGapLink, statementLink, waterfallBarLink } from '../model/links';
+import { waterfallBarLink } from '../model/links';
 import { ClosesBadge, IncompleteGlyph } from './waterfall-notes';
 import { waterfallBarLabel } from '@/features/plan-dashboard/model/display';
 import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { DeclaredUnavailable } from '../components/declared-unavailable';
-import { CLOSING, OPENING, waterfallHelp } from '../model/waterfall-help';
-import { KpiCard, KpiCardGrid } from '@/features/ux-kit/kpi-card';
-import { EntityIcon } from '@/lib/icons';
+import { waterfallHelp } from '../model/waterfall-help';
+import { WaterfallKpis } from './waterfall-kpis';
 
 const WaterfallChart = lazy(() => import('@/features/plan-dashboard/components/waterfall-chart').then((m) => ({ default: m.WaterfallChart })));
 
@@ -89,13 +87,12 @@ function WaterfallBody({ data, scope }: { data: ScopeWaterfallView; scope: Analy
   const linkOf: LinkOf = (bar) => waterfallBarLink(scope, bar.key);
   return (
     <div className="space-y-4" data-testid="waterfall" data-ledger={data.ledger} data-closes={String(data.closes)} data-opening={data.opening ?? ''} data-closing={data.closing ?? ''}>
-      <WaterfallTotals data={data} scope={scope} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-        <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
-          <WaterfallChart bars={data.bars} uom={data.uom} barLink={linkOf} />
-        </Suspense>
-        <WaterfallValues data={data} linkOf={linkOf} />
-      </div>
+      <WaterfallKpis data={data} scope={scope} />
+      {/* owner 13 Dec 2026: the KPI row, the chart on its own row, then the table */}
+      <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
+        <WaterfallChart bars={data.bars} uom={data.uom} barLink={linkOf} />
+      </Suspense>
+      <WaterfallValues data={data} linkOf={linkOf} />
     </div>
   );
 }
@@ -134,18 +131,4 @@ function useWaterfallHelp(scope: AnalyticsScope, data: ScopeWaterfallView | unde
     data,
     quantity: (value) => formatQuantity(value, data?.uom, QUANTITY_DIGITS, digits),
   });
-}
-
-/**
- * Where the waterfall starts and ends as KPI cards (owner P01: label, icon, value; the meaning on hover), each opening
- * the rows behind it: the statement's per-day Planned / Actual, or the capacity ledger's rates.
- */
-function WaterfallTotals({ data, scope }: { data: ScopeWaterfallView; scope: AnalyticsScope }) {
-  const opening = OPENING[scope.ledger === 'plan' ? 'plan' : 'capacity'];
-  return (
-    <KpiCardGrid columns={4}>
-      <KpiCard label={opening.term} value={<Quantity value={data.opening} uom={data.uom} />} to={scope.ledger === 'plan' ? statementLink(scope) : capacityGapLink(scope)} icon={EntityIcon.plan} caption={opening.text} testId="waterfall-total-opening" />
-      <KpiCard label={CLOSING.term} value={<Quantity value={data.closing} uom={data.uom} />} to={statementLink(scope)} icon={EntityIcon.plant} caption={CLOSING.text} testId="waterfall-total-closing" />
-    </KpiCardGrid>
-  );
 }

@@ -42,7 +42,7 @@ const show = (node: ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>);
 describe('declared column (page 29 ruling 16)', () => {
   it('appears only in declared mode, after Reason, as one "Declared loss (t)" column', () => {
     expect(ids(context())).not.toContain('declared');
-    expect(ids(context({ declared: true }))).toEqual(['start', 'duration', 'unit', 'kind', 'class', 'reason', 'declared', 'planned', 'actual', 'states']);
+    expect(ids(context({ declared: true }))).toEqual(['start', 'duration', 'unit', 'kind', 'reason', 'declared', 'states']);
     expect(declaredLossColumn().headerLabel).toBe('Declared loss (t)');
   });
 

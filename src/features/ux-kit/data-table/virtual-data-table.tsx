@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { cn } from '@/lib/utils';
-import { cellClass, headClass, renderCellValue, rowActivationProps, rowHintOf, rowLabelHint } from './data-table-cells';
+import { cellClass, headClass, renderCellValue, rowActivationProps, rowHintOf, rowLabelHint, HEAD_BAND } from './data-table-cells';
 import { EmptyMessage } from './data-table-states';
 import type { DataTableColumn, DataTableDensity, DataTableEmpty } from './data-table-types';
 
@@ -24,7 +24,7 @@ const gridTemplate = <T,>(columns: ReadonlyArray<DataTableColumn<T>>) =>
 
 function VirtualHeader<T>({ columns, density, template }: { columns: ReadonlyArray<DataTableColumn<T>>; density: DataTableDensity; template: string }) {
   return (
-    <div role="rowgroup" className="border-b bg-background">
+    <div role="rowgroup" className={cn('border-b', HEAD_BAND)}>
       <div role="row" aria-rowindex={1} className="grid items-center" style={{ gridTemplateColumns: template }}>
         {columns.map((column) => (
           <div key={column.id} role="columnheader" aria-label={column.headerLabel} className={cn('flex items-center font-medium text-muted-foreground', headClass(column, density))}>

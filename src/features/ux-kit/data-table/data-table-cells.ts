@@ -22,8 +22,11 @@ const HEAD_DENSITY: Record<DataTableDensity, string> = {
 /** Header cells of a report table (Reports page, PLA pages): small, uppercase and muted — the one header look (skill §13 rule 1). */
 export const REPORT_HEAD = 'text-xs uppercase tracking-wider';
 
+/** The header band of every table: grey (`surface.raised`, design system §13 rule 1; owner 13 Dec 2026). */
+export const HEAD_BAND = 'bg-surface-raised';
+
 /** A hand-written table's header cell in the same look as `DataTable`'s report header (UI review 2.3). */
-export const HEAD_CELL = `align-middle font-medium text-muted-foreground ${REPORT_HEAD}`;
+export const HEAD_CELL = `align-middle font-medium text-muted-foreground ${REPORT_HEAD} ${HEAD_BAND}`;
 
 /** The first column of a `stickyFirstColumn` table: at the start edge on the card surface, with a rule on its end edge (UI review X5 a). */
 export const STICKY_FIRST_CELL = 'sticky start-0 z-[1] bg-card shadow-[inset_-1px_0_0_var(--border)]';

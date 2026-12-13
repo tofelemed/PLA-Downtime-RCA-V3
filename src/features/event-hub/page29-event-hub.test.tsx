@@ -320,12 +320,11 @@ describe('page 29: the Events card', () => {
     const day = await rowOf(/starting 30 Oct 00:00$/);
     const headers = within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim());
     // one unit in the plant: the unit is the same on every row, so the column holds the asset alone
-    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Asset', 'Kind', 'Class', 'Reason', 'Declared loss (t)', 'Planned (t)', 'Actual (t)', 'States']);
+    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Asset', 'Kind', 'Reason', 'Declared loss (t)', 'States']);
     expect(within(day).queryByTestId('event-origin')).toBeNull();
     expect(within(day).getByTestId('event-duration')).toHaveTextContent(/^Production day$/);
     expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25$/);
-    expect(within(day).getByTestId('event-declared-planned')).toHaveTextContent(/^240$/);
-    expect(within(day).getByTestId('event-declared-actual')).toHaveTextContent(/^215$/);
+    expect(within(day).queryByTestId('event-declared-planned')).toBeNull();
     const stop = await rowOf(/starting 29 Oct 09:30$/);
     expect(within(stop).queryByTestId('event-declared-shortfall')).toBeNull();
     expect(within(stop).getByTestId('event-asset')).toHaveTextContent('Main drive and gearbox');
@@ -393,15 +392,14 @@ describe('page 29: the Events card', () => {
     screenWidth(1440);
     openHub();
     const day = await rowOf(/starting 30 Oct 00:00$/);
-    expect(within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim()).slice(1)).toEqual(['Start', 'Duration', 'Asset', 'Kind', 'Class', 'Reason', 'Declared loss (t)', 'Planned (t)', 'Actual (t)', 'States']);
+    expect(within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim()).slice(1)).toEqual(['Start', 'Duration', 'Asset', 'Kind', 'Reason', 'Declared loss (t)', 'States']);
     expect(within(day).getByTestId('event-state-cell')).toHaveClass('min-w-[10rem]');
     const accounting = within(day).getByTestId('row-view-accounting');
     expect(accounting.tagName).toBe('A');
     expect(accounting).toHaveClass('rounded-full');
     expect(accounting.querySelector('[data-exit-glyph]')).toBeNull();
-    expect(within(day).queryByTestId('event-kind-detail')).toHaveTextContent(/^External$/);
-    expect(within(day).getByTestId('event-declared-planned')).toHaveTextContent(/^240$/);
-    expect(within(day).getByTestId('event-declared-actual')).toHaveTextContent(/^215$/);
+    expect(within(day).queryByTestId('event-kind-detail')).toBeNull();
+    expect(within(day).queryByTestId('event-declared-planned')).toBeNull();
   });
 
   it('phone rows: a tick box column and one stacked column', async () => {

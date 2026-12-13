@@ -54,7 +54,7 @@ describe('event columns (FE-06 / FE-07)', () => {
   });
 
   it('owner 13 Dec 2026: no Source column; with one unit in scope the asset alone, and no column while no row names one', () => {
-    expect(eventColumns(context({})).map((c) => c.id)).toEqual(['start', 'duration', 'unit', 'kind', 'class', 'reason', 'states']);
+    expect(eventColumns(context({})).map((c) => c.id)).toEqual(['start', 'duration', 'unit', 'kind', 'reason', 'states']);
     const withAsset = context({ oneUnit: true, rows: [{ ...event('e1', 'coded'), assetId: 'a1' } as ProductionEventView], assetName: () => 'Gearbox 2' });
     expect(columnOf(withAsset, 'asset').header).toBe('Asset');
     expect(eventColumns(context({ oneUnit: true, rows: [event('e2', 'coded')], assetName: () => '' })).some((c) => c.id === 'unit' || c.id === 'asset')).toBe(false);
