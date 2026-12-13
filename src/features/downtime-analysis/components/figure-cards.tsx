@@ -15,6 +15,8 @@ export interface FigureCardsProps {
   testId?: string;
   /** the cards' id prefix (default `kpi-`): the calendar-basis row uses `kpi-calendar-` so no id repeats on the card */
   idPrefix?: string;
+  /** opt-in: the grid's column classes instead of the row's own count (e.g. two by two inside a half-width column) */
+  gridClass?: string;
 }
 
 /** Cards a row from 1024 px: the row's own count (five or six), three from 640 px, two on phones. */
@@ -54,9 +56,9 @@ function FigureCard({ spec, view, drill, idPrefix }: { spec: TileSpec; view: Kpi
  * and for a "—" the server's reason — on hover; the whole card opens the stops behind the figure, a figure no list holds
  * (micro-stops, equivalent downtime, maintenance overrun, calendar MTBF) is a static card. Nothing is added up here.
  */
-export function FigureCards({ tiles, views, drillOf, testId, idPrefix = 'kpi-' }: FigureCardsProps) {
+export function FigureCards({ tiles, views, drillOf, testId, idPrefix = 'kpi-', gridClass }: FigureCardsProps) {
   return (
-    <div className={cn('grid grid-cols-2 gap-3', COLUMNS[tiles.length])} data-testid={testId}>
+    <div className={cn('grid grid-cols-2 gap-3', gridClass ?? COLUMNS[tiles.length])} data-testid={testId}>
       {tiles.map((spec) => (
         <FigureCard key={spec.metric} spec={spec} view={findMetric(views, spec.metric)} drill={drillOf(spec.metric)} idPrefix={idPrefix} />
       ))}

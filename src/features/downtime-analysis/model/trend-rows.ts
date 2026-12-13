@@ -1,5 +1,6 @@
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
-import { axisSlots } from '@/features/pla-analytics/model/time-axis';
+import { withMonthTicks } from '@/features/pla-analytics/model/series';
+import { axisSlots, type AxisSpan } from '@/features/pla-analytics/model/time-axis';
 import type { CalendarDisplayOptions } from '@/lib/dates';
 import type { ScheduleClass } from './downtime-filters';
 
@@ -16,6 +17,8 @@ export interface TrendRow {
   tick?: string;
   /** a bucket between two server buckets with no data of its own: an empty slot on the chart's time axis */
   gap?: boolean;
+  /** a labelled tick of a long day axis (a month's first day): when any row has one, only those ticks are drawn */
+  major?: boolean;
   values: Partial<Record<ScheduleClass, string>>;
 }
 
@@ -38,16 +41,20 @@ export function trendRows(series: readonly TrendSeries[]): TrendRow[] {
 
 /**
  * The chart's rows on a time axis (UI review 39.5): the trend rows in their order, with an empty row for each bucket
- * missing between two of them, each ticked in the short date (no year inside one year). The values table keeps the
- * trend rows alone.
+ * missing between two of them, each ticked in the short date (no year inside one year). With a `span` (a month trend,
+ * owner 13 Dec 2026) the axis runs over the whole window: a month without figures is an empty slot, never a zero bar.
+ * A long day axis ticks by month (`major`).
  */
-export function trendChartRows(rows: readonly TrendRow[], groupBy: string, pref: CalendarDisplayOptions): TrendRow[] {
+export function trendChartRows(rows: readonly TrendRow[], groupBy: string, pref: CalendarDisplayOptions, span?: AxisSpan): TrendRow[] {
   const byKey = new Map(rows.map((row) => [row.key, row]));
-  return axisSlots(rows.map((row) => row.key), groupBy, pref).map((slot) => {
+  const slots = axisSlots(rows.map((row) => row.key), groupBy, pref, span).map((slot): TrendRow => {
     const row = slot.gap ? undefined : byKey.get(slot.key ?? '');
     if (!row) return { key: slot.key ?? '', label: slot.label, tick: slot.tick, gap: true, values: {} };
     return { ...row, tick: row.label === slot.label ? slot.tick : row.label };
   });
+  if (groupBy !== 'day') return slots;
+  const ticked = withMonthTicks(slots.map((slot) => ({ label: slot.label, values: {} })));
+  return slots.map((slot, index) => (ticked[index].major ? { ...slot, major: true, tick: ticked[index].tick } : slot));
 }
 
 /** One bar of the chart: the row's label and each class's value as a number, or null where the report sent none. */

@@ -60,3 +60,20 @@ describe('trend chart rows', () => {
     expect(trendChartRows([{ key: '2026-10-17 A', label: 'Shift A of 17 Oct', values: {} }], 'shift', {})[0].tick).toBe('Shift A of 17 Oct');
   });
 });
+
+/** Owner 13 Dec 2026: a 1-year window shows all its months, empty slots (never zero bars) where a month has no figures. */
+describe('trend chart rows over the window', () => {
+  it('a month trend runs from the window’s first month to its last', () => {
+    const chart = trendChartRows([{ key: '2026-10', label: 'Oct 2026', values: { unplanned: '5400' } }], 'month', {}, { first: '2025-12', last: '2026-12' });
+    expect(chart).toHaveLength(13);
+    expect(chart.filter((row) => !row.gap).map((row) => row.key)).toEqual(['2026-10']);
+    expect(chart[0]).toMatchObject({ key: '2025-12', gap: true, tick: 'Dec 2025', values: {} });
+    expect(trendPoints(chart, ['unplanned'])[0]).toEqual({ label: chart[0].label, unplanned: null });
+  });
+
+  it('a long day axis ticks by month', () => {
+    const days = [{ key: '2026-01-01', label: '1 Jan 2026', values: {} }, { key: '2026-04-30', label: '30 Apr 2026', values: {} }];
+    const majors = trendChartRows(days, 'day', {}).filter((row) => row.major).map((row) => row.tick);
+    expect(majors).toEqual(['Jan', 'Feb', 'Mar', 'Apr']);
+  });
+});
