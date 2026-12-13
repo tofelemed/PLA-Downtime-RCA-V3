@@ -18,6 +18,8 @@ const RcaTemplateDetail = lazyNamedWithPreload(() => import('@/features/master-d
 const RcaCauses = lazyNamedWithPreload(() => import('@/features/master-data/rca/causes-page'), 'RcaCausesPage');
 const Checklists = lazyNamedWithPreload(() => import('@/features/master-data/rca/checklists-page'), 'ChecklistsPage');
 const ChecklistDetail = lazyNamedWithPreload(() => import('@/features/master-data/rca/checklist-detail-page'), 'ChecklistDetailPage');
+/** Which stops open or recommend an investigation (page 32; moved from the Event Hub to Configuration, owner 13 Dec 2026). */
+const RcaTriggers = lazyNamedWithPreload(() => import('@/features/event-hub/rca-policy/rca-policy-page'), 'RcaPolicyPage');
 const FailureDictionary = lazyNamedWithPreload(() => import('@/features/master-data/reliability/failure-dictionary-page'), 'FailureDictionaryPage');
 const FailureDictionaryImport = lazyNamedWithPreload(() => import('@/features/master-data/reliability/dictionary-import-page'), 'DictionaryImportPage');
 /** Reliability plant data (SME D1 / D2 / D6 / D9 / D10; transition allowance 2.5.6). */
@@ -87,6 +89,7 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/master-data/rca/checklists', element: <Checklists />, preload: Checklists.preload },
   { path: '/master-data/rca/checklists/new', element: <ChecklistDetail />, preload: ChecklistDetail.preload },
   { path: '/master-data/rca/checklists/:checklistId', element: <ChecklistDetail />, preload: ChecklistDetail.preload },
+  { path: '/master-data/rca/triggers', element: <RcaTriggers />, preload: RcaTriggers.preload },
   { path: '/master-data/failure-dictionary', element: <FailureDictionary />, preload: FailureDictionary.preload },
   { path: '/master-data/failure-dictionary/import', element: <FailureDictionaryImport />, preload: FailureDictionaryImport.preload },
   { path: '/master-data/plant-flow', element: <PlantFlow />, preload: PlantFlow.preload },

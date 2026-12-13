@@ -20,7 +20,7 @@ vi.mock('@/features/ux-kit/use-number-format', () => ({ useNumberFormat: () => (
 const { ToCodeTile } = await import('./declared-to-code-stat');
 const filters = { ...defaultFilters({ from: '2026-10-01T00:00:00.000Z', to: '2026-10-31T00:00:00.000Z', label: 'October' }), unitIds: ['u1'], q: 'seal' };
 const show = (declared: boolean) => render(<MemoryRouter initialEntries={['/events']}><ToCodeTile filters={filters} declared={declared} /></MemoryRouter>);
-const valueOf = (testId: string) => within(screen.getByTestId(testId)).getByText(/^\d+\+?$|^—$/).textContent;
+const valueOf = (testId: string) => within(screen.getByTestId(testId)).getByTestId('kpi-card-value').textContent;
 
 describe('to-code tile (page 29 ruling 8, Ask 3)', () => {
   it('declared plant: production loss days to code, the count only, with a plus when more pages exist', () => {
@@ -36,23 +36,24 @@ describe('to-code tile (page 29 ruling 8, Ask 3)', () => {
     state.hasNextPage = false;
   });
 
-  it('declared plant: "List" applies the To code preset in the page', () => {
+  it('declared plant: the whole card applies the To code preset in the page (P01 KPI card, no "List" link)', () => {
     show(true);
-    const link = screen.getByRole('link', { name: 'List the production loss days to code' });
+    const link = screen.getByTestId('quick-stats-production-loss');
+    expect(link.tagName).toBe('A');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
     const url = new URL(link.getAttribute('href') ?? '', 'http://app');
     expect(url.pathname).toBe('/events');
     expect(url.searchParams.get('kinds')).toBe('production_loss');
     expect(url.searchParams.get('coding')).toBe('uncoded');
     expect(url.searchParams.get('units')).toBe('u1');
     expect(url.searchParams.has('q')).toBe(false);
-    expect(link.querySelector('[data-in-page-glyph]')).not.toBeNull();
   });
 
   it('computed plant: stops to code, its own drill; "—" when the count failed', () => {
     const { unmount } = show(false);
     expect(screen.getByTestId('quick-stats-stops-to-code')).toHaveTextContent('Stops to code');
     expect(sent.at(-1)).toMatchObject({ physicalTypes: ['downtime'], codingStates: ['uncoded'] });
-    expect(new URL(screen.getByRole('link', { name: 'List the stops to code' }).getAttribute('href') ?? '', 'http://app').searchParams.get('kinds')).toBe('downtime');
+    expect(new URL(screen.getByTestId('quick-stats-stops-to-code').getAttribute('href') ?? '', 'http://app').searchParams.get('kinds')).toBe('downtime');
     unmount();
     state.isError = true;
     show(false);

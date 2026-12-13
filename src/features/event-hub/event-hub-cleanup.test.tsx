@@ -73,7 +73,7 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
   it('page header has no description, scope line or timezone badge; the actions moved to the band and the Events card (page 29)', () => {
     const source = readFileSync(join(process.cwd(), 'src', 'features', 'event-hub', 'event-hub-page.tsx'), 'utf8');
     expect(source).not.toMatch(/Stops, losses and other production events|ScopeHeader|All units in your scope|description=/);
-    expect(source).toMatch(/PageHeader eyebrow="Daily operations" title="Event Hub" \/>/);
+    expect(source).toMatch(/PageHeader eyebrow="Daily operations" title="Event Hub" titleHidden \/>/);
     expect(source).toMatch(/EventHubBand/);
     expect(source).toMatch(/New event/);
   });
@@ -128,19 +128,15 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     expect(columns.find((c) => c.id === 'states')?.header).toBe('States');
   });
 
-  it('band (page 29 ruling 2): units, window and custom range on line 1; kind, reason, ongoing / ended, More filters, To code on line 2', () => {
+  it('filter row (owner 13 Dec 2026): units, kind, reason, coding, ongoing / ended, schedule, asset, the dates, Reset; no window, export or RCA link', () => {
     const filters = defaultFilters({ from: '2026-10-17T00:00:00.000Z', to: '2026-10-24T00:00:00.000Z', label: 'Last 7 days' });
-    wrap(<EventHubBand filters={filters} onChange={vi.fn()} onReset={vi.fn()} />);
+    wrap(<EventHubBand filters={filters} onChange={vi.fn()} onReset={vi.fn()} pageWindow={false} onClearPageWindow={vi.fn()} />);
     const band = screen.getByTestId('event-filters');
     const ids = Array.from(band.querySelectorAll('[data-testid]')).map((node) => node.getAttribute('data-testid'));
-    const order = ['filter-units', 'event-window', 'event-window-custom', 'export-events', 'filter-physical-types', 'filter-reasons', 'filter-open', 'more-filters', 'filter-to-code'];
+    const order = ['filter-units', 'filter-physical-types', 'filter-reasons', 'filter-coding-states', 'filter-open', 'filter-schedule-classes', 'filter-assets', 'event-from', 'event-to', 'filter-reset'];
     expect(ids.filter((id) => order.includes(id ?? ''))).toEqual(order);
-    expect(screen.getByLabelText('Window')).toBe(screen.getByTestId('event-window'));
+    for (const gone of ['event-window', 'event-window-custom', 'export-events', 'rca-trigger-settings', 'more-filters', 'filter-to-code', 'event-shift', 'event-custom-clear']) expect(ids).not.toContain(gone);
     expect(screen.getByLabelText('Ongoing or ended')).toBe(screen.getByTestId('filter-open'));
-    // the shift hint is the window select's description (screen readers, hover), not visible band text
-    expect(screen.getByTestId('event-window')).toHaveAccessibleDescription('Choose one unit to pick a shift.');
-    expect(screen.getByText('Choose one unit to pick a shift.')).toHaveClass('sr-only');
-    expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument();
   });
 
   it('the downtime tile is labelled "Total downtime" without the window and the card keeps its Provisional badge (page 29 ruling 6)', () => {
@@ -158,8 +154,9 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
       const filters = defaultFilters({ from: '2026-10-28T23:15:00.000Z', to: '2026-10-29T07:15:00.000Z', label: 'Last 8 h' });
       wrap(<WindowFiguresCard filters={filters} />);
       const card = screen.getByTestId('quick-stats');
-      expect(within(card).getByRole('status')).toHaveTextContent('No accounting period starts in this window; choose a whole production day or a longer window.');
-      expect(card).not.toHaveTextContent(/only calculated periods are counted/i);
+      // owner 13 Dec 2026: the "!" after the title, its one line on hover
+      expect(within(card).getByTestId('quick-stats-note')).toHaveAccessibleName('No accounting period starts in this window; choose a whole production day or a longer window.');
+      expect(within(card).queryByRole('status')).toBeNull();
       // page 29 ruling 7: the tile reads "—", never 0
       expect(screen.getByTestId('quick-stats-downtime')).toHaveTextContent('—');
     } finally {
@@ -172,14 +169,16 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     await waitFor(() => expect(screen.getByTestId('current-stops')).toHaveTextContent(/^Current stops: none open\.$/));
   });
 
-  it('filters line: wraps item by item at fixed widths (page 29 ruling 3)', () => {
+  it('filter row: wraps item by item, widths fit their words (owner 13 Dec 2026)', () => {
     const filters = defaultFilters({ from: '2026-10-17T00:00:00.000Z', to: '2026-10-24T00:00:00.000Z', label: 'Last 7 days' });
-    wrap(<EventHubBand filters={filters} onChange={vi.fn()} onReset={vi.fn()} />);
-    const line = screen.getByRole('group', { name: 'Filters' });
+    wrap(<EventHubBand filters={filters} onChange={vi.fn()} onReset={vi.fn()} pageWindow onClearPageWindow={vi.fn()} />);
+    const line = screen.getByRole('group', { name: 'Event filters' });
     expect(line.className).toContain('flex-wrap');
-    expect(screen.getByTestId('filter-physical-types').className).toContain('w-40');
-    expect(screen.getByTestId('filter-reasons').className).toContain('w-48');
-    expect(screen.getByTestId('filter-open').className).toContain('w-44');
+    expect(screen.getByTestId('filter-physical-types').className).not.toMatch(/\bw-\d/);
+    expect(screen.getByTestId('filter-reasons').className).not.toMatch(/\bw-\d/);
+    expect(screen.getByTestId('filter-open').className).toContain('w-auto');
+    // the page's own window is in force: the chip puts the header's back
+    expect(screen.getByRole('button', { name: 'Custom range: clear it to use the header window' })).toBeInTheDocument();
   });
 
   it('a current stop shows only "Since <time>" (date when not today), without type, "as of" or the zone', async () => {
