@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback } from 'react';
+import { lazy, Suspense, useCallback, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,7 +20,8 @@ import { isCapacityBasedPage, waitsForAccountingMode } from './model/declared-ac
 import { ReportChrome } from './components/report-chrome';
 import { ViewPicker } from './components/view-picker';
 import { ViewRow } from './components/view-row';
-import { pageViewsOf } from './model/page-views';
+import { useViewSlots, ViewSlotsContext } from './components/view-slots-context';
+import { pageViewsOf, type PageViews } from './model/page-views';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const PAGES = {
@@ -99,6 +100,27 @@ function AccountingModeGate({ view }: { view: PlaView }) {
   );
 }
 
+/** The page's row of views; one view is no choice, so no row (a declared plant's Trends) and the filters stay top right. */
+function viewRowOf(views: PageViews | undefined, label: string): ReactNode {
+  if (!views || views.options.length < 2) return null;
+  return <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${label} views`} />;
+}
+
+/**
+ * The page head (owner 13 Dec 2026): no page tabs (the sidebar lists the pages), no exports or report links (Reports
+ * exports); the filters top right, or, on a page of views, the eyebrow and title with the views top right and ONE filter
+ * row under them, left aligned, holding the view's own fields and action (round 2). The capacity gap draws its own band.
+ */
+function PlaPageHead({ title, viewRow, filters }: { title: string; viewRow: ReactNode; filters: ReactNode }) {
+  if (!viewRow) return <AnalyticsHeader title={title} actions={filters} />;
+  return (
+    <div className="space-y-2">
+      <AnalyticsHeader title={title} actions={viewRow} />
+      {filters}
+    </div>
+  );
+}
+
 /**
  * The PLA pages share the owner's page pattern (11 Nov 2026): eyebrow and title, the tab row, the band (scope, and the
  * export or exit at its far end), the page's content in the Reports look (`ReportChrome`: report cards and tables,
@@ -120,27 +142,22 @@ function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreen
   const { unavailable, banded, showLedger, showApproved, showProducts } = bandOf(view, params.get('breakdown'), isDeclared);
   // a page without the product field never filters by a product the URL still carries (no hidden filter)
   const scope = showProducts ? urlScope : { ...urlScope, productIds: [] };
-  const views = pageViewsOf(view, { canViewMoney, isDeclared });
+  const viewRow = viewRowOf(pageViewsOf(view, { canViewMoney, isDeclared }), page.label);
+  const slots = useViewSlots();
+  const row = viewRow && banded ? slots : undefined;
+  const filters = banded ? <PlaHeaderFilters scope={scope} onChange={change} custom={custom} onClearCustom={clearCustom} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} showProducts={showProducts} row={row} /> : null;
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
-        {/* owner 13 Dec 2026: no page tabs (the sidebar lists the pages), no exports or report links (Reports exports);
-            the views and the filters top right; the capacity gap draws its own band (units, products, as of) */}
-        <AnalyticsHeader
-          title={page.label}
-          actions={
-            <div className="flex flex-col items-end gap-2">
-              {views && <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${page.label} views`} />}
-              {banded && <PlaHeaderFilters scope={scope} onChange={change} custom={custom} onClearCustom={clearCustom} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} showProducts={showProducts} />}
-            </div>
-          }
-        />
-        <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
-          <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
-            {/* an unavailable page has no band: its exit sits at the end of the note's row (UI review X11) */}
-            {unavailable ? <DeclaredUnavailable unitScope={scope.unitIds.length === 1} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
-          </ReportChrome>
-        </AnalysisSnapshotContext.Provider>
+        <PlaPageHead title={page.label} viewRow={viewRow} filters={filters} />
+        <ViewSlotsContext.Provider value={row ? row.targets : null}>
+          <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
+            <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
+              {/* an unavailable page has no band: its exit sits at the end of the note's row (UI review X11) */}
+              {unavailable ? <DeclaredUnavailable unitScope={scope.unitIds.length === 1} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
+            </ReportChrome>
+          </AnalysisSnapshotContext.Provider>
+        </ViewSlotsContext.Provider>
       </div>
     </Page>
   );

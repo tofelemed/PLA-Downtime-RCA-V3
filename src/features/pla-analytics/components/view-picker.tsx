@@ -15,8 +15,8 @@ export interface ViewPickerProps {
 
 /**
  * What the page shows — its trend grouping and OEE policy, or valuation view — as filter-bar fields after Units; the
- * Reconciliation inspections are the row of views (page 6 ruling 1). Loss breakdown's fields are in its cards' heads
- * (owner 13 Dec 2026).
+ * Reconciliation inspections are the row of views (page 6 ruling 1). Loss breakdown's views place their own fields in
+ * the filter row themselves (`ViewFields`: their unit choice depends on the data they read).
  */
 export function ViewPicker({ view, scope, onChange }: ViewPickerProps) {
   if (view === 'valuation') return <ValuationField />;

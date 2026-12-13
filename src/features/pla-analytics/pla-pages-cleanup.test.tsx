@@ -130,32 +130,35 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(document.body.textContent).not.toMatch(/Events are current operational records/);
   });
 
-  it('Loss breakdown: the loss tree Group by sits in its card head, no Metric (money is Top opportunities); its title does not repeat the ledger, no caption', async () => {
+  it('Loss breakdown: the loss tree Group by ends the filter row (round 2), not the card head, no Metric (money is Top opportunities); its title does not repeat the ledger, no caption', async () => {
     open(`/pla-analytics/losses?${WINDOW}`);
     const card = await screen.findByTestId('pla-loss-tree');
     const bar = screen.getByTestId('analytics-filters');
-    expect(within(card).getByLabelText('Group by')).toBeInTheDocument();
-    expect(within(bar).queryByLabelText('Group by')).toBeNull();
+    expect(await within(bar).findByLabelText('Group by')).toBeInTheDocument();
+    expect(within(card).queryByLabelText('Group by')).toBeNull();
     expect(screen.queryByLabelText('Metric')).toBeNull();
     expect(within(card).getByRole('heading', { level: 2 })).not.toHaveTextContent(/ledger/);
     expect(card).not.toHaveTextContent(/From the calculated loss lines/);
   });
 
-  it('Loss events: the event type sits in the card head; the list is a titled report card', async () => {
+  it('Loss events: the event type sits in the filter row (round 2); the list is a titled report card', async () => {
     open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events`);
     const card = await screen.findByTestId('loss-events-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Loss events' })).toBeInTheDocument();
-    expect(within(card).getByLabelText('Event type')).toHaveValue('all');
+    expect(await within(screen.getByTestId('analytics-filters')).findByLabelText('Event type')).toHaveValue('all');
   });
 
-  it('Trends: the views are a row under the tabs; Trend by and the OEE policy are filter-bar fields; no "Operational" or "(ISO 22400)"', async () => {
+  it('Trends: the views top right, then one left-aligned filter row ending in Trend by and the OEE policy; no "Operational" or "(ISO 22400)"', async () => {
     open(`/pla-analytics/trends?${WINDOW}`);
     const bar = await screen.findByTestId('analytics-filters');
     expect(within(bar).queryByLabelText('Show')).toBeNull();
     const views = screen.getByRole('navigation', { name: 'Trends views' });
     expect(within(views).getByRole('link', { name: 'OEE over time' })).toHaveAttribute('aria-current', 'page');
+    expect(views.closest('header')).not.toBeNull();
+    expect(bar.closest('header')).toBeNull();
+    expect(bar).toHaveClass('justify-start');
     expect(before(views, bar)).toBe(true);
-    expect(within(bar).getByLabelText('Trend by')).toBeInTheDocument();
+    expect(before(within(bar).getByLabelText('Revision'), within(bar).getByLabelText('Trend by'))).toBe(true);
     const policy = within(bar).getByLabelText('OEE policy');
     expect(within(policy).getAllByRole('option').map((option) => option.textContent)).toEqual(['OEE', 'Reconciled PLA OEE']);
     expect(await screen.findByTestId('pla-oee-trend')).toBeInTheDocument();

@@ -90,25 +90,35 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(within(card).getByRole('button', { name: /^About this card: / })).toBeInTheDocument();
   });
 
-  it('loss tree card head (owner 13 Dec 2026): "?" and "!" open the head row, then Group by and the primary "Downtime stops"; no Metric, nothing of the tree in the header filters', async () => {
+  it('loss tree (owner 13 Dec 2026, round 2): title and views on line 1, ONE left-aligned filter row under them ending in Group by and the primary "Downtime stops"; the card head keeps Provisional left, "?" and "!" right', async () => {
     open(`/pla-analytics/losses?${WINDOW}&approved=1`);
     const card = await screen.findByTestId('pla-loss-tree');
-    const help = within(card).getByRole('button', { name: /^About this card: / });
-    const warn = await within(card).findByTestId('snapshot-incomplete');
-    const groupBy = within(card).getByLabelText('Group by');
-    const stops = within(card).getByRole('link', { name: 'Downtime stops' });
-    expect(before(help, warn) && before(warn, groupBy) && before(groupBy, stops)).toBe(true);
+    const bar = screen.getByTestId('analytics-filters');
+    expect(bar).toHaveClass('justify-start', 'w-full');
+    expect(bar.closest('header')).toBeNull();
+    expect(before(screen.getByRole('navigation', { name: 'Loss breakdown views' }), bar)).toBe(true);
+    const groupBy = await within(bar).findByLabelText('Group by');
+    const stops = within(bar).getByRole('link', { name: 'Downtime stops' });
+    expect(before(within(bar).getByTestId('filter-units'), within(bar).getByRole('group', { name: 'Dates' }))).toBe(true);
+    expect(before(within(bar).getByLabelText('Revision'), groupBy) && before(groupBy, stops)).toBe(true);
+    expect(within(bar).getByTestId('view-action')).toContainElement(stops);
+    expect(within(bar).getByTestId('view-action')).toHaveClass('ms-auto');
     expect(stops.getAttribute('href')).toMatch(/^\/downtime\/stops\?.*units=u1/);
     expect(stops).toHaveClass('bg-primary', 'h-7');
-    expect(within(card).queryByLabelText('Metric')).toBeNull();
-    expect(within(screen.getByTestId('analytics-filters')).queryByLabelText('Group by')).toBeNull();
+    expect(screen.queryByLabelText('Metric')).toBeNull();
+    expect(within(card).queryByRole('combobox')).toBeNull();
+    expect(within(card).queryByRole('link', { name: 'Downtime stops' })).toBeNull();
+    const end = within(card).getByTestId('card-head-end');
+    const warn = await within(end).findByTestId('snapshot-incomplete');
+    expect(before(within(end).getByRole('button', { name: /^About this card: / }), warn)).toBe(true);
+    expect(within(card).getAllByRole('button', { name: /Totals are incomplete/ })).toHaveLength(1);
     expect(await within(card).findByTestId('loss-pareto-chart')).toBeInTheDocument();
   });
 
   it('loss tree: the tree is lost quantity for every role (money is Top opportunities\'); an old value link opens Top opportunities in that view', async () => {
     open(`/pla-analytics/losses?${WINDOW}&metric=margin`);
-    const card = await screen.findByTestId('pla-opportunities');
-    expect(within(card).getByLabelText('Valuation view')).toHaveValue('margin');
+    await screen.findByTestId('pla-opportunities');
+    expect(await within(screen.getByTestId('analytics-filters')).findByLabelText('Valuation view')).toHaveValue('margin');
     expect(screen.queryByTestId('pla-loss-tree')).toBeNull();
   });
 
@@ -134,10 +144,14 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(await within(card).findByRole('columnheader', { name: 'Reason (top 10)' })).toBeInTheDocument();
     expect(within(card).getByRole('columnheader', { name: /^Amount \(USD\) · Contribution margin/ })).toBeInTheDocument();
     expect(within(card).queryByRole('heading', { level: 4, name: 'USD' })).toBeNull();
-    // the groups left out are a "!" in the card head, not a line under the table (owner 13 Dec 2026)
-    expect(within(card).getByTestId('opportunity-truncated')).toHaveAccessibleName('2 smaller groups not listed; totals cover every group.');
+    // the groups left out join the incomplete totals in ONE "!" at the head's end, not a line under the table (owner 13 Dec 2026)
+    const notices = within(card).getByTestId('card-notices');
+    expect(within(card).getByTestId('card-head-end')).toContainElement(notices);
+    expect(notices).toHaveAccessibleName(/^Totals are incomplete: .* 2 smaller groups not listed; totals cover every group\.$/);
+    expect(within(card).getAllByRole('button', { name: /smaller groups not listed|Totals are incomplete/ })).toHaveLength(1);
     expect(card).not.toHaveTextContent('smaller groups not listed');
-    expect(within(card).getByLabelText('Valuation view')).toBeInTheDocument();
+    expect(within(screen.getByTestId('analytics-filters')).getByLabelText('Valuation view')).toBeInTheDocument();
+    expect(within(card).queryByRole('combobox')).toBeNull();
   });
 
   it('repeat causes: each card carries its "!" and Provisional mark in its head; a coded reason opens its events, "Not coded" says why it has no list', async () => {
@@ -153,12 +167,15 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(within(reasons).getByText('Not coded')).not.toHaveAttribute('href');
   });
 
-  it('loss events: the event type and OEE component are card-head fields after the "?", not header filters; the card title is for screen readers only', async () => {
+  it('loss events: the event type and OEE component end the filter row (round 2), not the card head, which keeps Provisional left and "?" right; the card title is for screen readers only', async () => {
     open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events&oee=availability`);
     const card = await screen.findByTestId('loss-events-card');
-    expect(within(card).getByLabelText('OEE component')).toHaveValue('availability');
-    expect(before(within(card).getByRole('button', { name: /^About this card: / }), within(card).getByLabelText('Event type'))).toBe(true);
-    expect(within(screen.getByTestId('analytics-filters')).queryByLabelText('OEE component')).toBeNull();
+    const bar = screen.getByTestId('analytics-filters');
+    expect(await within(bar).findByLabelText('OEE component')).toHaveValue('availability');
+    expect(before(within(bar).getByRole('group', { name: 'Dates' }), within(bar).getByLabelText('Event type'))).toBe(true);
+    expect(within(card).queryByRole('combobox')).toBeNull();
+    expect(within(card).getByTestId('card-head-end')).toContainElement(within(card).getByRole('button', { name: /^About this card: / }));
+    expect(before(await within(card).findByTestId('provisional-mark'), within(card).getByRole('button', { name: /^About this card: / }))).toBe(true);
     expect(card).not.toHaveTextContent(/OEE component:|Show all components/);
     expect(within(card).getByRole('heading', { level: 2, name: 'Loss events' })).toHaveClass('sr-only');
   });
@@ -238,14 +255,15 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal, usdTotal], [group('R1', 'R1 One', '140', 'USD'), group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
     const { unmount } = open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities&value=margin`);
     const card = await screen.findByTestId('pla-opportunities');
-    const currency = await within(card).findByRole('combobox', { name: 'Currency' });
+    const currency = await within(screen.getByTestId('analytics-filters')).findByRole('combobox', { name: 'Currency' });
     expect(within(currency).getAllByRole('option').map((o) => o.textContent)).toEqual(['USD', 'Not valued']);
     expect(currency).toHaveValue('USD');
-    // while US dollars show, the lines with no value stay on screen as a "!" (pla-sme invariant 20)
-    expect(within(card).getByTestId('opportunity-unvalued')).toBeInTheDocument();
+    // while US dollars show, the lines with no value stay on screen in the card's one "!" (pla-sme invariant 20)
+    const unvalued = /Some loss lines have no value/;
+    expect(within(card).getByTestId('card-notices')).toHaveAccessibleName(unvalued);
     await userEvent.selectOptions(currency, '');
     expect(within(card).getByTestId('opportunity-table')).toHaveTextContent('R2 Two');
-    expect(within(card).queryByTestId('opportunity-unvalued')).toBeNull();
+    expect(within(card).queryByRole('button', { name: unvalued })).toBeNull();
     unmount();
     client.clear();
     answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal], [group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
@@ -253,7 +271,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     const table = await within(await screen.findByTestId('pla-opportunities')).findByTestId('opportunity-table');
     expect(table).toHaveTextContent('R2 Two');
     expect(table).toHaveTextContent('Not valued (no valuation recorded)');
-    expect(within(screen.getByTestId('pla-opportunities')).queryByRole('combobox', { name: 'Currency' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Currency' })).toBeNull();
     expect(screen.getByTestId('pla-opportunities')).not.toHaveTextContent(/IRR|R3 Rial/);
   });
 
@@ -266,13 +284,16 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(starts[0]).toHaveClass('text-action-primary');
   });
 
-  it('3.5 · repeat causes: the title, its "?", the "!" and the Provisional mark share one head row above the table', async () => {
+  it('3.5 · repeat causes: one head row above the table, the title and Provisional at the start, the "?" and the "!" at the end (round 2)', async () => {
     open(`/pla-analytics/losses?${WINDOW}&breakdown=repeat-causes`);
     const card = await screen.findByTestId('pla-repeat-reasons');
     const note = await within(card).findByTestId('snapshot-incomplete');
     const heading = within(card).getByRole('heading', { level: 2, name: 'By reason' });
+    const end = within(card).getByTestId('card-head-end');
     expect(heading).not.toHaveClass('sr-only');
-    expect(before(heading, note) && before(note, within(card).getByTestId('provisional-mark'))).toBe(true);
+    expect(before(heading, within(card).getByTestId('provisional-mark')) && before(within(card).getByTestId('provisional-mark'), end)).toBe(true);
+    expect(end).toContainElement(note);
+    expect(before(within(end).getByRole('button', { name: /^About this card: / }), note)).toBe(true);
     expect(before(note, within(card).getByTestId('repeat-reasons'))).toBe(true);
   });
 

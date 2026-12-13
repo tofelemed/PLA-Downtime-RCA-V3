@@ -11,10 +11,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type QueryLike } from '@/features/ux-kit/data-state-of';
 import { HelpAfterTitle, type CardHelpContent } from '@/features/ux-kit/card-help';
-import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { useCalendarPreference } from '@/lib/dates';
 import { snapshotNoteText } from '../model/snapshot-basis';
 import { SnapshotStatus } from './snapshot-status';
+import { CardNotices } from './card-notices';
+import type { CardNoticeEntry } from '../model/card-notice';
 
 export interface AnalyticsCardProps {
   title: string;
@@ -52,8 +53,10 @@ export interface AnalyticsCardProps {
   titleAside?: ReactNode;
   /** a status badge beside the title, before the Provisional mark (e.g. "Not valued", page 7 ruling 10); none by default */
   badge?: ReactNode;
-  /** opt-in (report look, hidden title with actions): the "?", "!" and badges open the head row; see `ReportCard` */
-  marksFirst?: boolean;
+  /** the card's notices, with its incomplete-totals one: ONE "!" whose hover lists each (owner 13 Dec 2026); none by default */
+  notices?: readonly CardNoticeEntry[];
+  /** opt-in (report look): the slim head, title and Provisional at the start, actions, "?" and "!" at the end; see `ReportCard` */
+  splitHead?: boolean;
   children: ReactNode;
 }
 
@@ -85,12 +88,22 @@ function useIncompleteText({ response, approvedOnly, incompleteExtra }: Pick<Ana
   return text ? `Totals are incomplete: ${text}` : null;
 }
 
+/**
+ * The card's one "!" in the report look (owner 13 Dec 2026): its incomplete totals (unless the page says them once for
+ * several cards) and its own notices, one hover line each; null when it has none.
+ */
+function useNoticeGlyph(props: AnalyticsCardProps): ReactNode {
+  const incompleteText = useIncompleteText(props);
+  const own = props.sharedStatus || props.sharedNote || !incompleteText ? null : { text: incompleteText, testId: 'snapshot-incomplete' };
+  const notices = [own, ...(props.notices ?? [])];
+  return notices.some(Boolean) ? <CardNotices notices={notices} /> : null;
+}
+
 function ReportAnalyticsCard(props: AnalyticsCardProps) {
-  const { testId, query, response, help, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote, badge, basis, titleAside, marksFirst } = props;
+  const { testId, query, response, help, actions, attributes, provisionalRows, titleHidden, sharedStatus, badge, basis, titleAside, splitHead } = props;
   const title = reportText(props.title);
   const refreshing = isRefreshing(query);
-  const incompleteText = useIncompleteText(props);
-  const incomplete = sharedStatus || sharedNote || !incompleteText ? null : <WarnGlyph text={incompleteText} testId="snapshot-incomplete" />;
+  const incomplete = useNoticeGlyph(props);
   return (
     <ReportCard
       title={title}
@@ -108,7 +121,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
         ) : undefined
       }
       actions={actions}
-      marksFirst={marksFirst}
+      splitHead={splitHead}
       attributes={attributes}
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
       aria-busy={refreshing || undefined}
@@ -119,13 +132,14 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
 }
 
 function PlainAnalyticsCard(props: AnalyticsCardProps) {
-  const { title, testId, query, response, note, info, actions, attributes, approvedOnly = false, badge, titleAside } = props;
+  const { title, testId, query, response, note, info, actions, attributes, approvedOnly = false, badge, titleAside, notices = [] } = props;
   const refreshing = isRefreshing(query);
   return (
     <Card data-testid={testId} aria-busy={refreshing || undefined} {...attributes}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
         <div className="flex flex-wrap items-center gap-2">
           {info ? <HelpAfterTitle title={<CardTitle className="inline text-base">{title}</CardTitle>} help={<KpiInfo label={title} text={info} />} /> : <CardTitle className="text-base">{title}</CardTitle>}
+          <CardNotices notices={notices} />
           {titleAside}
           {badge}
           {shownAsProvisional(response, approvedOnly) && <Badge variant="secondary">Provisional</Badge>}
