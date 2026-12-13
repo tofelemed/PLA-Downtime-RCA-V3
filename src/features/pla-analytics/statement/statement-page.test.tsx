@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { LossStatementRowView, LossStatementView } from '@/api/v2/types/loss-statement';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
@@ -42,27 +42,15 @@ const row = (periodId: string, over: Partial<LossStatementRowView> = {}): LossSt
   ...over,
 });
 
-const ROWS = [row('p-28', { localDate: '2026-10-28' }), row('p-29')];
+let rows: LossStatementRowView[] = [row('p-28', { localDate: '2026-10-28' }), row('p-29')];
+let total: LossStatementView | null = OWNER;
 let asked: unknown[] = [];
-let windowGrain: 'shift' | 'day' | 'mixed' | null = null;
 let quality: { missingCount: number; provisionalCount: number; notes: string[] } = { missingCount: 0, provisionalCount: 1, notes: ['incomplete_periods'] };
 vi.mock('@/api/v2/queries/loss-statement', () => ({
   useLossStatement: (query: unknown) => {
     asked.push(query);
     return {
-      data: {
-        pages: [
-          {
-            data: { total: OWNER, incomplete: 1, grain: windowGrain, items: ROWS, nextCursor: null },
-            isProvisional: true,
-            dataQuality: quality,
-            coverage: { ratio: 0.98 },
-            policyVersion: 'v2',
-            asOf: '2026-11-11T19:31:00.000Z',
-            calculationRunId: null,
-          },
-        ],
-      },
+      data: { pages: [{ data: { total, incomplete: 1, grain: null, items: rows, nextCursor: null }, isProvisional: true, dataQuality: quality, coverage: { ratio: 0.98 }, policyVersion: 'v2', asOf: '2026-11-11T19:31:00.000Z', calculationRunId: null }] },
       isLoading: false,
       isError: false,
       error: null,
@@ -72,7 +60,6 @@ vi.mock('@/api/v2/queries/loss-statement', () => ({
       refetch: vi.fn(),
     };
   },
-  fetchAllStatementRows: vi.fn(),
 }));
 
 const { parseScope } = await import('../model/analytics-scope');
@@ -80,171 +67,135 @@ const { StatementPage } = await import('./statement-page');
 
 const SEARCH = 'from=2026-10-28T02:30:00.000Z&to=2026-10-30T02:30:00.000Z&window=dates&units=u1';
 
+function Where() {
+  const location = useLocation();
+  return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
+}
+
 function renderPage(search = SEARCH) {
   const scope = parseScope(new URLSearchParams(search), 0);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[`/pla-analytics/statement?${search}`]}>
-        <StatementPage scope={scope} />
+        <Routes>
+          <Route path="/pla-analytics/statement" element={<StatementPage scope={scope} />} />
+          <Route path="/pla-analytics/statement/day/:date" element={<Where />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
-describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () => {
-  it('asks the server for the scope and shows the Total: four tiles, the loss kinds, gross − recovery = net, one badge and one help button', () => {
+const reset = () => {
+  rows = [row('p-28', { localDate: '2026-10-28' }), row('p-29')];
+  total = OWNER;
+  quality = { missingCount: 0, provisionalCount: 1, notes: ['incomplete_periods'] };
+};
+
+describe('PLA Accounting statement page (owner 13 Dec 2026, CPA standard)', () => {
+  it('asks for the scope and shows five KPI cards — label, icon, value — each opening its rows', () => {
+    reset();
     asked = [];
     renderPage();
     expect(asked[0]).toMatchObject({ from: '2026-10-28T02:30:00.000Z', to: '2026-10-30T02:30:00.000Z', unitIds: ['u1'] });
-    const total = within(screen.getByTestId('statement-total'));
-    expect(total.getByRole('heading', { name: 'Total' })).toBeInTheDocument();
-    expect(total.getAllByTestId(/^statement-total-(planned|actual|shortfall|unaccounted)$/).map((t) => t.dataset.testid)).toEqual([
-      'statement-total-planned',
-      'statement-total-actual',
-      'statement-total-shortfall',
-      'statement-total-unaccounted',
+    const cards = within(screen.getByTestId('statement-kpis')).getAllByRole('link');
+    expect(cards.map((card) => card.dataset.testid)).toEqual(['statement-kpi-planned', 'statement-kpi-actual', 'statement-kpi-shortfall', 'statement-kpi-netAccounted', 'statement-kpi-unaccounted']);
+    expect(within(cards[0]).getByTestId('kpi-card-value')).toHaveTextContent('240 t');
+    expect(cards[0].getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*#per-day$/);
+    expect(cards[3].getAttribute('href')).toContain('/pla-analytics/losses?');
+    expect(cards[4].getAttribute('href')).toContain('/pla-analytics/reconciliation?');
+    // the meaning is the hover line only
+    expect(within(cards[4]).getByRole('tooltip')).toHaveTextContent('Shortfall no cause explains yet. Negative is over-accounted.');
+  });
+
+  it('the statement card: owner order, recovery "−" between gross and net, one badge, "?" with the identity only, the incomplete notice as "!"', async () => {
+    reset();
+    renderPage();
+    const sheet = within(screen.getByTestId('statement-sheet'));
+    expect(sheet.getByRole('heading', { name: 'Statement · t' })).toBeInTheDocument();
+    expect(sheet.getAllByTestId('statement-row').map((r) => r.dataset.key)).toEqual([
+      'planned', 'actual', 'shortfall', 'availability', 'performance', 'quality', 'grossAttributed', 'recovery', 'netAccounted', 'unaccounted',
     ]);
-    expect(total.getAllByTestId('statement-total-kind').map((r) => r.dataset.key)).toEqual(['availability', 'performance', 'quality']);
-    expect(total.getAllByTestId('statement-total-ledger').map((r) => r.dataset.key)).toEqual(['grossAttributed', 'recovery', 'netAccounted']);
-    expect(total.getAllByText('Provisional')).toHaveLength(1);
-    expect(total.getByRole('button', { name: 'About this card: Total' })).toBeInTheDocument();
-    expect(total.queryAllByRole('button', { name: /^About (?!this card)/ })).toHaveLength(0);
-    expect(screen.getByTestId('statement-incomplete')).toHaveTextContent(
-      'Totals are incomplete: 1 period not in the total (no approved revision in this selection, or no calculation, target or actuals yet).',
-    );
-  });
-
-  it('every Total figure leads to its rows (owner D11-1): per-day rows, loss events by component, dispositions, reconciliation', () => {
-    renderPage();
-    const total = within(screen.getByTestId('statement-total'));
-    const perDay = within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day' });
-    expect(perDay.getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*#per-day$/);
-    // the card below on the same page: "Per day ↓", not the exit arrow (UI review 2.7)
-    expect(perDay.querySelector('[data-in-page-glyph]')).not.toBeNull();
-    expect(perDay.querySelector('[data-exit-glyph]')).toBeNull();
-    const downtime = total.getByRole('link', { name: 'Equipment downtime loss' }).getAttribute('href') ?? '';
-    expect(downtime).toContain('/pla-analytics/losses?');
-    expect(downtime).toContain('breakdown=loss-events');
-    expect(downtime).toContain('oee=availability');
-    expect(total.getByRole('link', { name: 'Quality loss' }).getAttribute('href')).toContain('/pla-analytics/reconciliation?');
-    expect(within(screen.getByTestId('statement-total-unaccounted')).getByRole('link', { name: 'Reconciliation' })).toBeInTheDocument();
-  });
-
-  it('the help holds the formula only (owner 13 Dec 2026)', async () => {
-    renderPage();
-    await userEvent.click(screen.getByRole('button', { name: 'About this card: Total' }));
-    const dialog = screen.getByRole('dialog', { name: 'About the total' });
+    expect(sheet.getAllByTestId('statement-row')[7]).toHaveTextContent(/^Verified recovery−8$/);
+    expect(sheet.getAllByText('Provisional')).toHaveLength(1);
+    expect(sheet.getByTestId('statement-incomplete')).toHaveAccessibleName(/^Incomplete: 1 period not in the total/);
+    await userEvent.click(sheet.getByRole('button', { name: 'About this card: Statement · t' }));
+    const dialog = screen.getByRole('dialog', { name: 'About the statement' });
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['How the figures fit together']);
     expect(dialog).toHaveTextContent('Net accounted 32 t + unaccounted 0 t = shortfall 32 t');
   });
 
-  it('lists one row per day under its day header, the unit once for the card, Revision as badges; a row expands to its statement and "Open the period ↗"', () => {
+  it('losses by kind beside it: bars with their figure, each kind opening its records; no export or report link on the page', () => {
+    reset();
     renderPage();
-    const perDay = screen.getByTestId('statement-rows');
-    expect(perDay).toHaveAttribute('id', 'per-day');
-    expect(within(perDay).getByRole('button', { name: 'About this card: Per day' })).toBeInTheDocument();
-    expect(within(perDay).getByText('Figures in t')).toBeInTheDocument();
-    expect(screen.getAllByTestId('statement-day').map((d) => d.querySelector('th')?.textContent)).toEqual(['28 Oct 2026', '29 Oct 2026']);
-    const rows = screen.getAllByTestId('statement-table-row');
-    expect(rows).toHaveLength(2);
-    expect(within(rows[1]).getByTestId('statement-row-toggle')).toHaveTextContent('Day');
-    expect(within(rows[1]).getByText('Provisional')).toBeInTheDocument();
-    const cells = within(rows[1]).getAllByTestId(/^statement-cell-/).map((cell) => cell.textContent);
-    // one tonnage precision on every PLA page: at most 1 decimal, trailing zeros dropped (owner D16, UI review 1.13)
-    expect(cells).toEqual(['240', '208', '32', '23', '11', '6', '40', '−8', '32', '0']);
-    fireEvent.click(within(rows[1]).getByTestId('statement-row-toggle'));
-    const expansion = screen.getByTestId('statement-expansion');
-    expect(within(expansion).getByTestId('statement-period-link')).toHaveAttribute('href', '/plans/plan-1/periods/p-29');
-    expect(within(expansion).getByTestId('statement-period-link')).toHaveTextContent(/^Open the period$/);
-    expect(within(expansion).getByTestId('statement-period-link').querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(within(expansion).getAllByTestId('statement-row')).toHaveLength(10);
-    expect(within(expansion).getAllByTestId('statement-row')[0]).toHaveTextContent(/240$/);
-    expect(within(expansion).queryByTestId('statement-marker')).toBeNull();
+    const kinds = within(screen.getByTestId('statement-kinds'));
+    expect(kinds.getAllByTestId('statement-kind').map((r) => r.dataset.key)).toEqual(['availability', 'performance', 'quality']);
+    expect(kinds.getByRole('link', { name: 'Equipment downtime loss' }).getAttribute('href')).toContain('oee=availability');
+    expect(kinds.getByRole('link', { name: 'Quality loss' }).getAttribute('href')).toContain('/pla-analytics/reconciliation?');
+    expect(screen.queryByText(/export/i)).toBeNull();
+    expect(screen.queryAllByRole('link').filter((link) => (link.getAttribute('href') ?? '').startsWith('/reports'))).toEqual([]);
   });
 
-  it('drops the Revision column only when the whole window is approved (server counts), never from the rows loaded so far', () => {
+  it('per day on the shared table: 13 px, one value per cell, the date as a column when each day has one row, no toggles', () => {
+    reset();
+    renderPage();
+    const table = within(screen.getByTestId('statement-rows')).getByRole('table');
+    expect(table).toHaveClass('text-[13px]');
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Day', 'Revision', 'Planned', 'Actual', 'Shortfall', 'Downtime', 'Throughput', 'Quality', 'Gross', 'Recovery', 'Net', 'Unaccounted']);
+    const body = within(table).getAllByRole('row').slice(1);
+    expect(body).toHaveLength(2);
+    expect(within(body[1]).getAllByTestId(/^statement-cell-/).map((cell) => cell.textContent)).toEqual(['240', '208', '32', '23', '11', '6', '40', '−8', '32', '0']);
+    const [day, revision] = within(body[1]).getAllByRole('cell');
+    expect(day).toHaveTextContent(/29 Oct 2026$/);
+    expect(revision).toHaveTextContent(/^Provisional$/);
+    expect(screen.queryByText('▸')).toBeNull();
+  });
+
+  it('a row opens the day sub page with the same scope', async () => {
+    reset();
+    renderPage(`${SEARCH}&focus=p-29`);
+    const body = within(within(screen.getByTestId('statement-rows')).getByRole('table')).getAllByRole('row').slice(1);
+    expect(body[1]).toHaveClass('cursor-pointer');
+    await userEvent.click(body[1]);
+    const where = screen.getByTestId('where').textContent ?? '';
+    expect(where.startsWith('/pla-analytics/statement/day/2026-10-29?')).toBe(true);
+    const params = new URLSearchParams(where.split('?')[1]);
+    expect(params.get('units')).toBe('u1');
+    expect(params.get('from')).toBe('2026-10-28T02:30:00.000Z');
+    expect(params.has('focus')).toBe(false);
+  });
+
+  it('several periods a day: the day is a heading over its rows, unit and shift each in their own column', () => {
+    reset();
+    rows = [row('a', { unitId: 'u1', grain: 'shift', shiftName: 'A' }), row('b', { unitId: 'u2', unitName: 'Extruder1', grain: 'shift', shiftName: 'B' })];
+    renderPage(SEARCH.replace('&units=u1', ''));
+    const table = within(screen.getByTestId('statement-rows')).getByRole('table');
+    expect(within(table).getAllByRole('columnheader').slice(0, 3).map((h) => h.textContent)).toEqual(['Unit', 'Shift', 'Revision']);
+    expect(within(table).getByRole('rowheader', { name: '29 Oct 2026' })).toBeInTheDocument();
+    expect(within(table).getByText('Extruder1').closest('td')).not.toBeNull();
+  });
+
+  it('drops the Revision column only when the whole window is approved (window counts)', () => {
+    reset();
     quality = { missingCount: 0, provisionalCount: 0, notes: [] };
     renderPage();
     expect(screen.queryByRole('columnheader', { name: 'Revision' })).toBeNull();
-    quality = { missingCount: 0, provisionalCount: 1, notes: ['incomplete_periods'] };
   });
 
-  it('focus=<period> opens that row expanded and marks it as the selected row', () => {
-    renderPage(`${SEARCH}&focus=p-29&source=event:e-7`);
-    expect(screen.getByTestId('statement-expansion')).toHaveAttribute('data-period-id', 'p-29');
-    const focused = screen.getAllByTestId('statement-table-row')[1];
-    expect(focused).toHaveAttribute('data-focused', 'true');
-    expect(focused.className).toContain('bg-surface-selected');
+  it('opened from an event, the statement card leads back to it', () => {
+    reset();
+    renderPage(`${SEARCH}&source=event:e-7`);
+    expect(within(screen.getByTestId('statement-sheet')).getByRole('link', { name: 'Back to the event' })).toHaveAttribute('href', '/events/e-7');
   });
 
-  it('with several units the row keeps the unit and the grain', () => {
-    renderPage(SEARCH.replace('&units=u1', ''));
-    expect(within(screen.getAllByTestId('statement-table-row')[1]).getByTestId('statement-row-toggle')).toHaveTextContent('HDPE Train · Day');
-  });
-});
-
-/** `matchMedia` answering `(min-width: Npx)` for a window `width` px wide. */
-function viewport(width: number) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
-
-/** UI review 2.1–2.4 (owner D15/D16, X5): Per day at 1000 and 390 px. */
-describe('Per day at narrow widths (UI review 2.1–2.4)', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  it.each([1000, 390])('at %i px the Revision badge sits in the Period cell, under the label, and the Revision column goes', (width) => {
-    viewport(width);
+  it('units of measure that cannot be added: no total, a "!" says why, each figure carries its unit', () => {
+    reset();
+    total = null;
+    quality = { missingCount: 0, provisionalCount: 1, notes: ['uom_mixed'] };
+    rows = [row('a', { localDate: '2026-10-28' }), row('b', { statement: { ...OWNER, uom: 'm3' } })];
     renderPage();
-    expect(screen.queryByRole('columnheader', { name: 'Revision' })).toBeNull();
-    const period = within(screen.getAllByTestId('statement-table-row')[1]).getByRole('rowheader');
-    expect(within(period).getByTestId('statement-row-toggle')).toHaveTextContent('Day');
-    expect(within(period).getByText('Provisional')).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(11);
-  });
-
-  it('from 1280 px Revision keeps its own column', () => {
-    viewport(1440);
-    renderPage();
-    expect(screen.getByRole('columnheader', { name: 'Revision' })).toBeInTheDocument();
-    expect(within(within(screen.getAllByTestId('statement-table-row')[1]).getByRole('rowheader')).queryByText('Provisional')).toBeNull();
-  });
-
-  it('the Period column stays at the start edge while the figures scroll: header, rows and day headers', () => {
-    viewport(390);
-    renderPage();
-    expect(screen.getByRole('columnheader', { name: 'Period' })).toHaveClass('sticky', 'start-0', 'bg-card');
-    expect(within(screen.getAllByTestId('statement-table-row')[0]).getByRole('rowheader')).toHaveClass('sticky', 'start-0', 'bg-card');
-    expect(within(screen.getAllByTestId('statement-day')[0]).getByText('28 Oct 2026')).toHaveClass('sticky');
-  });
-
-  it('a table wider than the card is a focusable region with an end fade (the control figure is off to the right)', () => {
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1400);
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
-    renderPage();
-    expect(within(screen.getByTestId('statement-rows')).getByRole('region', { name: 'Per day (scrolls sideways)' })).toHaveAttribute('tabindex', '0');
-    expect(within(screen.getByTestId('statement-rows')).getByTestId('scroll-fade-end')).toBeInTheDocument();
-  });
-
-  it('the header is the shared header band and stays at the top of the table while its rows scroll (2.3, 2.4)', () => {
-    renderPage();
-    const thead = screen.getByTestId('statement-table').querySelector('thead') as HTMLElement;
-    expect(thead).toHaveClass('sticky', 'top-0');
-    expect(screen.getByRole('columnheader', { name: 'Unaccounted' })).toHaveClass('uppercase', 'text-xs', 'text-muted-foreground');
-    expect(screen.getByTestId('statement-table').closest('[data-testid="statement-scroll"]')?.className).toMatch(/max-h-/);
-  });
-
-  it('the Per day card says how the window is accounted: mixed across a cadence switch, or per day (P4 4.8)', () => {
-    windowGrain = 'mixed';
-    renderPage();
-    expect(within(screen.getByTestId('statement-rows')).getByTestId('statement-rows-facts')).toHaveTextContent('Mixed: some periods per shift, some per day · Figures in t');
-    windowGrain = null;
+    expect(screen.getByTestId('statement-mixed-units')).toHaveAccessibleName('No total: the selected units report in different units of measure.');
+    expect(within(screen.getByTestId('statement-sheet')).getByText('No complete period to state in this selection.')).toBeInTheDocument();
+    expect(within(screen.getAllByTestId('statement-cell-planned')[1]).getByText('240 m3')).toBeInTheDocument();
   });
 });

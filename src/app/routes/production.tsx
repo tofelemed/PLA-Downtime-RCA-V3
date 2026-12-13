@@ -11,6 +11,8 @@ const EventForm = lazyNamedWithPreload(() => import('@/features/event-hub/event-
 /** Downtime Analysis (plan 3.3). */
 const DowntimeAnalysis = lazyNamedWithPreload(() => import('@/features/downtime-analysis/downtime-page'), 'DowntimeAnalysisPage');
 const PlaAnalyticsV2 = lazyNamedWithPreload(() => import('@/features/pla-analytics/pla-analytics-page'), 'PlaAnalyticsPage');
+/** One production day's accounting, opened from a row of the Accounting statement (owner 13 Dec 2026). */
+const StatementDay = lazyNamedWithPreload(() => import('@/features/pla-analytics/statement/day/statement-day-page'), 'StatementDayPage');
 
 /** Production area: events, downtime, loss analysis, plans and planning (tracks T1, T2, T6). */
 export const PRODUCTION_ROUTES: readonly AppRoute[] = [
@@ -24,5 +26,6 @@ export const PRODUCTION_ROUTES: readonly AppRoute[] = [
   ...DOWNTIME_PAGES.map((page) => ({ path: page.path, element: <DowntimeAnalysis />, preload: DowntimeAnalysis.preload })),
   // the money-gated Loss valuation leads back to the PLA overview (owner D16, UI review 7.9)
   ...PLA_PAGES.map((page) => ({ path: page.path, element: <PlaAnalyticsV2 />, preload: PlaAnalyticsV2.preload, ...(page.key === 'valuation' ? { gateBack: { to: '/pla-analytics', label: 'PLA overview' } } : {}) })),
+  { path: '/pla-analytics/statement/day/:date', element: <StatementDay />, preload: StatementDay.preload },
   ...PLANNING_ROUTES,
 ];
