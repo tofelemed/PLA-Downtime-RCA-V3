@@ -25,7 +25,8 @@ const STEPS: Readonly<Record<string, MonthStep>> = {
 
 /**
  * One month close sign-off on the approval page: only the step this record waits for, with the month
- * close page's own confirmation (typed month for the lock) and separation-of-duties refusals.
+ * close page's own confirmation (typed month for the lock) and separation-of-duties refusals. The month's
+ * prerequisites, deadlines, materiality and sign-offs are the page's evidence beside and below this card.
  */
 export function MonthCloseDecision({ item, onDecided }: InlineFormProps) {
   const step = STEPS[item.kind];
@@ -35,8 +36,7 @@ export function MonthCloseDecision({ item, onDecided }: InlineFormProps) {
   return (
     <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
       {view && step && (
-        <div className="space-y-2" data-testid="inline-month-close">
-          {!view.prerequisites.met && <p className="text-sm text-muted-foreground">Some prerequisites of this month are not met yet; open the month close page to see them.</p>}
+        <div data-testid="inline-month-close">
           <CloseActions view={view} only={[step.step]} />
         </div>
       )}

@@ -13,6 +13,8 @@ import { isApprovalKind } from './approval-kinds';
 import { ApprovalNotice } from './approval-notice';
 import { ApprovalOutcomeCard } from './approval-outcome-card';
 import { ApprovalChangesCard } from './changes/approval-changes-panel';
+import { EvidenceLayout } from './evidence/approval-evidence';
+import { evidenceOf } from './evidence/evidence-registry';
 import { approvalTitleText } from './model/approval-titles';
 import { useApprovalDates } from './use-approval-dates';
 import { useApprovalItem } from './use-approval-item';
@@ -40,6 +42,21 @@ function useDecided(item: ApprovalItem, backTo: string) {
 }
 
 /**
+ * Under the header: a period revision or a month close step shows the figures it is decided on beside "Your decision"
+ * (owner 13 Dec, decision 3); any other record shows what changes, then the decision or, once decided, its outcome.
+ */
+function ApprovalBody({ item, onDecided }: { item: ApprovalItem; onDecided: (label: string) => void }) {
+  const evidence = evidenceOf(item);
+  if (evidence) return <EvidenceLayout item={item} evidence={evidence} decision={<ApprovalDecisionCard item={item} onDecided={onDecided} />} />;
+  return (
+    <>
+      <ApprovalChangesCard item={item} />
+      {item.outcome ? <ApprovalOutcomeCard item={item} outcome={item.outcome} /> : <ApprovalDecisionCard item={item} onDecided={onDecided} />}
+    </>
+  );
+}
+
+/**
  * One record: the parent link back to the inbox as it was left, the title with the state once beside it, workflow, unit
  * and number as short facts, and the record's own page as the header's action.
  */
@@ -50,12 +67,11 @@ function ApprovalDetail({ item }: { item: ApprovalItem }) {
   const title = approvalTitleText(item.title, useApprovalDates().titleDates);
   useDocumentTitle(`${title} · approval`);
   return (
-    <Page>
+    <Page width={evidenceOf(item) ? 'wide' : 'default'}>
       <div className="space-y-4" data-testid="approval-detail">
         <PageHeader parent={{ to: backTo, label: INBOX_NAME }} title={title} titleAside={<ApprovalStateOrOutcome item={item} />} meta={<ApprovalHeaderFacts item={item} />}
           actions={workspace?.href ? <ApprovalWorkspaceButton link={workspace} /> : undefined} documentTitle={false} />
-        <ApprovalChangesCard item={item} />
-        {item.outcome ? <ApprovalOutcomeCard item={item} outcome={item.outcome} /> : <ApprovalDecisionCard item={item} onDecided={(label) => void decided(label)} />}
+        <ApprovalBody item={item} onDecided={(label) => void decided(label)} />
       </div>
     </Page>
   );

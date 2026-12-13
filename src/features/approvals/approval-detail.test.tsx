@@ -1,12 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { ApprovalChanges, ApprovalItem } from '@/api/v2/types/approvals';
+import type { MonthCloseView } from '@/api/v2/types/month-close';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import type { RestatementView } from '@/api/v2/types/restatement';
 import { Toaster } from '@/components/ui/toaster';
+import { monthCloseFixture } from '@/features/month-close/month-close-test-fixtures';
 import { actAs } from '@/test/acting-user';
 import { approvalItem } from '@/test/approval-item';
 
@@ -49,7 +51,35 @@ const PROPOSAL_VIEW = {
   createdAt: '2026-10-18T00:00:00Z', updatedAt: '2026-10-18T00:00:00Z', rowVersion: 1,
 };
 
+const SUBMIT_ACTION = { id: 'a-1', revisionId: 'rev-2', action: 'submit', fromLifecycle: 'draft', toLifecycle: 'in_review', actorId: 'preparer', service: null, reason: null, submittedHash: null, correlationId: null, at: '2026-10-17T15:00:00Z' };
+const EXCEPTION = {
+  id: 'x-1', type: 'uncoded_stop_time', periodId: 'p1', unitId: 'u1', unitName: 'EX-01', planId: 'plan-1', localDate: '2026-10-17', shiftName: 'A',
+  utcStart: '2026-10-17T06:00:00.000Z', utcEnd: '2026-10-17T14:00:00.000Z', workflowState: 'in_review', revision: 2, count: 1,
+  message: '2 stops without a reason', target: { screen: 'period', planId: 'plan-1', periodId: 'p1', section: 'review' },
+};
+const MONTH_LOCK = workflow({
+  id: 'mc-1', kind: 'month-lock', kindLabel: 'Month lock', title: 'Mehr 1405 lock', state: 'finance_signed_off', reviewHref: '/month-close?month=1405-07#close-step-lock',
+  target: { ...PERIOD_TARGET, periodId: null, planId: null, revision: null, monthKey: '1405-07' },
+});
+function signedMonth(): MonthCloseView {
+  const view = monthCloseFixture();
+  view.state = 'finance_signed_off';
+  view.policy.materialityEnabled = true;
+  view.prerequisites = { ...view.prerequisites, pendingCount: 2, openProposalCount: 1 };
+  view.materiality = { findings: [{ uom: 't', quantity: '12', threshold: '10' }], adjustmentTotals: [{ uom: 't', quantity: '12' }] };
+  view.signOffs = { ...view.signOffs, quantitiesClosedBy: { id: 'reza', name: 'Reza' }, quantitiesClosedAt: '2026-10-26T08:00:00Z', financeSignedOffBy: { id: 'darya', name: 'Darya' }, financeSignedOffAt: '2026-10-27T08:00:00Z' };
+  return view;
+}
+
+/** the evidence is a lazy chunk: loaded once before the tests (its first import is slow), then waited for briefly */
+const LAZY = { timeout: 5000 };
+beforeAll(async () => {
+  await import('./evidence/period-review-evidence');
+  await import('./evidence/month-close-evidence');
+}, 120_000);
+
 interface Call { method: string; url: URL; body: Record<string, unknown> | null }
+let month: MonthCloseView;
 let item: ApprovalItem | null;
 let changes: ApprovalChanges;
 let restatement: RestatementView;
@@ -67,6 +97,11 @@ function respond(call: Call): Response {
   if (path.includes('/approval-inbox/')) return item ? json(200, item) : json(404, { code: 'NOT_FOUND', message: 'This record is not pending your approval', correlationId: 't' });
   if (path.endsWith('/approval-inbox')) return json(200, { items: [], nextCursor: null, asOf: 'now', scope: { tenantId: 'tenant-a' } });
   if (path.endsWith('/reconciliation')) return json(200, VIEW);
+  if (path.endsWith('/accounting')) return json(404, { code: 'NOT_FOUND', message: 'No run', correlationId: 't' });
+  if (path.endsWith('/approval-actions')) return json(200, { items: [SUBMIT_ACTION], nextCursor: null });
+  if (path.endsWith('/production-periods/p1')) return json(200, { data: { id: 'p1', unitId: 'u1', localDate: '2026-10-17', shiftName: 'A', slices: [], adjustments: [] } });
+  if (path.endsWith('/reconciliation/exceptions')) return json(200, { items: [EXCEPTION, { ...EXCEPTION, id: 'x-2', periodId: 'p2', message: 'Another shift' }], nextCursor: null });
+  if (path.includes('/month-closes/')) return json(200, month);
   if (path.endsWith('/change-proposals')) return json(200, { items: [PROPOSAL_VIEW], nextCursor: null });
   if (path.endsWith('/restatement')) return json(200, restatement);
   return json(200, { state: 'draft', operatingMode: 'normal', evidence: 'Trial run report TR-7', rowVersion: 3, version: { rowVersion: 3 } });
@@ -91,6 +126,7 @@ function mount(current: ApprovalItem | null, path = current ? `/approvals/${curr
 beforeEach(() => {
   actAs('Manager', 'manager-1');
   calls = [];
+  month = signedMonth();
   changes = FULL;
   restatement = RESTATEMENT;
   configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -165,11 +201,11 @@ describe('approval detail page', () => {
     expect(screen.getByRole('button', { name: 'Retire' })).toBeTruthy();
   });
 
-  it('period revision: shows the reconciliation equation in place and refuses approval to the submitter', async () => {
+  it('period revision: shows the reconciliation equation beside the decision and refuses approval to the submitter', async () => {
     actAs('production_accountant', 'preparer');
     mount({ ...PERIOD, canDecide: false, decisionBlockedReason: 'A different approver must decide your own request.' });
     const form = await screen.findByTestId('inline-period-review');
-    expect(within(form).getByText('Unaccounted')).toBeTruthy();
+    expect(within(await screen.findByTestId('reconciliation-summary', {}, LAZY)).getByText('Unaccounted')).toBeTruthy();
     expect(within(form).getByTestId('approve-gate').textContent).toContain('You submitted this revision');
     expect(within(form).getByTestId('wf-approve').hasAttribute('disabled')).toBe(true);
     expect(within(form).getByTestId('wf-reject').hasAttribute('disabled')).toBe(true);
@@ -189,6 +225,46 @@ describe('approval detail page', () => {
     expect(posts()[0].url.pathname).toMatch(/\/production-periods\/p1\/approve$/);
     expect(posts()[0].body).toEqual({ revision: 2, submittedHash: 'b'.repeat(64), comment: 'Checked against the shift log' });
     expect(await screen.findByText('Revision approved')).toBeTruthy();
+  });
+
+  it('period revision: the statement, the loss lines read only, this period’s open exceptions and the revision history on the decision page', async () => {
+    actAs('production_accountant', 'approver');
+    mount(PERIOD);
+    const evidence = await screen.findByTestId('period-review-evidence', {}, LAZY);
+    expect(within(screen.getByTestId('approval-evidence')).getByTestId('approval-eligibility')).toBeTruthy();
+    expect(within(evidence).getByTestId('loss-line-editor')).toBeTruthy();
+    expect(within(evidence).queryByTestId('save-lines')).toBeNull();
+    const exceptions = await within(evidence).findByText('2 stops without a reason');
+    expect(within(evidence).queryByText('Another shift')).toBeNull();
+    expect(exceptions.closest('[data-testid="period-exceptions"]')).toBeTruthy();
+    const read = calls.find((call) => call.url.pathname.endsWith('/reconciliation/exceptions'));
+    expect(read?.url.searchParams.get('fromDate')).toBe('2026-10-17');
+    expect(read?.url.searchParams.get('toDate')).toBe('2026-10-18');
+    expect(read?.url.searchParams.getAll('unitIds')).toEqual(['u1']);
+    expect(await within(evidence).findByTestId('history-action')).toHaveProperty('dataset.action', 'submit');
+    // a first revision's full content is the statement and the lines already shown: no "What changes" card
+    expect(screen.queryByRole('heading', { name: 'What changes' })).toBeNull();
+    expect(posts()).toHaveLength(0);
+  });
+
+  it('month lock: prerequisites, close status, materiality and sign-offs beside the one pending step; no "open the month close page"', async () => {
+    actAs('finance_approver', 'finance-1');
+    mount(MONTH_LOCK);
+    const prerequisites = await screen.findByTestId('approval-month-prerequisites', {}, LAZY);
+    expect(within(prerequisites).getByTestId('approval-month-count-periods').getAttribute('href')).toBe('/month-close?month=1405-07&section=periods');
+    expect(within(prerequisites).getByTestId('approval-month-count-periods').textContent).toContain('2');
+    expect(within(prerequisites).getByTestId('approval-month-count-proposals').textContent).toContain('1');
+    const details = await screen.findByTestId('month-close-evidence', {}, LAZY);
+    expect(within(details).getByTestId('deadline-quantities')).toBeTruthy();
+    expect(within(details).getByTestId('materiality-findings')).toBeTruthy();
+    expect(within(details).getByTestId('approval-signoff-quantities').textContent).toContain('Reza');
+    expect(within(details).getByTestId('approval-signoff-finance').textContent).toContain('Darya');
+    expect(within(details).getByTestId('approval-signoff-locked').textContent).toContain('Not yet');
+    const decision = screen.getByTestId('inline-month-close');
+    expect(within(decision).getByTestId('step-lock')).toBeTruthy();
+    expect(within(decision).queryByTestId('step-finance-sign-off')).toBeNull();
+    expect(document.body.textContent).not.toContain('open the month close page');
+    expect(screen.queryByRole('heading', { name: 'What changes' })).toBeNull();
   });
 
   it('restatement posting: finance sets the posting date and treatment in place and returns to the inbox', async () => {

@@ -1,17 +1,15 @@
-import { useReconciliation } from '@/api/v2/queries/period-overview';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { approvalAccess } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
-import { ReconciliationSummary } from '@/features/plan-dashboard/components/reconciliation-summary';
 import { EditorProblem } from '@/features/plan-dashboard/editor/editor-problem';
 import { useWorkflowActions } from '@/features/plan-dashboard/hooks/use-workflow-actions';
 import { approveGate, reviewGate } from '@/features/plan-dashboard/model/display';
 import { ApproveRevisionDialog } from '@/features/plan-dashboard/workflow/approve-revision-dialog';
-import { BridgeReviewPanel } from '@/features/plan-dashboard/workflow/bridge-review-panel';
 import { RejectDialog } from '@/features/plan-dashboard/workflow/reject-dialog';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { usePendingRevision } from '../evidence/use-pending-revision';
 import type { InlineFormProps } from './inline-form-props';
 import type { OnDecided } from './use-decided-when';
 
@@ -46,22 +44,19 @@ function ReviewButtons({ view, onDecided }: { view: ReconciliationView; onDecide
 }
 
 /**
- * Period revision review on the approval page: the reconciliation equation the approver signs, the second
- * (bridge) review where the policy asks for one, and approve / reject with the workspace's own dialogs,
- * gates and separation-of-duties checks (the server decides).
+ * Period revision review on the approval page: approve / reject with the workspace's own dialogs, gates and
+ * separation-of-duties checks (the server decides). The statement, loss lines, exceptions and history the approver
+ * signs are the page's evidence beside and below this card.
  */
 export function PeriodReviewDecision({ item, onDecided }: InlineFormProps) {
   const { canApproveRevisions, isSuperAdmin } = useCapabilities();
-  const query = useReconciliation(item.target.periodId);
-  const view = query.data;
+  const { query, view, newer } = usePendingRevision(item);
   if (!canApproveRevisions && !isSuperAdmin) return <p className="text-sm">Period revisions are approved by plant management or production accounting.</p>;
   return (
     <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
-      {view && view.revision.id !== item.id && <p className="text-sm">This period has a newer revision. Open the workspace to review it.</p>}
-      {view && view.revision.id === item.id && (
+      {newer && <p className="text-sm" data-testid="period-newer-revision">This period has a newer revision. Open the workspace to review it.</p>}
+      {view && (
         <div className="space-y-4" data-testid="inline-period-review">
-          <ReconciliationSummary view={view} />
-          <BridgeReviewPanel view={view} />
           <ReviewButtons view={view} onDecided={onDecided} />
         </div>
       )}
