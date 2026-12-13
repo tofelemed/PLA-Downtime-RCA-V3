@@ -15,7 +15,7 @@ import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-param
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { ReportChrome } from '../../components/report-chrome';
 import { parseScope, type AnalyticsScope } from '../../model/analytics-scope';
-import { dayScopeOf, isPlantDate, statementParentHref } from '../../model/statement-day';
+import { dayParentOf, dayScopeOf, isPlantDate } from '../../model/statement-day';
 import { statementQuery } from '../../model/statement-page';
 import { DayBody } from './day-body';
 
@@ -61,7 +61,7 @@ function DayContent({ date, scope }: { date: string; scope: AnalyticsScope }) {
   return (
     <>
       <PageHeader
-        parent={{ to: statementParentHref(location.search), label: 'Accounting statement' }}
+        parent={dayParentOf(location.search)}
         title={formatShortDate(date, pref)}
         actions={single ? <OpenPeriod to={periodPath(single.planId, single.periodId)} /> : undefined}
       />
@@ -84,7 +84,7 @@ function DayScreen({ date }: { date: string | null }) {
         <DayContent date={date} scope={scope} />
       ) : (
         <>
-          <PageHeader parent={{ to: statementParentHref(location.search), label: 'Accounting statement' }} title="Production day" />
+          <PageHeader parent={dayParentOf(location.search)} title="Production day" />
           <DataState state="empty" detail="This address names no production day." />
         </>
       )}
@@ -94,8 +94,8 @@ function DayScreen({ date }: { date: string | null }) {
 
 /**
  * `/pla-analytics/statement/day/:date` (owner 13 Dec 2026): one production day's accounting, opened from a row of the
- * Accounting statement with its scope (units, revision) in the query — the day's statement and losses by kind, then
- * the statement of each of its periods. The parent link returns to the statement with the same scope.
+ * Accounting statement or of the Per day page with its scope (units, revision) in the query — the day's statement, losses
+ * by kind and the statement of each of its periods. The parent link returns where it came from, with the same scope.
  */
 export function StatementDayPage() {
   const tenantId = useV2TenantId();
