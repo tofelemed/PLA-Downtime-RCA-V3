@@ -26,6 +26,7 @@ const fixture = vi.hoisted(() => ({
   groups: ['u1', 'u2'] as string[],
   noPlan: false,
   provisional: { operational: true, reconciled: true } as Record<string, boolean>,
+  readings: false,
   /** per policy, in the order availability, performance, quality, oee: a reason makes the figure missing */
   reasons: { operational: [null, null, null, null], reconciled: [null, null, null, null] } as Record<string, Array<string | null>>,
 }));
@@ -49,15 +50,18 @@ function oeeEnvelope(url: URL) {
   const policy = (url.searchParams.get('policy') ?? 'operational') as Policy;
   const metrics = metricsOf(policy);
   const groups = fixture.groups.map((key) => ({ key, label: null, metrics, noApprovedPlan: fixture.noPlan }));
-  const data = { calculationRunIds: Array.from({ length: 42 }, (_, i) => `run-${i}`), label: policy === 'reconciled' ? 'Reconciled PLA OEE' : 'Operational OEE (ISO 22400)', policy, groupBy: 'unit', groups, total: metrics };
+  const readings = fixture.readings ? { declaredUnitIds: ['u1'], readingsLabel: 'from declared production' } : {};
+  const data = { calculationRunIds: Array.from({ length: 42 }, (_, i) => `run-${i}`), label: policy === 'reconciled' ? 'Reconciled PLA OEE' : 'Operational OEE (ISO 22400)', policy, groupBy: 'unit', groups, total: metrics, ...readings };
   return { data, asOf: '2026-11-11T19:31:00.000Z', calculationRunId: null, policyVersion: 'oee_policy@2', scope: { tenantId: 'tenant-a' }, coverage: { from: FROM, to: TO, ratio: fixture.ratio }, dataQuality: { missingCount: fixture.missing, provisionalCount: 1 }, isProvisional: fixture.provisional[policy] };
 }
 
 const card = (policy: Policy) => screen.findByTestId(`pla-oee-${policy}`);
 const tilesOf = (element: HTMLElement, policy: Policy) => within(element).getAllByTestId(new RegExp(`^oee-${policy}-(oee|availability|performance|quality)$`));
 const query = (link: HTMLElement) => new URLSearchParams((link.getAttribute('href') ?? '').split('?')[1]);
+const valueOf = (tile: HTMLElement) => within(tile).getByTestId('kpi-card-value').textContent;
+const hoverOf = (tile: HTMLElement) => within(tile).getByRole('tooltip', { hidden: true }).textContent;
 
-describe('Page 5 — OEE (D12, rulings 1–15)', () => {
+describe('Page 5 — OEE (D12, rulings 1–15; owner 13 Dec 2026, round 3)', () => {
   let client: QueryClient;
   let calls: URL[];
   const open = (search = WINDOW) =>
@@ -69,7 +73,7 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
       </QueryClientProvider>,
     );
   beforeEach(() => {
-    Object.assign(fixture, { ratio: 0.98, missing: 3, groups: ['u1', 'u2'], noPlan: false, provisional: { operational: true, reconciled: true }, reasons: { operational: [...NO_REASONS], reconciled: [...NO_REASONS] } });
+    Object.assign(fixture, { ratio: 0.98, missing: 3, groups: ['u1', 'u2'], noPlan: false, readings: false, provisional: { operational: true, reconciled: true }, reasons: { operational: [...NO_REASONS], reconciled: [...NO_REASONS] } });
     calls = [];
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -86,12 +90,12 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     actAs('SuperAdmin');
   });
 
-  it('one help button per card, none on tiles; the dialog has the card’s own parts, no runs or coverage added', async () => {
+  it('one help button per card with the formula only; the KPI cards have none', async () => {
     open();
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-units');
     const reconciled = await card('reconciled');
-    // each heading names its basis, so the two cards read apart at a glance (UI review 5.4, pla-sme M7)
+    // each heading names its basis, so the two cards read apart at a glance (UI review 5.4, pla-sme invariant 9)
     expect(within(operational).getByRole('heading', { level: 2 })).toHaveTextContent(/^OEE · scheduled time$/);
     expect(within(reconciled).getByRole('heading', { level: 2 })).toHaveTextContent(/^Reconciled PLA OEE · capacity ledger$/);
     expect(within(operational).getAllByRole('button', { name: /^About / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: OEE · scheduled time']);
@@ -99,65 +103,77 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     for (const tile of tilesOf(operational, 'operational')) expect(within(tile).queryByRole('button')).toBeNull();
     await userEvent.click(within(operational).getByRole('button', { name: 'About this card: OEE · scheduled time' }));
     const dialog = await screen.findByRole('dialog', { name: 'About OEE' });
-    // the eyebrow "OEE" would repeat the dialog title (UI review 5.5)
-    expect(within(dialog).queryByText('OEE', { selector: 'p' })).toBeNull();
-    // owner P01 D4: the card adds no "What it shows" and no runs, policy or coverage to the card's own parts
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Data basis', 'When figures are missing']);
-    const basis = within(dialog).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section') as HTMLElement;
-    expect(basis).toHaveTextContent('Approved revision, else the open draft (provisional)');
-    for (const fact of ['42 calculation runs', 'OEE policy v2', 'as of 11 Nov 23:01']) expect(basis).not.toHaveTextContent(fact);
-    expect(dialog).toHaveTextContent('With these figures: OEE 62.1 % · Availability 85 % · Performance 80 % · Quality 91.3 %');
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Formula']);
+    expect(dialog).toHaveTextContent('OEE = Availability × Performance × Quality');
+    for (const fact of ['42 calculation runs', 'With these figures', 'Data basis', 'Loss events']) expect(dialog).not.toHaveTextContent(fact);
     expect(document.body.textContent).not.toMatch(/ISO 22400|Operational/);
   });
 
-  it('one incomplete note above both cards; "approved" with Approved only', async () => {
+  it('KPI cards: label, icon and value; the meaning on hover; no text row under them', async () => {
+    open();
+    const operational = await card('operational');
+    await within(operational).findByTestId('oee-operational-units');
+    const tiles = tilesOf(operational, 'operational');
+    expect(tiles.map((tile) => within(tile).getByText(/^(OEE|Availability|Performance|Quality)$/).textContent)).toEqual(['OEE', 'Availability', 'Performance', 'Quality']);
+    expect(tiles.map(valueOf)).toEqual(['62.1 %', '85 %', '80 %', '91.3 %']);
+    expect(hoverOf(tiles[1])).toMatch(/^Run time over scheduled time/);
+    expect(hoverOf(within(await card('reconciled')).getByTestId('oee-reconciled-oee'))).toBe('Good output over capacity, from the capacity ledger');
+    expect(screen.queryByTestId('oee-readings-label')).toBeNull();
+    expect(screen.queryByTestId('oee-shared-reason')).toBeNull();
+  });
+
+  it('each card has its own "!" with its incomplete totals, no note row above the cards; "approved" with Approved only', async () => {
     const { unmount } = open();
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-units');
-    const notes = screen.getAllByRole('status').filter((element) => element.textContent?.includes('Totals are incomplete'));
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toHaveTextContent('Totals are incomplete: 98 % of periods calculated (3 periods not calculated yet).');
-    expect(operational).not.toContainElement(notes[0]);
-    expect(screen.getByTestId('pla-oee-reconciled')).not.toContainElement(notes[0]);
-    expect(screen.queryByText(/Incomplete data/)).toBeNull();
-    expect(document.querySelector('summary')).toBeNull();
+    const glyphs = screen.getAllByTestId('snapshot-incomplete');
+    expect(glyphs).toHaveLength(2);
+    expect(operational).toContainElement(glyphs[0]);
+    expect(screen.getByTestId('pla-oee-reconciled')).toContainElement(glyphs[1]);
+    expect(glyphs[0]).toHaveAccessibleName('Totals are incomplete: 98 % of periods calculated (3 periods not calculated yet).');
+    expect(screen.queryAllByRole('status').filter((element) => element.textContent?.includes('Totals are incomplete'))).toHaveLength(0);
     unmount();
     open(`${WINDOW}&approved=1`);
-    expect(await screen.findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods not approved yet).');
-    expect(screen.getAllByTestId('snapshot-incomplete')).toHaveLength(1);
+    expect((await screen.findAllByTestId('snapshot-incomplete'))[0]).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (3 periods not approved yet).');
   });
 
-  it('no note when coverage is complete', async () => {
+  it('no "!" when coverage is complete', async () => {
     Object.assign(fixture, { ratio: 1, missing: 0 });
     open();
     await within(await card('operational')).findByTestId('oee-operational-units');
     expect(screen.queryByTestId('snapshot-incomplete')).toBeNull();
   });
 
-  it('tile drills keep the scope, on both cards; OEE has none', async () => {
+  it('every KPI card opens its rows with the scope: Availability and Performance their loss events, Quality the dispositions, OEE its trend', async () => {
     open();
     for (const policy of ['operational', 'reconciled'] as const) {
       const element = await card(policy);
       await within(element).findByTestId(`oee-${policy}-units`);
-      const availability = within(within(element).getByTestId(`oee-${policy}-availability`)).getByRole('link', { name: 'Loss events' });
+      const availability = within(element).getByTestId(`oee-${policy}-availability`);
+      expect(availability.tagName).toBe('A');
       expect(availability.getAttribute('href')).toMatch(/^\/pla-analytics\/losses\?/);
       expect(query(availability).get('breakdown')).toBe('loss-events');
       expect(query(availability).get('oee')).toBe('availability');
       expect([query(availability).get('from'), query(availability).get('to'), query(availability).get('units')]).toEqual([FROM, TO, 'u1,u2']);
-      expect(query(within(within(element).getByTestId(`oee-${policy}-performance`)).getByRole('link', { name: 'Loss events' })).get('oee')).toBe('performance');
-      const quality = within(within(element).getByTestId(`oee-${policy}-quality`)).getByRole('link', { name: 'Dispositions' });
+      expect(query(within(element).getByTestId(`oee-${policy}-performance`)).get('oee')).toBe('performance');
+      const quality = within(element).getByTestId(`oee-${policy}-quality`);
       expect(quality.getAttribute('href')).toMatch(/^\/pla-analytics\/reconciliation\?/);
       expect(query(quality).get('periods')).toBe('quality');
-      expect(within(within(element).getByTestId(`oee-${policy}-oee`)).queryByRole('link')).toBeNull();
+      const oee = within(element).getByTestId(`oee-${policy}-oee`);
+      expect(oee.getAttribute('href')).toMatch(/^\/pla-analytics\/trends\?/);
+      // the default policy is left out of the link, as everywhere in the scope's URL
+      expect(query(oee).get('policy')).toBe(policy === 'operational' ? null : policy);
     }
   });
 
-  it('unit names open that unit\'s loss events', async () => {
+  it('unit rows are clickable as a whole and open that unit\'s loss events', async () => {
     open();
     const table = await within(await card('operational')).findByTestId('oee-operational-units');
     const unit = within(table).getByRole('link', { name: 'Extruder 1' });
     expect(query(unit).get('breakdown')).toBe('loss-events');
     expect(query(unit).get('units')).toBe('u1');
+    expect(unit).not.toHaveClass('underline');
+    expect(unit.closest('tr')).toHaveClass('cursor-pointer');
     expect(within(table).getAllByRole('caption', { hidden: true }).map((caption) => caption.textContent)).toEqual(['OEE by unit']);
     // UI review 5.1 (X5 e): a metric never breaks inside its value ("79.9 %" on one line)
     const metricCells = within(table).getAllByRole('cell').filter((cell) => cell.classList.contains('text-right'));
@@ -165,27 +181,25 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     for (const cell of metricCells) expect(cell).toHaveClass('whitespace-nowrap');
   });
 
-  it('one unit row: no table, tiles stay; a no-plan note moves under the tiles', async () => {
+  it('one unit row: no table, KPI cards stay; its no-plan notice is a line of the card\'s "!"', async () => {
     Object.assign(fixture, { groups: ['u1'] });
     const { unmount } = open(`from=${FROM}&to=${TO}&units=u1`);
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-oee');
     expect(within(operational).queryByTestId('oee-operational-units')).toBeNull();
     expect(tilesOf(operational, 'operational')).toHaveLength(4);
-    expect(within(operational).queryByTestId('no-plan')).toBeNull();
+    expect(within(operational).getByTestId('snapshot-incomplete')).not.toHaveAccessibleName(/No approved plan/);
     unmount();
     client.clear();
     Object.assign(fixture, { noPlan: true });
     open(`from=${FROM}&to=${TO}&units=u1`);
     const again = await card('operational');
-    const note = await within(again).findByTestId('no-plan');
-    expect(note).toHaveTextContent(/No approved plan or declared target covers this period · Plans$/);
-    const tiles = tilesOf(again, 'operational');
-    expect(Boolean(tiles[3].compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-    expect(within(again).getAllByTestId('no-plan')).toHaveLength(1);
+    await within(again).findByTestId('oee-operational-oee');
+    expect(within(again).getByTestId('card-notices')).toHaveAccessibleName(/^Totals are incomplete: .* No approved plan or declared target covers this period$/);
+    expect(within(again).queryByText(/No approved plan/)).toBeNull();
   });
 
-  it('empty window: one message per card, no tiles', async () => {
+  it('empty window: one message per card, no KPI cards', async () => {
     Object.assign(fixture, { groups: [], reasons: { operational: ['no_data', 'no_data', 'no_data', 'no_data'], reconciled: ['no_data', 'no_data', 'no_data', 'no_data'] } });
     open();
     for (const policy of ['operational', 'reconciled'] as const) {
@@ -197,29 +211,40 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     expect(screen.queryByText(/No data for these dates/)).toBeNull();
   });
 
-  it('a reason shared by the four tiles is said once under them', async () => {
+  it('a reason shared by the four figures is said once, in the card\'s "!"; each card reads "—" and "Not available" on hover', async () => {
     fixture.reasons.reconciled = ['loss_basis_incomplete', 'loss_basis_incomplete', 'loss_basis_incomplete', 'loss_basis_incomplete'];
     open();
     const reconciled = await card('reconciled');
     await within(reconciled).findByTestId('oee-reconciled-units');
-    expect(within(reconciled).getAllByText('Not available: loss basis incomplete.')).toHaveLength(1);
+    expect(within(reconciled).getByTestId('card-notices')).toHaveAccessibleName(/Not available: loss basis incomplete\.$/);
     for (const tile of tilesOf(reconciled, 'reconciled')) {
-      expect(within(tile).getByTestId('oee-tile-value').textContent).toBe('—');
-      expect(within(tile).getByText('Not available')).toBeInTheDocument();
+      expect(valueOf(tile)).toBe('—');
+      expect(hoverOf(tile)).toMatch(/^Not available · /);
       expect(tile).not.toHaveTextContent('loss basis incomplete');
     }
-    expect(within(await card('operational')).queryByTestId('oee-shared-reason')).toBeNull();
+    expect(within(await card('operational')).queryByTestId('card-notices')).toBeNull();
   });
 
-  it('differing reasons are in the tile captions', async () => {
+  it('differing reasons are in each card\'s hover', async () => {
     fixture.reasons.operational = ['input_missing', null, null, 'no_scheduled_time'];
     open();
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-units');
-    expect(within(within(operational).getByTestId('oee-operational-availability')).getByText('Not available: inputs missing')).toBeInTheDocument();
-    expect(within(within(operational).getByTestId('oee-operational-oee')).getByText('Not available: no scheduled time')).toBeInTheDocument();
-    expect(within(within(operational).getByTestId('oee-operational-quality')).getByTestId('oee-tile-value')).toHaveTextContent('91.3 %');
-    expect(within(operational).queryByTestId('oee-shared-reason')).toBeNull();
+    expect(hoverOf(within(operational).getByTestId('oee-operational-availability'))).toMatch(/^Not available: inputs missing · Run time/);
+    expect(hoverOf(within(operational).getByTestId('oee-operational-oee'))).toMatch(/^Not available: no scheduled time · /);
+    expect(valueOf(within(operational).getByTestId('oee-operational-quality'))).toBe('91.3 %');
+    expect(within(operational).queryByTestId('card-notices')).toBeNull();
+  });
+
+  it('a declared unit in scope: "From declared production" badge on the OEE card only (pla-sme invariant 14)', async () => {
+    fixture.readings = true;
+    open();
+    const operational = await card('operational');
+    await within(operational).findByTestId('oee-operational-units');
+    const badge = within(operational).getByTestId('oee-readings-label');
+    expect(badge).toHaveTextContent(/^From declared production$/);
+    expect(badge).toHaveAttribute('title', 'OEE from declared production for Extruder 1 (declares its losses; the losses stay declared).');
+    expect(within(await card('reconciled')).queryByTestId('oee-readings-label')).toBeNull();
   });
 
   it('Provisional per card from its own response; none with Approved only', async () => {
@@ -240,8 +265,8 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     open();
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-units');
-    expect(within(operational).getAllByRole('link', { name: 'Loss events' })).toHaveLength(2);
-    expect(within(await card('reconciled')).getByRole('link', { name: 'Dispositions' })).toBeInTheDocument();
+    expect(tilesOf(operational, 'operational').every((tile) => tile.tagName === 'A')).toBe(true);
+    expect(within(await card('reconciled')).getByTestId('oee-reconciled-quality')).toHaveAttribute('href');
     expect(screen.queryByRole('link', { name: 'Reports & exports' })).toBeNull();
     expect(calls.filter((url) => url.pathname.endsWith('/reports/oee')).map((url) => url.searchParams.get('policy')).sort()).toEqual(['operational', 'reconciled']);
   });

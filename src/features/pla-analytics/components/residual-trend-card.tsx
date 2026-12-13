@@ -3,9 +3,10 @@ import { useReconciliationTrend } from '@/api/v2/queries/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCalendarPreference } from '@/lib/dates';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { DayAccountedNote } from '@/features/ux-kit/day-accounted-note';
+import { CHART_PLOT_CLASS } from '@/features/ux-kit/chart-frame';
 import { trendQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { bucketLabel } from '../model/buckets';
+import { dayAccountedNotice } from '../model/day-accounted-notice';
 import { NO_CALCULATED_PERIOD } from '../model/display';
 import { residualRows, seriesOnTimeAxis, trendUnits } from '../model/series';
 import { slicesLeftOutText } from '../model/slices-left-out';
@@ -26,22 +27,20 @@ const SERIES = [
 
 export interface ResidualTrendCardProps {
   scope: AnalyticsScope;
-  /** the plant accounts declared losses: the help says why the OEE views are missing */
-  declared?: boolean;
 }
 
 /**
  * Unaccounted and over-accounted trend (AN02): the plan-ledger residual steps of the waterfall per bucket and unit of
  * measure (server `groupBy`), so the buckets add up to the waterfall bars. The title keeps the ledger, which no band
- * field shows (page 4 ruling 4); the one warning note adds the slices left out (ruling 7); the bars drill to
- * reconciliation (ruling 8).
+ * field shows (page 4 ruling 4); its one "!" holds the incomplete totals with the slices left out (ruling 7) and, by shift,
+ * the days with daily totals only (owner 13 Dec 2026, round 3); the bars drill to reconciliation (ruling 8).
  */
-export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCardProps) {
+export function ResidualTrendCard({ scope }: ResidualTrendCardProps) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const query = useReconciliationTrend(trendQuery(scope), env.timezone);
   const data = query.data?.data;
-  const { info, help } = unaccountedTrendHelp({ declared, approvedOnly: scope.approvedOnly });
+  const daily = dayAccountedNotice(data?.dayAccounted ?? [], pref);
   const label = (key: string) => bucketLabel(key, scope.trendBy, pref, { style: 'short' });
   const drills = <ChartDrills lead="Show what is behind a bar:" items={seriesDrills(scope, SERIES.map((entry) => entry.key))} testId="trend-drills" itemTestId="trend-drill" />;
   return (
@@ -53,18 +52,18 @@ export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCard
       approvedOnly={scope.approvedOnly}
       isEmpty={data?.buckets.length === 0}
       emptyText={NO_CALCULATED_PERIOD}
-      info={info}
-      help={help}
+      splitHead
+      help={unaccountedTrendHelp()}
+      notices={[daily ? { text: daily, testId: 'day-accounted-note' } : null]}
       incompleteExtra={data ? slicesLeftOutText(data.totals, pref.digits) : null}
     >
       {data && (
         <div className="space-y-4" data-testid="residual-trend" data-group-by={data.groupBy}>
-          <DayAccountedNote days={data.dayAccounted ?? []} />
           {trendUnits(data).map((uom, _i, units) => (
             <div key={uom ?? '-'} className="space-y-2">
               {/* with several units of measure each chart-and-table pair names its unit, as the currency headings do (UI review 4.7) */}
               {units.length > 1 && <h3 className="text-sm font-medium" data-testid="residual-uom-heading">{uom ?? 'unit unknown'}</h3>}
-              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+              <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
                 <SeriesChart rows={seriesOnTimeAxis(residualRows(data, uom), scope.trendBy, pref)} series={SERIES} kind="bar" below={drills} />
               </Suspense>
               <ResidualTrendTable buckets={data.buckets.filter((b) => b.uom === uom)} uom={uom} grain={scope.trendBy} labelOf={label} />

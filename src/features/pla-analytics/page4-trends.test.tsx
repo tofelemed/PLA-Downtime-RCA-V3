@@ -22,7 +22,7 @@ vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-
 const mode = vi.hoisted(() => ({ isDeclared: false, isLoading: false }));
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, anyDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: mode.isLoading }) }));
 
-const fixture = vi.hoisted(() => ({ empty: false, ratio: 0.98, missing: 3, totals: [] as Array<{ uom: string | null; excludedSlices: number }>, cubic: false }));
+const fixture = vi.hoisted(() => ({ empty: false, ratio: 0.98, missing: 3, totals: [] as Array<{ uom: string | null; excludedSlices: number }>, cubic: false, readings: false }));
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');
 const FROM = '2026-10-17T02:30:00.000Z';
 const TO = '2026-10-24T02:30:00.000Z';
@@ -33,6 +33,7 @@ const envelope = (data: unknown) => ({ data, asOf: TO, calculationRunId: null, p
 const metrics = ['availability', 'performance', 'quality', 'oee'].map((metric) => ({ metric, value: '0.9', numerator: '9', denominator: '10', unit: 'ratio', quality: 'ok', reason: null, rows: 1, missing: 0 }));
 const GROUPS: Readonly<Record<string, unknown[]>> = {
   day: [{ key: '2026-10-17', label: null, metrics }],
+  shift: [{ key: '2026-10-17 Day', label: null, metrics }, { key: '2026-10-17 Night', label: null, metrics }],
   unit: [{ key: 'u1', label: null, metrics }, { key: 'u2', label: null, metrics }],
   product: [{ key: 'p1', label: null, metrics }, { key: null, label: null, metrics }],
 };
@@ -46,7 +47,8 @@ function reportData(url: URL): object {
   const runs = { calculationRunIds: ['run-1', 'run-2'], dayAccounted };
   if (url.pathname.endsWith('/oee')) {
     const groupBy = url.searchParams.get('groupBy') ?? 'day';
-    return { ...runs, label: 'Operational OEE (ISO 22400)', policy: url.searchParams.get('policy'), groupBy, groups: fixture.empty ? [] : GROUPS[groupBy] ?? GROUPS.day, total: metrics };
+    const readings = fixture.readings ? { declaredUnitIds: ['u1'], readingsLabel: 'from declared production' } : {};
+    return { ...runs, ...readings, label: 'Operational OEE (ISO 22400)', policy: url.searchParams.get('policy'), groupBy, groups: fixture.empty ? [] : GROUPS[groupBy] ?? GROUPS.day, total: metrics };
   }
   const buckets = [bucket('2026-10-17', {}), bucket('2026-10-18', { unaccounted: '10', unexplainedOfShortfall: '0.05', unexplainedAboveTarget: false }), ...(fixture.cubic ? [bucket('2026-10-17', { uom: 'm³' })] : [])];
   return { ...runs, groupBy: 'day', ledger: 'plan', buckets: fixture.empty ? [] : buckets, totals: fixture.totals.map((row) => total(row.uom, row.excludedSlices)) };
@@ -66,7 +68,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
   const drillRow = (lead: string) => screen.getByText(lead).closest('p') as HTMLElement;
   beforeEach(() => {
     Object.assign(mode, { isDeclared: false, isLoading: false });
-    Object.assign(fixture, { empty: false, ratio: 0.98, missing: 3, totals: [{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], cubic: false });
+    Object.assign(fixture, { empty: false, ratio: 0.98, missing: 3, totals: [{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], cubic: false, readings: false });
     calls = [];
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -131,8 +133,9 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     expect(document.querySelector('summary')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'About this card: OEE by day' }));
     const dialog = await screen.findByRole('dialog', { name: 'About the OEE trend' });
-    const headings = within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
-    expect(headings).not.toContain('Data basis');
+    // owner 13 Dec 2026, round 3: the "?" holds the formula and its essential rule only
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Formula']);
+    expect(dialog).toHaveTextContent('Availability = run time ÷ scheduled time');
     expect(dialog).not.toHaveTextContent('2 calculation runs');
     expect(document.body.textContent).not.toMatch(/ISO 22400|Operational/);
   });
@@ -242,8 +245,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     const table = await screen.findByTestId('oee-by-product');
     expect(within(table).queryAllByRole('link')).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: /^About this card: OEE by product/ }));
-    const leads = within(await screen.findByRole('dialog')).getByRole('heading', { level: 3, name: 'Where the figures lead' }).closest('section');
-    expect(leads).toHaveTextContent('no product filter');
+    expect(within(await screen.findByRole('dialog')).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Formula']);
   });
 
   it('12 · no foot strip and no "Next" link on any view (owner 9 Dec 2026)', async () => {
@@ -257,17 +259,22 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it('13 · declared plant (owner 2026-12-08): the four views and the OEE request; the unaccounted help says Declared accounting', async () => {
+  it('13 · declared plant (owner 2026-12-08): the four views and the OEE request; the OEE basis is a badge in the card head, no text row', async () => {
     Object.assign(mode, { isDeclared: true, isLoading: false });
+    fixture.readings = true;
     const { unmount } = open(`/pla-analytics/trends?${WINDOW}`);
     await screen.findByTestId('oee-trend');
     expect(within(screen.getByRole('navigation', { name: 'Trends views' })).getAllByRole('link')).toHaveLength(4);
     expect(calls.some((url) => url.pathname.endsWith('/reports/oee'))).toBe(true);
+    // pla-sme invariants 1 and 14: the basis stays on screen beside the figures, the declared unit named in its hover
+    const badge = within(screen.getByTestId('card-head')).getByTestId('oee-readings-label');
+    expect(badge).toHaveTextContent(/^From declared production$/);
+    expect(badge).toHaveAttribute('title', 'OEE from declared production for u1 (declares its losses; the losses stay declared).');
+    expect(screen.getByTestId('oee-trend')).not.toHaveTextContent('declared');
     unmount();
-    open(`/pla-analytics/trends?${WINDOW}&series=residual`);
-    await screen.findByTestId('residual-trend');
-    await userEvent.click(screen.getByRole('button', { name: /^About this card: Unaccounted/ }));
-    expect(within(await screen.findByRole('dialog')).getByRole('heading', { level: 3, name: 'Declared accounting' })).toBeInTheDocument();
+    open(`/pla-analytics/trends?${WINDOW}&series=units`);
+    await screen.findByTestId('oee-by-unit');
+    expect(screen.getByTestId('oee-readings-label')).toHaveTextContent('From declared production');
   });
 
   it('14 · empty cards say what is missing', async () => {
@@ -292,17 +299,31 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     expect(await within(await screen.findByTestId('oee-by-unit')).findByRole('link', { name: 'u1' })).toBeInTheDocument();
   });
 
-  it('16 · by shift both cards name the days accounted as one daily total and open them (4.10a, F4); by day none', async () => {
-    const F4 = 'This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals.';
+  it('16 · by shift the days accounted as one daily total are a line of the card\'s one "!" (4.10a, F4; owner 13 Dec 2026); by day none', async () => {
     const { unmount } = open(`/pla-analytics/trends?${WINDOW}&trend=shift`);
-    const oee = await screen.findByTestId('oee-trend');
-    expect(within(oee).getByTestId('day-accounted-note')).toHaveTextContent(F4);
-    expect(within(oee).getByRole('link', { name: '4 Nov 2026' })).toHaveAttribute('href', '/plans/p1/periods/d1');
+    await screen.findByTestId('oee-trend');
+    const glyph = within(screen.getByTestId('pla-oee-trend')).getByTestId('card-notices');
+    expect(glyph).toHaveAccessibleName(/^Totals are incomplete: .* Daily totals only: 4 Nov$/);
+    expect(screen.queryByText(/recorded as one daily total/)).toBeNull();
     unmount();
     const residual = open(`/pla-analytics/trends?${WINDOW}&trend=shift&series=residual`);
-    expect(within(await screen.findByTestId('residual-trend')).getByTestId('day-accounted-note')).toHaveTextContent(F4);
+    await screen.findByTestId('residual-trend');
+    expect(within(screen.getByTestId('pla-residual-trend')).getByTestId('card-notices')).toHaveAccessibleName(/Daily totals only: 4 Nov$/);
     residual.unmount();
     open(`/pla-analytics/trends?${WINDOW}`);
-    expect(within(await screen.findByTestId('oee-trend')).queryByTestId('day-accounted-note')).toBeNull();
+    await screen.findByTestId('oee-trend');
+    expect(screen.queryByTestId('card-notices')).toBeNull();
+    expect(screen.queryByText(/Daily totals only/)).toBeNull();
+  });
+
+  it('17 · by shift each shift is a line of the chosen figure on a date axis; the Figure picker sits in the card head (owner 13 Dec 2026)', async () => {
+    open(`/pla-analytics/trends?${WINDOW}&trend=shift`);
+    await screen.findByTestId('oee-trend');
+    expect(screen.getByTestId('chart-series')).toHaveTextContent(/^Day;Night$/);
+    const picker = within(screen.getByTestId('card-head')).getByRole('combobox', { name: 'Figure' });
+    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['OEE', 'Availability', 'Performance', 'Quality']);
+    await userEvent.selectOptions(picker, 'quality');
+    expect(picker).toHaveValue('quality');
+    expect(screen.getByTestId('chart-series')).toHaveTextContent(/^Day;Night$/);
   });
 });

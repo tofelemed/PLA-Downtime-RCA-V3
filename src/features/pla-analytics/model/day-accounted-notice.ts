@@ -1,0 +1,19 @@
+import type { DayAccountedV2View } from '@/api/v2/types/reports';
+import { formatShortDate, type CalendarDisplayOptions } from '@/lib/dates';
+
+/** At most this many dates in the hover line; the rest are counted. */
+const MAX_DATES = 8;
+
+/**
+ * The "!" line of a shift view (owner 13 Dec 2026, round 3): the days of the window accounted as one daily total, which
+ * have no shift figures — "Daily totals only: 28 Oct, 29 Oct, 4 Nov, 11 Nov". Each date once (several units can share a
+ * day), the year only when the dates fall in different plant years; null when there is none.
+ */
+export function dayAccountedNotice(days: readonly DayAccountedV2View[], pref: CalendarDisplayOptions): string | null {
+  const dates = [...new Set(days.map((day) => day.localDate))].sort();
+  if (dates.length === 0) return null;
+  const years = new Set(dates.map((date) => formatShortDate(date, pref).split(' ').at(-1)));
+  const shown = dates.slice(0, MAX_DATES).map((date) => formatShortDate(date, pref, years.size > 1));
+  const more = dates.length > MAX_DATES ? ` and ${dates.length - MAX_DATES} more` : '';
+  return `Daily totals only: ${shown.join(', ')}${more}`;
+}

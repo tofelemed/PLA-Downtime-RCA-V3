@@ -1,73 +1,13 @@
-import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import type { OeePolicy } from './analytics-scope';
-import { inSentence } from './display';
-import { revisionSelectionLabel } from './links';
-import { EVENT_EDGES, OEE_FORMULAS, OEE_TERMS, PLAN_LEDGER_NOTE } from './oee-definitions';
+import { OEE_FORMULAS, OEE_RULES } from './oee-definitions';
 
-/** A card's help on Trends (owner D10): "What it shows" (`info`) and its own parts; the card appends "Data basis". */
-export interface TrendCardHelp {
-  info: string;
-  help: CardHelpContent;
+/** The OEE over time card's "?" (owner 13 Dec 2026, round 3): the policy's formulas and its essential rule only. */
+export function oeeTrendHelp(policy: OeePolicy): CardHelpContent {
+  return { title: 'About the OEE trend', sections: [{ heading: 'Formula', lines: [...OEE_FORMULAS[policy], ...OEE_RULES[policy]] }] };
 }
 
-const EYEBROW = 'Trends';
-const ROWS_ADD_UP = 'Figures are added up over the row’s periods first, then divided: never an average of periods';
-
-/** The OEE policy in words, without "Operational" or "ISO 22400" (owner 24 Oct 2026, 05-oee ruling 11). */
-const POLICY_TEXT: Readonly<Record<OeePolicy, string>> = {
-  operational: 'OEE (run time over scheduled time)',
-  reconciled: 'Reconciled PLA OEE (from the capacity ledger, only where it holds nothing unaccounted)',
-};
-
-const leadsNote = (policy: OeePolicy) => (policy === 'reconciled' ? ` ${PLAN_LEDGER_NOTE}` : '');
-const revisions = (approvedOnly: boolean) => `Revisions: ${inSentence(revisionSelectionLabel(approvedOnly))}.`;
-
-/** The OEE over time card (page 4 ruling 5): formulas, meanings, drills, policy and buckets, missing figures. */
-export function oeeTrendHelp(policy: OeePolicy, approvedOnly = false): TrendCardHelp {
-  const sections: HelpSection[] = [
-    { heading: 'How the figures fit together', lines: [...OEE_FORMULAS[policy], 'Each point adds up its periods first, then divides: never an average of periods'] },
-    { heading: 'Figures', terms: OEE_TERMS[policy] },
-    {
-      heading: 'Where the figures lead',
-      text: `Availability and Performance open the loss events of that part, Quality the periods’ lot dispositions, for the same units, window and revision. ${EVENT_EDGES} The links cover the whole window, not one point. OEE has no list of its own: open one of its parts.${leadsNote(policy)}`,
-    },
-    {
-      heading: 'Policy and grain',
-      text: `OEE policy: ${POLICY_TEXT[policy]}. Grain: the plant’s production days, shifts, weeks from the plant’s week start, or months of the plant calendar. ${revisions(approvedOnly)}`,
-    },
-    {
-      heading: 'When figures are missing',
-      text: 'A part with no value reads “Not available” in View values and its line breaks there; nothing is drawn as 0. Days with no calculated period are not drawn on the axis, so the window can look shorter. Periods with no calculation are left out and counted in the warning note.',
-    },
-  ];
-  return {
-    info: 'OEE and its three parts for the selected units, one point per production day (or shift, week or month, as chosen in the band). With “Include drafts” the open drafts count and the card says Provisional.',
-    help: { eyebrow: EYEBROW, title: 'About the OEE trend', sections },
-  };
-}
-
-const GROUP_LEADS: Readonly<Record<'unit' | 'product', string>> = {
-  unit: `A unit opens its loss events for the same window and revision. ${EVENT_EDGES}`,
-  product: 'Product rows have no link: the loss events and the accounting statement have no product filter.',
-};
-
-const GROUP_MISSING: Readonly<Record<'unit' | 'product', string>> = {
-  unit: 'A row with no figure says why once (“Not available: …”). A row that no approved plan or declared target covers says so once, with Plans ↗. A provisional row says Provisional.',
-  product: '“No product” collects periods with no product recorded; “Unknown product” is a product not found in the plant’s product list. A row with no figure says why once (“Not available: …”). A provisional row says Provisional.',
-};
-
-/** The OEE by unit / by product cards (page 4 rulings 5 and 9): the whole window, one row per unit or product. */
-export function oeeGroupHelp(group: 'unit' | 'product', policy: OeePolicy, approvedOnly = false): TrendCardHelp {
-  const sections: HelpSection[] = [
-    { heading: 'How the figures fit together', lines: [OEE_FORMULAS[policy][0], ROWS_ADD_UP] },
-    { heading: 'Figures', terms: OEE_TERMS[policy] },
-    { heading: 'Where the figures lead', text: `${GROUP_LEADS[group]}${group === 'unit' ? leadsNote(policy) : ''}` },
-    { heading: 'Policy and grain', text: `OEE policy: ${POLICY_TEXT[policy]}. The whole window, one row per ${group}. ${revisions(approvedOnly)}` },
-    { heading: 'When figures are missing', text: GROUP_MISSING[group] },
-  ];
-  const whole = group === 'unit' ? 'each unit over the whole window' : 'each product made in the window';
-  return {
-    info: `OEE and its three parts for ${whole}, on the OEE policy chosen in the band.`,
-    help: { eyebrow: EYEBROW, title: `About OEE by ${group}`, sections },
-  };
+/** The OEE by unit / by product cards' "?": the headline formula and the essential rule only. */
+export function oeeGroupHelp(group: 'unit' | 'product', policy: OeePolicy): CardHelpContent {
+  return { title: `About OEE by ${group}`, sections: [{ heading: 'Formula', lines: [OEE_FORMULAS[policy][0], ...OEE_RULES[policy]] }] };
 }

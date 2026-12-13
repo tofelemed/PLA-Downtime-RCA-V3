@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { To } from 'react-router-dom';
 import type { KpiAggregateView, OeeReportView } from '@/api/v2/types/reports';
 import { parseScope } from './analytics-scope';
-import { oeeMetricOf, oeeTileDrills, oeeUnitLink, sharedReasonLine, singleRow } from './oee-card';
+import { oeeKpiCaption, oeeMetricOf, oeeTileDrills, oeeUnitLink, sharedReasonLine, singleRow } from './oee-card';
 
 const SCOPE = parseScope(new URLSearchParams('from=2026-10-01T00:00:00.000Z&to=2026-10-08T00:00:00.000Z&window=W&units=u1'), 0);
 const params = (to: To | null | undefined) => {
@@ -13,9 +13,12 @@ const kpi = (metric: string, value: string | null, reason: string | null = null)
 const report = (keys: string[]) => ({ policy: 'operational', label: 'OEE', groupBy: 'unit', total: [], groups: keys.map((key) => ({ key, label: null, metrics: [] })) }) as OeeReportView;
 
 describe('OEE page card helpers (page 5, rulings 5–8)', () => {
-  it('Availability and Performance drill to their loss events, Quality to the dispositions, OEE nowhere; the scope is kept', () => {
-    const drills = oeeTileDrills(SCOPE);
-    expect(drills.oee).toBeUndefined();
+  it('Availability and Performance drill to their loss events, Quality to the dispositions, OEE to its trend; the scope is kept', () => {
+    const drills = oeeTileDrills(SCOPE, 'reconciled');
+    const oee = params(drills.oee.to);
+    expect(oee.pathname).toBe('/pla-analytics/trends');
+    expect(oee.query.get('policy')).toBe('reconciled');
+    expect(oee.query.get('units')).toBe('u1');
     const availability = params(drills.availability?.to);
     expect(drills.availability?.label).toBe('Loss events');
     expect(availability.pathname).toBe('/pla-analytics/losses');
@@ -49,6 +52,11 @@ describe('OEE page card helpers (page 5, rulings 5–8)', () => {
     expect(sharedReasonLine(same)).toBe('Not available: loss basis incomplete.');
     expect(sharedReasonLine([kpi('oee', null, 'input_missing'), kpi('availability', null, 'no_scheduled_time')])).toBeNull();
     expect(sharedReasonLine([kpi('oee', '0.5'), kpi('availability', '0.5')])).toBeNull();
+  });
+
+  it('a KPI card\'s hover is its meaning, after the missing reason when there is one', () => {
+    expect(oeeKpiCaption('operational', 'availability', null)).toMatch(/^Run time over scheduled time/);
+    expect(oeeKpiCaption('reconciled', 'oee', 'Not available: loss basis incomplete')).toBe('Not available: loss basis incomplete · Good output over capacity, from the capacity ledger');
   });
 
   it('the reconciled tiles read the reconciled metrics', () => {
