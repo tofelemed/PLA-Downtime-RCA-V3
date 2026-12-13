@@ -25,6 +25,44 @@ export interface StepFormProps {
   testId?: string;
 }
 
+interface FooterProps extends Pick<StepFormProps, 'state' | 'submitLabel' | 'onSubmit' | 'onCancel'> {
+  last: boolean;
+  blocked: string | null;
+  submitting: boolean;
+  reasonId: string;
+}
+
+/** Cancel at the start; the closed reason, Back and Next (Save on the last step) at the end. */
+function StepFooter({ state, submitLabel, onSubmit, onCancel, last, blocked, submitting, reasonId }: FooterProps) {
+  const closed = blocked ? { disabled: true, 'aria-describedby': reasonId } : {};
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
+      {onCancel && (
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      )}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <DisabledReason id={reasonId} reason={blocked} />
+        {state.current > 0 && (
+          <Button type="button" variant="secondary" onClick={state.back} disabled={submitting}>
+            Back
+          </Button>
+        )}
+        {last ? (
+          <Button type="button" onClick={onSubmit} disabled={Boolean(blocked) || submitting} aria-describedby={closed['aria-describedby']}>
+            {submitting ? 'Saving…' : submitLabel}
+          </Button>
+        ) : (
+          <Button type="button" onClick={state.next} {...closed}>
+            Next
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * A step-wise form (owner 13 Dec 2026: "step wise instead of one long form, success or failure at the end"): the
  * step indicator, one step's fields in one framed panel, Cancel at the start and Back / Next at the end, the last
@@ -43,30 +81,7 @@ export function StepForm({ steps, state, submitLabel, onSubmit, submitting = fal
         <>
           <StepIndicator labels={steps.map((item) => item.label)} current={state.current} reached={state.reached} onSelect={state.goTo} />
           <div data-testid={`${testId}-step-${step?.key}`}>{step?.content}</div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
-            {onCancel && (
-              <Button type="button" variant="ghost" onClick={onCancel}>
-                Cancel
-              </Button>
-            )}
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-              <DisabledReason id={reasonId} reason={blocked} />
-              {state.current > 0 && (
-                <Button type="button" variant="secondary" onClick={state.back} disabled={submitting}>
-                  Back
-                </Button>
-              )}
-              {last ? (
-                <Button type="button" onClick={onSubmit} disabled={Boolean(blocked) || submitting} aria-describedby={blocked ? reasonId : undefined}>
-                  {submitting ? 'Saving…' : submitLabel}
-                </Button>
-              ) : (
-                <Button type="button" onClick={state.next} disabled={Boolean(blocked)} aria-describedby={blocked ? reasonId : undefined}>
-                  Next
-                </Button>
-              )}
-            </div>
-          </div>
+          <StepFooter state={state} submitLabel={submitLabel} onSubmit={onSubmit} onCancel={onCancel} last={last} blocked={blocked} submitting={submitting} reasonId={reasonId} />
         </>
       )}
     </section>
