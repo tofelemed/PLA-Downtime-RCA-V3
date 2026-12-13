@@ -44,7 +44,7 @@ const ACCOUNTING: HelpSection = {
 
 const APPROVAL: HelpSection = {
   heading: 'Approval',
-  text: 'A draft is approved by a manager approver other than its author, with both units in their scope, on Pending approvals (“Review and decide”). Approving may close the approved predecessor at the new start. A route may not close a loop. Retiring is final and keeps the route as history.',
+  text: 'A draft is approved by a manager approver other than its author, with both units in their scope, in My work › To approve (“Review and decide”). Approving may close the approved predecessor at the new start. A route may not close a loop. Retiring is final and keeps the route as history.',
 };
 
 /** The one help of the Routes card (ruling 23). */

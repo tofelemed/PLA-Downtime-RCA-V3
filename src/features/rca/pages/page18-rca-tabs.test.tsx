@@ -143,11 +143,10 @@ describe('page 18: the operator screen (ruling 21)', () => {
     const header = screen.getByRole('heading', { level: 1, name: 'My RCA actions' }).closest('header') as HTMLElement;
     expect(within(header).getByText('Asset reliability')).toBeInTheDocument();
     expect(within(header).queryByText(/Corrective and preventive actions/)).toBeNull();
-    const band = screen.getByRole('group', { name: 'Action filters' });
-    const status = within(band).getByTestId('owner-action-status');
+    const status = within(screen.getByRole('region', { name: 'My RCA actions' })).getByTestId('owner-action-status');
     expect(status.tagName).toBe('SELECT');
     expect(status).toHaveDisplayValue('To do (open or in progress)');
-    expect(screen.getByRole('button', { name: 'About this card: My RCA actions' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: My RCA actions' })).toBeNull();
     await screen.findByText('Replace screen changer seals with the high-temperature grade');
     expect(screen.queryByRole('columnheader', { name: 'Owner' })).toBeNull();
     expect(screen.getByTestId('rca-owner-actions')).toBeInTheDocument();

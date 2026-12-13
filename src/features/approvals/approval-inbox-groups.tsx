@@ -50,7 +50,7 @@ function InboxBody({ inbox, format, grouped, empty, onOpen }: CardProps) {
         onRowClick={onOpen}
         rowLabel={(item) => `Open the approval ${approvalTitleText(item.title, format.titleDates)}`}
       />
-      <ListPager pager={pager} label="Pending approvals pages" />
+      <ListPager pager={pager} label="To approve pages" />
     </div>
   );
 }

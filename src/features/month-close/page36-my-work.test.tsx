@@ -141,11 +141,10 @@ describe('My work › To approve (owner 13 Dec 2026)', () => {
 });
 
 describe('page 36: RCA actions (rulings 12–15, 17)', () => {
-  it('the band holds the unlabelled Status; a choice goes to the URL and the request', async () => {
+  it('the card head holds the unlabelled Status (owner 13 Dec, no band); a choice goes to the URL and the request', async () => {
     const calls = stubMyWork();
     renderMyWork('/my-queue?tab=rca-actions');
-    const band = screen.getByRole('group', { name: 'Action filters' });
-    const status = within(band).getByRole('combobox', { name: 'Status' });
+    const status = within(screen.getByRole('region', { name: 'My RCA actions' })).getByRole('combobox', { name: 'Status' });
     expect(status).toHaveDisplayValue('To do (open or in progress)');
     for (const label of document.querySelectorAll('label')) if (label.textContent === 'Status') expect(label).toHaveClass('sr-only');
     fireEvent.change(status, { target: { value: 'done' } });
@@ -160,7 +159,7 @@ describe('page 36: RCA actions (rulings 12–15, 17)', () => {
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveDisplayValue('All');
   });
 
-  it('the card: no Owner column, "All my RCA actions ↗" before the help, the help on My work', async () => {
+  it('the card: no Owner column, "All my RCA actions ↗", no help (owner 13 Dec)', async () => {
     stubMyWork();
     renderMyWork('/my-queue?tab=rca-actions');
     await screen.findByText('Replace screen changer seals with the high-temperature grade');
@@ -169,13 +168,8 @@ describe('page 36: RCA actions (rulings 12–15, 17)', () => {
     const link = within(region).getByRole('link', { name: 'All my RCA actions' });
     expect(link).toHaveAttribute('href', '/rca?tab=actions&mine=true&status=all');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
-    const help = within(region).getByRole('button', { name: 'About this card: My RCA actions' });
-    expect(link.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(region).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.queryByTestId('all-rca-actions-link')).toBeNull();
-    fireEvent.click(help);
-    const dialog = screen.getByRole('dialog', { name: 'About my RCA actions' });
-    expect(within(dialog).getByText('My work')).toBeInTheDocument();
-    expect(dialog).toHaveTextContent('Where a row leads');
   });
 
   it('empty: the list\'s own words, never the dates text', async () => {
@@ -194,7 +188,7 @@ describe('page 36: RCA actions (rulings 12–15, 17)', () => {
 });
 
 describe('page 36: Tasks (rulings 16, 17)', () => {
-  it('the card "My open tasks" with "All my tasks ↗" and its help', async () => {
+  it('the card "My open tasks" with "All my tasks ↗", no help (owner 13 Dec)', async () => {
     stubMyWork();
     renderMyWork('/my-queue?tab=tasks');
     const region = screen.getByRole('region', { name: 'My open tasks' });
@@ -203,7 +197,7 @@ describe('page 36: Tasks (rulings 16, 17)', () => {
     const link = within(region).getByRole('link', { name: 'All my tasks' });
     expect(link).toHaveAttribute('href', '/tasks?mine=1');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(within(region).getByRole('button', { name: 'About this card: My open tasks' })).toBeInTheDocument();
+    expect(within(region).queryByRole('button', { name: /^About this card/ })).toBeNull();
     await screen.findByText('Replace seal');
   });
 

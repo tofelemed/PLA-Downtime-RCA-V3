@@ -24,14 +24,13 @@ const PERIODS = '/my-queue?tab=periods';
 const overdueTable = () => screen.findByRole('table', { name: 'Periods waiting for you: Overdue' });
 
 describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
-  it('one framed card titled for screen readers, one help, the groups as h3 without counts, no Status or Open', async () => {
+  it('one framed card titled for screen readers, no help (owner 13 Dec), the groups as h3 without counts, no Status or Open', async () => {
     stubMyWork();
     renderMyWork(PERIODS);
     await overdueTable();
     expect(card()).toHaveAttribute('data-testid', 'my-work-periods');
     expect(within(card()).getByRole('heading', { level: 2, name: 'Periods waiting for you' })).toHaveClass('sr-only');
-    expect(within(card()).getAllByRole('button', { name: /^About this card/ })).toHaveLength(1);
-    expect(within(card()).getByRole('button', { name: 'About this card: Periods waiting for you' })).toBeInTheDocument();
+    expect(within(card()).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.getByRole('heading', { level: 3, name: 'Due today' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Later' })).toBeInTheDocument();
     const overdueBadge = within(screen.getByRole('heading', { level: 3, name: 'Overdue' })).getByText('Overdue');
@@ -134,13 +133,13 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     expect(queueRowOf('per-1')).toHaveAttribute('tabindex', '0');
   });
 
-  it('no "Pending approvals" link in the card head (To approve is a tab of My work), the help still there', async () => {
+  it('no "Pending approvals" link in the card head (To approve is a tab of My work), no help', async () => {
     actAs('production_accountant');
     stubMyWork();
     renderMyWork(PERIODS);
     await overdueTable();
     expect(within(card()).queryByRole('link', { name: 'Pending approvals' })).toBeNull();
-    expect(within(card()).getByRole('button', { name: 'About this card: Periods waiting for you' })).toBeInTheDocument();
+    expect(within(card()).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
   it('phone (ruling 10): one stacked column per table, each row with its Period, To do and Due', async () => {
@@ -156,29 +155,13 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     expect(stacked).toHaveTextContent('14 Oct 14:30');
   });
 
-  it('the help: the former sentence, where a row leads, where other work lives, and the list time', async () => {
-    stubMyWork();
-    renderMyWork(PERIODS);
-    await overdueTable();
-    fireEvent.click(within(card()).getByRole('button', { name: 'About this card: Periods waiting for you' }));
-    const dialog = screen.getByRole('dialog', { name: 'About periods waiting for you' });
-    expect(within(dialog).getByText('My work')).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(
-      "Periods waiting for you, to prepare, to review, or escalated to your role, earliest due first. Deadlines follow the plant's reconciliation policy.",
-    );
-    expect(dialog).toHaveTextContent('Review & close');
-    expect(dialog).toHaveTextContent('Event Hub');
-    expect(dialog).toHaveTextContent('As of 13 Nov 10:42');
-    expect(dialog.textContent).not.toMatch(/server/i);
-  });
-
-  it('empty: the own words inside the card, no table, the help still there', async () => {
+  it('empty: the own words inside the card, no table, no help', async () => {
     stubMyWork({ queue: [] });
     renderMyWork(PERIODS);
     expect(await screen.findByTestId('my-work-periods-empty')).toHaveTextContent('Nothing waiting for you');
     expect(card()).toContainElement(screen.getByTestId('my-work-periods-empty'));
     expect(screen.queryByRole('table')).toBeNull();
-    expect(within(card()).getByRole('button', { name: 'About this card: Periods waiting for you' })).toBeInTheDocument();
+    expect(within(card()).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
   it('error: Retry inside the card, never the empty words', async () => {

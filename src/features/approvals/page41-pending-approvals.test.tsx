@@ -95,7 +95,7 @@ describe('page 41: the card and its table (owner P01)', () => {
     stubInbox(world(rows));
     renderInbox();
     await screen.findByText('Pending 0');
-    expect(within(card()).queryByRole('navigation', { name: 'Pending approvals pages' })).not.toBeNull();
+    expect(within(card()).queryByRole('navigation', { name: 'To approve pages' })).not.toBeNull();
   });
 
   it('a State column on every row, in tone; never "Stale"', async () => {

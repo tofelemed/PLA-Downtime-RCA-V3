@@ -6,8 +6,8 @@ const textOf = (help: ReturnType<typeof inboxHelp>) => help.sections.map((sectio
 describe('inboxHelp (page 41 ruling 16)', () => {
   it('has its parts in order, under the page’s name', () => {
     const help = inboxHelp({ asOf: '13 Nov 10:42' });
-    expect(help.eyebrow).toBe('Pending approvals');
-    expect(help.title).toBe('About pending approvals');
+    expect(help.eyebrow).toBe('My work');
+    expect(help.title).toBe('About To approve');
     expect(help.sections.map((section) => section.heading)).toEqual([
       'What it shows', 'Only what I can decide', 'Who sees what', 'Deciding in the list', 'Where a row leads', 'Elsewhere', 'Data basis',
     ]);

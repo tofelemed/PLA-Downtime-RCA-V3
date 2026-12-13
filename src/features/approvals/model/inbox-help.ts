@@ -29,5 +29,5 @@ export function inboxHelp({ asOf }: { asOf: string | null }): CardHelpContent {
     { heading: 'Elsewhere', text: 'My work holds the periods to prepare and the escalations.' },
   ];
   if (asOf) sections.push({ heading: 'Data basis', text: `As of ${asOf}.` });
-  return { eyebrow: 'Pending approvals', title: 'About pending approvals', sections };
+  return { eyebrow: 'My work', title: 'About To approve', sections };
 }

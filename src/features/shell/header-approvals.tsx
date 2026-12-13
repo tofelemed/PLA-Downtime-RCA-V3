@@ -5,7 +5,7 @@ import { TO_APPROVE_PATH } from '@/features/month-close/my-work-tabs';
 import { EntityIcon } from '@/lib/icons';
 import { usePendingApprovalsBadge, usePendingApprovalsCount } from './pending-approvals-badge';
 
-const LABEL = 'Pending approvals';
+const LABEL = 'To approve';
 
 function ApprovalsButton() {
   const count = usePendingApprovalsCount();

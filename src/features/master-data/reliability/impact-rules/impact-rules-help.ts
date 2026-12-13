@@ -24,7 +24,7 @@ export function impactRulesHelp(): CardHelpContent {
         text: "A draft applies after another manager approver approves it; approving resolves the asset's stops in its validity again. A stop whose impact a person stated keeps it. Retiring sends them back to full stop unless another rule is in force. Each rule shows who drafted it, who approved it and when.",
       },
       { heading: 'Declared plants', text: "The day's loss is the shortfall the OT system declares; the impact decides the stop figures only." },
-      { heading: 'Where drafts wait', text: 'Drafts wait in Pending approvals for a manager approver who did not draft them.' },
+      { heading: 'Where drafts wait', text: 'Drafts wait in My work › To approve for a manager approver who did not draft them.' },
     ],
   };
 }
