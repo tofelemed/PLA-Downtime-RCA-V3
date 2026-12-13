@@ -120,8 +120,8 @@ describe('focused analysis pages and their server reads', () => {
     expect(reads()[0].searchParams.get('unitIds')).toBe('u1');
     expect(reads()[0].searchParams.get('approvedOnly')).toBe('true');
     expect(reads()[0].searchParams.has('productIds')).toBe(false);
-    // page 17 ruling 3: the carried product choice is named as not applied to these figures
-    expect(screen.getByTestId('carried-filters-note')).toHaveTextContent('the product choice');
+    // page 17 ruling 3: the carried product choice is named as not applied to these figures, a line of the card's one "!"
+    expect(await screen.findByTestId('reliability-notices', {}, { timeout: 4000 })).toHaveAccessibleName(expect.stringContaining('the product choice'));
   });
 
   it('switches cause analyses without resetting the source scope or mounting every Pareto', async () => {
