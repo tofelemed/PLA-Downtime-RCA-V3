@@ -2,17 +2,15 @@ import { useNavigate, type To } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { LossTreeGroupView, LossTreeMetric } from '@/api/v2/types/pla-analytics';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
-import { CHART_PLOT_CLASS } from '@/features/ux-kit/chart-frame';
 import { CHART_TOOLTIP_STYLE } from '@/features/ux-kit/chart-text';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { amountText } from '../model/display';
+import { BAR_SIZE, NAME_AXIS_WIDTH, paretoPlotHeight } from './pareto-layout';
+import { ParetoNameTick } from './pareto-name-tick';
 
 /** The largest groups drawn; the table under the chart lists every group with its figure. */
 export const PARETO_BARS = 10;
-/** The category axis: room for a reason's code and the start of its name; the tooltip keeps the full name. */
-const NAME_AXIS_WIDTH = 168;
-const NAME_CHARS = 26;
 
 interface ParetoPoint {
   name: string;
@@ -32,7 +30,6 @@ export interface LossParetoBarsProps {
 }
 
 const drawable = (amount: string | null): amount is string => amount !== null && !amount.startsWith('-') && !/^0(\.0*)?$/.test(amount);
-const shortName = (name: string) => (name.length > NAME_CHARS ? `${name.slice(0, NAME_CHARS - 1)}…` : name);
 
 /**
  * The loss tree's chart (owner 13 Dec 2026, "fix visualization"): a Pareto of the largest groups as horizontal bars in the
@@ -48,17 +45,18 @@ export function LossParetoBars({ groups, unit, metric, linkOf }: LossParetoBarsP
   if (points.length === 0) return null;
   const caption = `Bar chart of the ${plural(points.length, 'largest loss group', 'largest loss groups')}${unit ? ` in ${unit}` : ''}, largest first; the table lists every group with its figure.`;
   return (
-    <ChartFigure caption={caption} chartClassName={CHART_PLOT_CLASS} testId="loss-pareto-chart">
-      <ResponsiveContainer>
-        <BarChart data={points} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+    <ChartFigure caption={caption} chartClassName="w-full" testId="loss-pareto-chart">
+      <ResponsiveContainer width="100%" height={paretoPlotHeight(points.length)}>
+        <BarChart data={points} layout="vertical" barSize={BAR_SIZE} margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-          <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={axis} />
-          <YAxis type="category" dataKey="name" width={NAME_AXIS_WIDTH} interval={0} tick={{ fontSize: 12 }} tickFormatter={(value: unknown) => shortName(String(value))} />
+          <XAxis type="number" height={24} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} tickFormatter={axis} tickCount={6} />
+          <YAxis type="category" dataKey="name" width={NAME_AXIS_WIDTH} interval={0} tickLine={false} tick={<ParetoNameTick />} />
           <Tooltip {...CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--muted)' }} formatter={(_value: unknown, _name: string, item: { payload?: ParetoPoint }) => (item.payload ? amountText(item.payload.group, metric, digits) : '')} />
           <Bar
             dataKey="size"
             name={metric === 'qty' ? 'Lost quantity' : 'Loss value'}
             fill="hsl(var(--chart-danger))"
+            radius={[0, 3, 3, 0]}
             isAnimationActive={false}
             cursor="pointer"
             onClick={(point: { payload?: ParetoPoint }) => {

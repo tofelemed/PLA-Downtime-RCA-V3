@@ -7,7 +7,9 @@ import { AnalyticsCard } from '../components/analytics-card';
 import { LossBreakdownFields } from '../components/loss-breakdown-fields';
 import { LossParetoBody } from '../components/loss-pareto-body';
 import { LossUnitSelect } from '../components/loss-unit-select';
-import { ScopePlantTotalGlyph } from '../components/scope-plant-total-note';
+import { ViewAction, ViewFields } from '../components/view-slots';
+import type { CardNotice } from '../model/card-notice';
+import { plantTotalNotice } from '../model/plant-total-text';
 import { useLossUnit } from '../hooks/use-loss-unit';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { inSentence, LOSS_BREAKDOWN_EYEBROW, LOSS_GROUP_LABELS } from '../model/display';
@@ -30,8 +32,9 @@ export interface LossTreeTabProps {
 
 /**
  * Loss tree (AN02): the shown runs' lost quantity per reason, impact, OEE component, kind or unit, largest first with the
- * cumulative share, as Pareto bars and the table of every group; the grouping (card head) goes to the server. Money is
- * Top opportunities' (owner 13 Dec 2026: no repeated reason table), so the tree is quantity for every role.
+ * cumulative share, as Pareto bars and the table of every group; the grouping goes to the server. Money is Top
+ * opportunities' (owner 13 Dec 2026: no repeated reason table), so the tree is quantity for every role. The grouping, the
+ * unit (when several) and "Downtime stops" sit in the page's filter row (round 2); the card head keeps Provisional, "?", "!".
  */
 export function LossTreeTab({ scope: shown, onChange }: LossTreeTabProps) {
   const env = useEventHubEnv();
@@ -39,6 +42,35 @@ export function LossTreeTab({ scope: shown, onChange }: LossTreeTabProps) {
   const query = useLossTree(lossTreeQuery(scope), env.timezone);
   const data = query.data?.data;
   const choice = useLossUnit(data);
+  return (
+    <>
+      <ViewFields>
+        <LossBreakdownFields breakdown="tree" scope={scope} onChange={onChange} />
+        <LossUnitSelect choice={choice} metric="qty" />
+      </ViewFields>
+      <ViewAction>
+        <Button asChild size="sm">
+          <Link to={downtimeLink(scope)} data-testid="loss-tree-downtime">
+            Downtime stops
+          </Link>
+        </Button>
+      </ViewAction>
+      <LossTreeCard scope={scope} query={query} unit={choice.unit} plantTotal={plantTotalNotice(data?.plantTotal, env.units)} />
+    </>
+  );
+}
+
+interface LossTreeCardProps {
+  scope: AnalyticsScope;
+  query: ReturnType<typeof useLossTree>;
+  /** the unit shown (one at a time, pla-sme invariant 13) */
+  unit: string | null;
+  plantTotal: CardNotice | null;
+}
+
+/** The tree's card: Provisional at the start of its slim head, the "?" and the one "!" at the end, then bars and table. */
+function LossTreeCard({ scope, query, unit, plantTotal }: LossTreeCardProps) {
+  const data = query.data?.data;
   return (
     <AnalyticsCard
       title={`Lost quantity by ${inSentence(LOSS_GROUP_LABELS[scope.lossGroupBy])}`}
@@ -49,24 +81,13 @@ export function LossTreeTab({ scope: shown, onChange }: LossTreeTabProps) {
       emptyText="No loss lines in this window."
       approvedOnly={scope.approvedOnly}
       titleHidden
-      marksFirst
+      splitHead
       help={TREE_HELP}
-      titleAside={<ScopePlantTotalGlyph plantTotal={data?.plantTotal} />}
-      actions={
-        <>
-          <LossBreakdownFields breakdown="tree" scope={scope} onChange={onChange} />
-          <LossUnitSelect choice={choice} metric="qty" />
-          <Button asChild size="sm">
-            <Link to={downtimeLink(scope)} data-testid="loss-tree-downtime">
-              Downtime stops
-            </Link>
-          </Button>
-        </>
-      }
+      notices={[plantTotal]}
     >
       {data && (
         <div data-testid="loss-tree" data-group-by={data.groupBy} data-metric={data.metric}>
-          <LossParetoBody data={data} scope={scope} unit={choice.unit} groupTitle={LOSS_GROUP_LABELS[data.groupBy]} testId="loss-table" />
+          <LossParetoBody data={data} scope={scope} unit={unit} groupTitle={LOSS_GROUP_LABELS[data.groupBy]} testId="loss-table" />
         </div>
       )}
     </AnalyticsCard>

@@ -11,8 +11,8 @@ export interface LossBreakdownFieldsProps {
 }
 
 /**
- * What each loss breakdown view shows, as fields of its card head, top right (owner 13 Dec 2026: the header keeps the
- * scope, the card its own 1–3 filters), named by their options (labels for screen readers only): the loss tree's
+ * What each loss breakdown view shows, as the view's own fields at the end of the page's one filter row (owner 13 Dec
+ * 2026, round 2: after units, products, dates, ledger and revision; nothing in the card head), named by their options (labels for screen readers only): the loss tree's
  * grouping (lost quantity only: money is Top opportunities'), the opportunities' valuation view, the loss events' type
  * and OEE component. All sent to the server.
  */

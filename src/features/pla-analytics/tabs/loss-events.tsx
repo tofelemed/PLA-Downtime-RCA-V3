@@ -14,6 +14,7 @@ import { EventRcaChip } from '@/features/rca/components/event-rca-chip';
 import { StartRcaLink } from '@/features/rca/components/start-rca-link';
 import { ReportCard } from '../components/report-card';
 import { LossBreakdownFields } from '../components/loss-breakdown-fields';
+import { ViewFields } from '../components/view-slots';
 import { eventLossQuery, lossEventsQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { LOSS_EVENT_OEE_LABELS, LOSS_EVENT_TYPE_LABELS } from '../model/display';
 import { eventLossesOf, type EventLoss } from '../model/event-losses';
@@ -159,15 +160,10 @@ export function LossEvents({ scope, onChange }: LossEventsProps) {
   });
   return (
     <div className="space-y-4" data-testid="loss-events">
-      <ReportCard
-        title="Loss events"
-        testId="loss-events-card"
-        titleHidden
-        marksFirst
-        help={EVENTS_HELP}
-        provisional={losses.data?.isProvisional === true}
-        actions={<LossBreakdownFields breakdown="loss-events" scope={scope} onChange={onChange} />}
-      >
+      <ViewFields>
+        <LossBreakdownFields breakdown="loss-events" scope={scope} onChange={onChange} />
+      </ViewFields>
+      <ReportCard title="Loss events" testId="loss-events-card" titleHidden splitHead help={EVENTS_HELP} provisional={losses.data?.isProvisional === true}>
         <DataTable
           caption="Loss events of this scope"
           columns={(wide ? columnsOf : stackedColumnsOf)(env, eventLossesOf(losses.data?.data), columnOptions)}

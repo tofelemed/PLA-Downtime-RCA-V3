@@ -139,3 +139,45 @@ describe('ReportCard "!" glyphs (owner P01 D4)', () => {
     expect(within(screen.getByTestId('card')).getByTestId('card-title-aside')).not.toHaveClass('ms-2');
   });
 });
+
+describe('ReportCard slim head (splitHead, owner 13 Dec 2026, round 2)', () => {
+  const help = { sections: [{ heading: 'Formula', lines: ['a = b'] }] };
+
+  it('a hidden title: Provisional at the start edge, the "?" then the one "!" at the end', () => {
+    render(
+      <ReportLookContext.Provider value={{ provisional: true }}>
+        <ReportCard title="Lost quantity by reason" titleHidden splitHead testId="card" help={help} provisional titleAside={<button type="button">Warning</button>}>
+          <p>figures</p>
+        </ReportCard>
+      </ReportLookContext.Provider>,
+    );
+    const head = within(screen.getByTestId('card')).getByTestId('card-head');
+    const end = within(head).getByTestId('card-head-end');
+    expect(end).toHaveClass('ms-auto');
+    expect(end).not.toContainElement(screen.getByTestId('provisional-mark'));
+    expect(follows(screen.getByTestId('provisional-mark'), within(end).getByRole('button', { name: 'About this card: Lost quantity by reason' }))).toBe(true);
+    expect(follows(within(end).getByRole('button', { name: /^About this card/ }), within(end).getByRole('button', { name: 'Warning' }))).toBe(true);
+    expect(screen.queryByTestId('corner-help')).toBeNull();
+  });
+
+  it('a visible title keeps Provisional beside it; a hidden title with nothing else draws no head row at all', () => {
+    const { unmount } = render(
+      <ReportLookContext.Provider value={{ provisional: true }}>
+        <ReportCard title="By reason" splitHead testId="card" help={help} provisional>
+          <p>figures</p>
+        </ReportCard>
+      </ReportLookContext.Provider>,
+    );
+    const heading = screen.getByRole('heading', { level: 2, name: 'By reason' });
+    expect(follows(heading, screen.getByTestId('provisional-mark')) && follows(screen.getByTestId('provisional-mark'), screen.getByRole('button', { name: /^About this card/ }))).toBe(true);
+    expect(screen.getByTestId('card-head-end')).toContainElement(screen.getByRole('button', { name: /^About this card/ }));
+    unmount();
+    render(
+      <ReportCard title="Loss events" titleHidden splitHead testId="card">
+        <p>rows</p>
+      </ReportCard>,
+    );
+    expect(screen.queryByTestId('card-head')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Loss events' })).toHaveClass('sr-only');
+  });
+});

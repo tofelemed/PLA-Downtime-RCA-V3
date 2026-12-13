@@ -13,11 +13,13 @@ vi.mock('recharts', () => {
     seen.parts.push({ type, props });
     return <div data-part={type}>{props.children}</div>;
   };
-  return { ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>, BarChart: part('Chart'), Bar: part('Bar'), XAxis: part('XAxis'), YAxis: part('YAxis'), Tooltip: part('Tooltip'), CartesianGrid: () => null };
+  return { ResponsiveContainer: part('Container'), BarChart: part('Chart'), Bar: part('Bar'), XAxis: part('XAxis'), YAxis: part('YAxis'), Tooltip: part('Tooltip'), CartesianGrid: () => null };
 });
 vi.mock('react-router-dom', async (original) => ({ ...(await original<typeof import('react-router-dom')>()), useNavigate: () => navigate }));
 
 const { LossParetoBars, PARETO_BARS } = await import('./loss-pareto-bars');
+const { paretoNameLines, paretoPlotHeight } = await import('./pareto-layout');
+const { ParetoNameTick } = await import('./pareto-name-tick');
 
 const group = (key: string | null, label: string | null, amount: string | null) => ({ key, label, unit: 't', amount, share: '0.1', cumulativeShare: '0.1', lines: 1, eventLines: 1, status: 'quantity', reasons: [] }) as unknown as LossTreeGroupView;
 const last = (type: string) => seen.parts.filter((part) => part.type === type).at(-1)?.props as Record<string, unknown>;
@@ -37,12 +39,22 @@ describe('Loss tree Pareto bars (owner 13 Dec 2026: fix visualization)', () => {
     expect(screen.getByTestId('loss-pareto-chart')).toHaveAccessibleName('Bar chart of the 2 largest loss groups in t, largest first; the table lists every group with its figure.');
   });
 
-  it(`draws at most ${PARETO_BARS} bars; a long name is shortened on the axis only`, () => {
+  it(`draws at most ${PARETO_BARS} bars, each in a 36 px row: the plot grows with the bars up to 392 px (owner 13 Dec 2026, round 2)`, () => {
     draw(Array.from({ length: 14 }, (_, i) => group(`K${i}`, `K${i} A very long reason name that does not fit`, String(100 - i))));
     expect(last('Chart').data as unknown[]).toHaveLength(PARETO_BARS);
-    const tick = (last('YAxis').tickFormatter as (value: unknown) => string)('K0 A very long reason name that does not fit');
-    expect(tick.endsWith('…')).toBe(true);
-    expect(tick.length).toBeLessThanOrEqual(26);
+    expect(last('Chart').barSize).toBe(18);
+    expect(last('Container').height).toBe(392);
+    expect(paretoPlotHeight(1)).toBe(120);
+    expect(paretoPlotHeight(5)).toBe(212);
+  });
+
+  it('a name reads on up to two lines of whole words, the rest cut with "…"; the label keeps the full name as its title', () => {
+    expect(paretoNameLines('MECH-GEARBOX Gearbox failure')).toEqual(['MECH-GEARBOX Gearbox failure']);
+    expect(paretoNameLines('ELEC-DRIVE Main extruder drive tripped on overcurrent during the restart')).toEqual(['ELEC-DRIVE Main extruder drive', 'tripped on overcurrent during…']);
+    expect(paretoNameLines('A-VERY-LONG-CODE-WITHOUT-ANY-SPACES-AT-ALL')[0]).toHaveLength(30);
+    const { container } = render(<svg><ParetoNameTick x={200} y={50} payload={{ value: 'ELEC-DRIVE Main extruder drive tripped on overcurrent during the restart' }} /></svg>);
+    expect(container.querySelectorAll('tspan')).toHaveLength(2);
+    expect(container.querySelector('title')).toHaveTextContent('ELEC-DRIVE Main extruder drive tripped on overcurrent during the restart');
   });
 
   it('a bar opens the records of its row; a bar without a list opens nothing', () => {

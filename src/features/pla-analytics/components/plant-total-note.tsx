@@ -1,6 +1,7 @@
 import type { PlantTotalV2View } from '@/api/v2/types/loss-statement';
 import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { StatusIcon } from '@/lib/icons';
+import { feedsText, leftOutText, plantTotalText } from '../model/plant-total-text';
 import { NoticesGlyph } from './notices-glyph';
 
 export interface PlantTotalNoteProps {
@@ -8,42 +9,9 @@ export interface PlantTotalNoteProps {
   units: ReadonlyArray<{ id: string; code: string }>;
 }
 
-const verb = (ids: readonly string[], one: string, many: string) => (ids.length === 1 ? one : many);
-
-/**
- * The left-out sentence (fix wave 8): "feeds" only for units upstream of a counted unit in the flow map (their loss
- * shows downstream); a downstream or unconnected unit is only "not added".
- */
-function leftOutText(plantTotal: PlantTotalV2View, names: (ids: readonly string[]) => string): string {
-  const upstream = new Set(plantTotal.upstreamUnitIds ?? []);
-  const feeding = plantTotal.leftOutUnitIds.filter((id) => upstream.has(id));
-  const others = plantTotal.leftOutUnitIds.filter((id) => !upstream.has(id));
-  const them = plantTotal.countedUnitIds.length === 1 ? 'it' : 'them';
-  return [
-    `Plant total counts ${names(plantTotal.countedUnitIds)}.`,
-    feeding.length > 0 && `${names(feeding)} ${verb(feeding, 'feeds', 'feed')} ${them} and ${verb(feeding, 'is', 'are')} not added.`,
-    others.length > 0 && `${names(others)} ${verb(others, 'is', 'are')} not added.`,
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-/** "EXT1 feeds another counted unit: check 'Counts in plant total'." — the warning of a counted unit that feeds another (S-c). */
-const feedsText = (code: string) => `${code} feeds another counted unit: check 'Counts in plant total'.`;
-
-/** The whole note as one line: the left-out sentence, then each feeding unit's warning; null when there is nothing to say. */
-function plantTotalText({ plantTotal, units }: PlantTotalNoteProps): string | null {
-  if (!plantTotal) return null;
-  const { leftOutUnitIds, countedFeedsCounted } = plantTotal;
-  if (leftOutUnitIds.length === 0 && countedFeedsCounted.length === 0) return null;
-  const codeOf = (id: string) => units.find((unit) => unit.id === id)?.code ?? id;
-  const names = (ids: readonly string[]) => ids.map(codeOf).join(', ');
-  return [leftOutUnitIds.length > 0 ? leftOutText(plantTotal, names) : null, ...countedFeedsCounted.map((id) => feedsText(codeOf(id)))].filter(Boolean).join(' ');
-}
-
 /** The same note as a card's "!" after its title (owner P01 D4), one hover line; nothing when it has nothing to say. */
 export function PlantTotalGlyph(props: PlantTotalNoteProps) {
-  const text = plantTotalText(props);
+  const text = plantTotalText(props.plantTotal, props.units);
   return text ? <WarnGlyph text={text} testId="plant-total-note" /> : null;
 }
 
@@ -52,7 +20,7 @@ export function PlantTotalGlyph(props: PlantTotalNoteProps) {
  * hover line; nothing when there is none.
  */
 export function PlantTotalNotices({ lines, testId, ...props }: PlantTotalNoteProps & { lines: readonly string[]; testId?: string }) {
-  const text = plantTotalText(props);
+  const text = plantTotalText(props.plantTotal, props.units);
   return <NoticesGlyph lines={text ? [...lines, text] : lines} testId={testId} />;
 }
 

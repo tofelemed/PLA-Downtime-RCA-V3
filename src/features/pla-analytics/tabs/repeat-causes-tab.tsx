@@ -71,7 +71,7 @@ function RepeatTable({ report, title, testId, link = null }: { report: DowntimeR
 /**
  * Repeat causes (AN02): stop occurrences per reason and per asset with the number of periods each one recurs in — the
  * 2.7 downtime report with `metric=frequency`, ordered by the server (Pareto). Each card carries its own "?", "!" and
- * Provisional mark in its head (owner 13 Dec 2026: no row of their own above the tables).
+ * Provisional mark in its slim head: the title and Provisional at the start, "?" and "!" at the end (owner 13 Dec 2026).
  */
 export function RepeatCausesTab({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
@@ -79,10 +79,10 @@ export function RepeatCausesTab({ scope }: { scope: AnalyticsScope }) {
   const byAsset = useDowntimeReport(repeatQuery(scope, 'asset'), env.timezone);
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <AnalyticsCard title="By reason" testId="pla-repeat-reasons" query={byReason} response={byReason.data} approvedOnly={scope.approvedOnly} help={repeatHelp('reason')} isEmpty={byReason.data?.data.groups.length === 0} emptyText="No stops in this window.">
+      <AnalyticsCard title="By reason" testId="pla-repeat-reasons" query={byReason} response={byReason.data} approvedOnly={scope.approvedOnly} splitHead help={repeatHelp('reason')} isEmpty={byReason.data?.data.groups.length === 0} emptyText="No stops in this window.">
         {byReason.data && <RepeatTable report={byReason.data.data} title="Reason" testId="repeat-reasons" link={(key) => eventsByReasonLink(scope, key)} />}
       </AnalyticsCard>
-      <AnalyticsCard title="By asset" testId="pla-repeat-assets" query={byAsset} response={byAsset.data} approvedOnly={scope.approvedOnly} help={repeatHelp('asset')} isEmpty={byAsset.data?.data.groups.length === 0} emptyText="No stops on assets in this window.">
+      <AnalyticsCard title="By asset" testId="pla-repeat-assets" query={byAsset} response={byAsset.data} approvedOnly={scope.approvedOnly} splitHead help={repeatHelp('asset')} isEmpty={byAsset.data?.data.groups.length === 0} emptyText="No stops on assets in this window.">
         {byAsset.data && <RepeatTable report={byAsset.data.data} title="Asset" testId="repeat-assets" />}
       </AnalyticsCard>
     </div>
