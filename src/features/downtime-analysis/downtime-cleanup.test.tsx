@@ -224,7 +224,7 @@ describe('Downtime analysis cleanup: Trends & comparisons', () => {
     expect(document.body.textContent).not.toMatch(/Crew of the shift each period belongs to/);
   });
 
-  it('previous-period comparison: no header label; each window with a run states its own approval on tiles in a card', async () => {
+  it('previous-period comparison: no header label; each window with a run states its own approval on KPI cards in a card', async () => {
     openDowntime(`/downtime/trends?${WINDOW}&comparison=calendar`);
     const grid = await screen.findByTestId('calendar-comparison');
     await waitFor(() => expect(within(grid).getAllByTestId('figure-status')).toHaveLength(2));
@@ -233,7 +233,9 @@ describe('Downtime analysis cleanup: Trends & comparisons', () => {
     expect(chosen).toHaveTextContent(/^Provisional$/);
     expect(screen.queryByTestId('snapshot-runs')).toBeNull();
     expect(within(grid).getAllByTestId('kpi-downtime_total')).toHaveLength(2);
-    expect(grid).not.toHaveTextContent(/Union of stop time/);
+    // owner P01: the meaning is the KPI card's hover only, never a line on the page
+    const shown = [...grid.querySelectorAll('*')].filter((node) => node.children.length === 0 && !node.closest('[role="tooltip"]')).map((node) => node.textContent ?? '').join(' ');
+    expect(shown).not.toMatch(/Union of stop time/);
   });
 
   it('time trend: the one snapshot badge sits on the trend card', async () => {

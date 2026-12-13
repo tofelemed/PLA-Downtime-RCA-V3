@@ -1,25 +1,25 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { DayAccountedV2View } from '@/api/v2/types/reports';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { bucketLabel } from '@/features/pla-analytics/model/buckets';
 import { CHART_PLOT_CLASS } from '@/features/ux-kit/chart-frame';
-import { DayAccountedNote } from '@/features/ux-kit/day-accounted-note';
-import { formatShortDate, useCalendarPreference } from '@/lib/dates';
-import { useCausesBasis } from '../hooks/use-causes-basis';
+import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
+import { useCalendarPreference } from '@/lib/dates';
+import { useCardNotices } from '../hooks/use-card-notices';
 import type { DowntimeBundleResult } from '../hooks/use-downtime-bundle';
-import { useAsOfText } from '../hooks/use-snapshot-basis';
 import { trendClasses, viewOf, type PageViews } from '../model/bundle-views';
-import type { DowntimeFilters, DowntimeMetric, ScheduleClass } from '../model/downtime-filters';
+import type { DowntimeFilters, ScheduleClass } from '../model/downtime-filters';
 import { stopRecordsHref } from '../model/downtime-links';
 import { noPeriodText } from '../model/empty-text';
+import { shiftLinesOf, shiftRowsOf } from '../model/shift-trend';
 import { trendHelp, trendTitle, type TrendUnit } from '../model/trend-help';
-import { trendChartRows, trendRows } from '../model/trend-rows';
-import { MetricToggle } from './metric-toggle';
+import { trendChartRows, trendRows, type TrendRow } from '../model/trend-rows';
+import { trendSpan } from '../model/trend-span';
 import { ReportCard } from './report-card';
-import { TrendValuesTable } from './trend-values-table';
 
 const TrendChart = lazy(() => import('./charts/trend-chart').then((module) => ({ default: module.TrendChart })));
+const ShiftTrendChart = lazy(() => import('./charts/shift-trend-chart').then((module) => ({ default: module.ShiftTrendChart })));
 
 export interface TrendPanelProps {
   filters: DowntimeFilters;
@@ -27,20 +27,20 @@ export interface TrendPanelProps {
   views: PageViews;
   /** the page snapshot's status badge, when the trend is the page's first snapshot card (Trends) */
   status?: ReactNode;
-  /** the Downtime summary states the note, the status and the runs of the same snapshot (Overview) */
+  /** the Downtime summary states the incomplete totals and the status of the same snapshot (Overview) */
   sharedStatus?: boolean;
-  /** opt-in: the views row, "By day" and the measure name the card, so its title is for screen readers (page 16 ruling 4) */
+  /** opt-in: the views row, "Trend by" and the measure name the card, so its title is for screen readers (page 16 ruling 4) */
   titleHidden?: boolean;
-  /** opt-in: "Duration · Frequency" in the card's actions, writing `metric` (page 16 ruling 5); the Overview's trend has none */
-  onMetric?: (metric: DowntimeMetric) => void;
   /**
-   * opt-in (the Overview, owner 13 Dec 2026): the chart alone in the slim card head — no "?" (the formulas are the
-   * summary's), no values table, the day-accounted days as the card's one "!"
+   * opt-in (Trends, owner 13 Dec 2026): by shift, one line per shift for this schedule class on a day axis (the PLA
+   * by-shift ruling); without it (the Overview) a shift trend stays stacked bars
    */
+  shiftClass?: ScheduleClass;
+  /** opt-in (the Overview): the chart alone — no "?" (the formulas are the summary's) */
   plain?: boolean;
 }
 
-/** The trend's rows: the per-class series placed by their key, days named in the plant's short form (page 13 ruling 24); the chart's on a time axis. */
+/** The trend's rows: the per-class series placed by their key, buckets named in the plant's short form (page 13 ruling 24). */
 function useTrend(filters: DowntimeFilters, bundle: DowntimeBundleResult, views: PageViews) {
   const pref = useCalendarPreference();
   const classes = trendClasses(filters);
@@ -48,49 +48,48 @@ function useTrend(filters: DowntimeFilters, bundle: DowntimeBundleResult, views:
   const rows = trendRows(series.map(({ scheduleClass, view }) => ({ scheduleClass, groups: view?.groups ?? [] }))).map((row) =>
     row.label === row.key ? { ...row, label: bucketLabel(row.key, filters.trendBy, pref, { style: 'short' }) } : row,
   );
-  const chartRows = trendChartRows(rows, filters.trendBy, pref);
   const unit: TrendUnit = series[0]?.view?.unit ?? (filters.metric === 'frequency' ? 'count' : 's');
   // the previous snapshot is shown while the next loads; without the asked series it is still loading, not empty
   const pending = Boolean(bundle.isPlaceholderData) && series.every(({ view }) => view === undefined);
-  return { classes, rows, chartRows, unit, query: pending ? { ...bundle, isLoading: true } : bundle };
+  return { classes, rows, unit, query: pending ? { ...bundle, isLoading: true } : bundle };
 }
 
-/** Where the bars come from: the summary's runs on the overview, the page's own basis where the trend leads (ruling 20). */
-function useBasis(bundle: DowntimeBundleResult, approvedOnly: boolean, shared: boolean): string | null {
-  const basis = useCausesBasis(bundle.data, approvedOnly);
-  const asOf = useAsOfText(bundle.data);
-  if (!bundle.data) return null;
-  return shared ? `Same calculation runs as the Downtime summary${asOf ? ` · as of ${asOf}` : ''}.` : `${basis}. The crew comparison and Export period summary use the same snapshot.`;
-}
-
-/** The card's "?" (none on the Overview: the formulas are the summary's). */
-function useHelp({ filters, bundle, sharedStatus = false, onMetric, plain = false }: TrendPanelProps, unit: TrendUnit) {
-  const basis = useBasis(bundle, filters.approvedOnly, sharedStatus);
-  return plain ? undefined : trendHelp({ grain: filters.trendBy, unit, basis, onTrends: Boolean(onMetric) });
-}
-
-/** P4 4.10a as one "!" line: the days accounted as one daily total have no shift or crew bar. */
-function useDayAccountedNotices(days: readonly DayAccountedV2View[], shown: boolean): string[] {
-  const pref = useCalendarPreference();
-  if (!shown || days.length === 0) return [];
-  return [`Recorded as one daily total, no shift figures: ${days.map((day) => formatShortDate(day.localDate, pref, true)).join(', ')}.`];
+interface ChartProps {
+  filters: DowntimeFilters;
+  rows: readonly TrendRow[];
+  classes: readonly ScheduleClass[];
+  unit: TrendUnit;
+  shiftClass?: ScheduleClass;
 }
 
 /**
- * Trend (AN03; page 13 rulings 19–26, page 16 rulings 4, 5, 9–12): stop time or stops per plant shift / day / week /
- * month, stacked by schedule class — one series per class from the page snapshot; a class without a value draws no
- * segment. The title names the measure and the grain. A bar's segment opens the stop records of its class (owner 13 Dec
- * 2026: no "Show what is behind a bar" list); the class cards of the summary are the keyboard path. On Trends the card
- * keeps its help, the measure toggle and the values behind "View values"; on the Overview (`plain`) the chart alone.
+ * The drawing: by shift on Trends one line per shift for the chosen class; else stacked bars on a time axis that runs
+ * over the whole window for a day or month trend (a step without figures is an empty slot). A bar segment opens its class's stops.
+ */
+function TrendDrawing({ filters, rows, classes, unit, shiftClass }: ChartProps) {
+  const pref = useCalendarPreference();
+  const env = useEventHubEnv();
+  const { dayStart } = usePlantClockDay();
+  const navigate = useNavigate();
+  if (filters.trendBy === 'shift' && shiftClass) {
+    return <ShiftTrendChart rows={shiftRowsOf(rows, shiftClass, pref)} lines={shiftLinesOf(rows)} scheduleClass={shiftClass} unit={unit} />;
+  }
+  const span = trendSpan(filters, filters.trendBy, { timeZone: env.timezone, dayStart, gregorian: pref.calendar !== 'persian' });
+  const openClass = (scheduleClass: ScheduleClass) => navigate(stopRecordsHref(filters, { scheduleClass }));
+  return <TrendChart rows={trendChartRows(rows, filters.trendBy, pref, span)} classes={classes} unit={unit} grain={filters.trendBy} onBar={openClass} />;
+}
+
+/**
+ * Trend (AN03; page 13 rulings 19–26, page 16 rulings 4, 9–12; owner 13 Dec 2026): stop time or stops per plant shift /
+ * day / week / month, stacked by schedule class — one series per class from the page snapshot; a class without a value
+ * draws no segment. One slim head: the status badge at the start; the "?" (formula only, not on the Overview) and ONE
+ * "!" (incomplete totals, days recorded as one daily total) at the end. No values table: the tooltip holds every value.
  */
 export function TrendPanel(props: TrendPanelProps) {
-  const { filters, bundle, views, status, sharedStatus = false, titleHidden = false, onMetric, plain = false } = props;
-  const navigate = useNavigate();
-  const { classes, rows, chartRows, unit, query } = useTrend(filters, bundle, views);
-  const help = useHelp(props, unit);
-  const shiftDays = filters.trendBy === 'shift' ? bundle.data?.data.dayAccounted ?? [] : [];
-  const notices = useDayAccountedNotices(shiftDays, plain);
-  const openClass = (scheduleClass: ScheduleClass) => navigate(stopRecordsHref(filters, { scheduleClass }));
+  const { filters, bundle, views, status, sharedStatus = false, titleHidden = false, shiftClass, plain = false } = props;
+  const { classes, rows, unit, query } = useTrend(filters, bundle, views);
+  const dayAccounted = filters.trendBy === 'shift' ? bundle.data?.data.dayAccounted ?? [] : [];
+  const notices = useCardNotices({ response: bundle.data, approvedOnly: filters.approvedOnly, dayAccounted, sharedStatus });
   return (
     <ReportCard
       title={trendTitle(unit, filters.trendBy)}
@@ -100,28 +99,16 @@ export function TrendPanel(props: TrendPanelProps) {
       response={bundle.data}
       showMeta={false}
       status={status}
-      sharedStatus={sharedStatus}
       approvedOnly={filters.approvedOnly}
-      help={help}
-      actions={onMetric && <MetricToggle metric={filters.metric} onChange={onMetric} />}
+      help={plain ? undefined : trendHelp({ grain: filters.trendBy, unit })}
       emptyText={noPeriodText(bundle.data, 'No downtime in this window.')}
       isEmpty={rows.length === 0}
-      splitHead={plain}
+      splitHead
       notices={notices}
     >
-      {/* the bundle lists the days for its crew view too; only a shift trend leaves them out */}
-      {!plain && <DayAccountedNote days={shiftDays} />}
       <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
-        <TrendChart rows={chartRows} classes={classes} unit={unit} grain={filters.trendBy} onBar={openClass} />
+        <TrendDrawing filters={filters} rows={rows} classes={classes} unit={unit} shiftClass={shiftClass} />
       </Suspense>
-      {!plain && (
-        <details>
-          <summary className="cursor-pointer text-sm text-primary">View values</summary>
-          <div className="mt-2">
-            <TrendValuesTable rows={rows} classes={classes} unit={unit} grain={filters.trendBy} />
-          </div>
-        </details>
-      )}
     </ReportCard>
   );
 }

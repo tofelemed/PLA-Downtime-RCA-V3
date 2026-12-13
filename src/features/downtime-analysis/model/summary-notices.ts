@@ -19,8 +19,11 @@ export const CALENDAR_OMITTED_TEXT: Readonly<Record<NonNullable<CalendarBasisVie
   schedule_class: 'Units/days without a calculation run are not shown while a schedule class is chosen.',
 };
 
+/** A bundle read whose notices are said: the runs and coverage facts, the rest when the read carries them. */
+type NoticeResponse = AnalyticsResponse<Pick<DowntimeBundleData, 'calculationRunIds'> & Partial<DowntimeBundleData>>;
+
 export interface SummaryNoticeInput {
-  response: AnalyticsResponse<DowntimeBundleData> | undefined;
+  response: NoticeResponse | undefined;
   approvedOnly: boolean;
   digits?: DigitSystem;
   /** a count in the plant's digits */
@@ -76,4 +79,14 @@ export function summaryNotices(input: SummaryNoticeInput, nothingCalculated: boo
   const calendar = calendarNotice(input.response?.data.calendarBasis);
   const lines = nothingCalculated ? [calendar] : [...snapshotNotices(input), calendar];
   return lines.filter((line): line is string => line !== null);
+}
+
+/**
+ * One column's "!" of the previous-period comparison (page 16 ruling 8; owner 13 Dec 2026): incomplete totals, the
+ * periods no approved plan or declared target covers, the state data coverage and the product basis, one line each. The
+ * calendar basis and the unclassified stop time are the Overview's (these figures are not split by class).
+ */
+export function windowNotices(input: SummaryNoticeInput): string[] {
+  const product = input.response?.data.productFilterBasis === 'period' ? PRODUCT_BASIS_NOTICE : null;
+  return [coverageNotice(input), ...coverageFacts(input), product].filter((line): line is string => line !== null);
 }

@@ -75,24 +75,27 @@ describe('window column', () => {
     expect(column('This window')).not.toHaveTextContent(/Oct 2026|Last 30 days/);
   });
 
-  it('note leaves out the calendar and unclassified clauses', () => {
+  it('one "!" in the head: no note row, no calendar or unclassified line', () => {
     show();
-    const note = within(column('This window')).getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
-    expect(within(note).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window');
-    expect(within(note).getByTestId('data-coverage')).toHaveTextContent('data covers 5 % of the window');
-    expect(note).not.toHaveTextContent(/calendar basis|not classed planned or unplanned/);
+    const glyph = within(column('This window')).getByTestId('window-this-notices');
+    const notices = glyph.getAttribute('aria-label') ?? '';
+    expect(notices).toContain('Totals are incomplete: 98 % of periods calculated (1 period not calculated yet)');
+    expect(notices).toContain('40 periods in this window');
+    expect(notices).toContain('Data covers 5 % of the window.');
+    expect(notices).not.toMatch(/calendar basis|not classed planned or unplanned/);
+    expect(within(column('This window')).queryByTestId('snapshot-incomplete')).toBeNull();
   });
 
-  it('tiles drill with the column’s filters', () => {
+  it('KPI cards: the whole card opens Stop records with the column’s filters', () => {
     show({ side: 'previous', filters: PREVIOUS, response: live(false) });
-    const link = within(within(column('Previous window')).getByTestId('kpi-stop_count')).getByRole('link', { name: 'Stop records' });
-    const params = new URL(link.getAttribute('href') ?? '', 'http://app').searchParams;
-    expect(new URL(link.getAttribute('href') ?? '', 'http://app').pathname).toBe('/downtime/stops');
-    expect(params.get('from')).toBe('2026-09-13T02:30:00.000Z');
-    expect(params.get('to')).toBe('2026-10-13T02:30:00.000Z');
-    expect(params.get('window')).toBe('Chosen dates');
-    expect(params.get('units')).toBe('u1');
-    expect(within(column('Previous window')).getAllByRole('link', { name: 'Stop records' })).toHaveLength(4);
+    const card = within(column('Previous window')).getByTestId('kpi-stop_count-card');
+    const href = new URL(card.getAttribute('href') ?? '', 'http://app');
+    expect(href.pathname).toBe('/downtime/stops');
+    expect(href.searchParams.get('from')).toBe('2026-09-13T02:30:00.000Z');
+    expect(href.searchParams.get('to')).toBe('2026-10-13T02:30:00.000Z');
+    expect(href.searchParams.get('window')).toBe('Chosen dates');
+    expect(href.searchParams.get('units')).toBe('u1');
+    expect(within(column('Previous window')).queryAllByRole('link', { name: 'Stop records' })).toHaveLength(0);
+    expect(within(card).getByRole('tooltip')).toHaveTextContent('Stop occurrences starting in the window');
   });
 });

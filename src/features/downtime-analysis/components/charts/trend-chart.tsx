@@ -22,12 +22,19 @@ export interface TrendChartProps {
   onBar?: (scheduleClass: ScheduleClass) => void;
 }
 
+/** A long day axis ticks only its months' first days (owner 13 Dec 2026); others a thinned set by the frame's rule. */
+function axisTicks(rows: readonly TrendRow[], grain: string | undefined): { ticks?: string[]; interval: number } {
+  const majors = rows.filter((row) => row.major).map((row) => row.label);
+  return majors.length > 0 ? { ticks: majors, interval: 0 } : { interval: tickInterval(rows.length, grain) };
+}
+
 /**
  * Stacked bars per site-local bucket and schedule class (lazy chunk with Recharts) in the app's 220 px plot frame
  * (owner P01): unplanned in the loss red, planned neutral, external amber, not classified grey. A class without a value
  * in a drawn day, shift, week or month draws no segment and reads "—" in the tooltip, never 0 (page 16 ruling 10). The
  * axis is a time scale: a bucket between two server buckets with no data of its own is an empty slot (UI review 39.5);
- * ticks are thinned by the app's rule, a 1-year window ticks every month by its name.
+ * ticks are thinned by the app's rule, a 1-year window ticks every month by its name — all of the window's months, a
+ * month without figures as an empty slot (owner 13 Dec 2026), and a long day axis by its months.
  */
 export function TrendChart({ rows, classes, unit, grain, onBar }: TrendChartProps) {
   const data = trendPoints(rows, classes);
@@ -40,7 +47,7 @@ export function TrendChart({ rows, classes, unit, grain, onBar }: TrendChartProp
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barCategoryGap="20%">
           <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} interval={tickInterval(rows.length, grain)} tickFormatter={tickFormatterOf(rows)} />
+          <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} {...axisTicks(rows, grain)} tickFormatter={tickFormatterOf(rows)} />
           <YAxis tickFormatter={(value: unknown) => unbreakable(format(value))} allowDecimals={unit === 's'} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={unit === 's' ? 72 : 40} />
           <Tooltip filterNull={false} formatter={(value: unknown) => tooltipValue(value, format)} {...CHART_TOOLTIP_STYLE} />
           <Legend formatter={legendText} iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} />
