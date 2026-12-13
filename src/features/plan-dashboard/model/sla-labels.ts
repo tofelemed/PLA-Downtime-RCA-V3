@@ -41,5 +41,6 @@ export const HOLD_KIND_LABELS: Record<DataHoldKind, string> = {
 export const QUEUE_TASK_LABELS: Record<QueueTask, string> = {
   prepare: 'Prepare and submit',
   review: 'Review and approve',
+  recompute: 'Recompute',
   escalated: 'Escalated to you',
 };

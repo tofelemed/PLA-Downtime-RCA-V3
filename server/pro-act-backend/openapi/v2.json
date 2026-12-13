@@ -25799,7 +25799,7 @@
             "bearer": []
           }
         ],
-        "summary": "Periods the caller should act on: prepare, review (not their own submission) or escalated to one of their roles",
+        "summary": "Periods the caller should act on: prepare, review (not their own submission), recompute (a stale submission, the submitter included) or escalated to one of their roles",
         "tags": [
           "v2 · Reconciliation SLA"
         ]

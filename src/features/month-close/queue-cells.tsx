@@ -3,7 +3,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OverdueBadge, SlaBadges } from '@/features/plan-dashboard/sla/sla-badges';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
-import { namesEscalationRole, queueTaskText, staleTaskText } from './model/queue-links';
+import { namesEscalationRole, queueTaskText, recomputesStale, staleTaskText } from './model/queue-links';
 import type { QueueGroupKey } from './my-queue-groups';
 
 type Row = QueueItemView;
@@ -16,8 +16,9 @@ export function QueueTaskBadge({ row }: { row: Row }) {
   const { roles, canWritePeriods } = useCapabilities();
   const stale = staleTaskText(row, canWritePeriods);
   const escalated = !stale && row.task === 'escalated';
+  const task = stale ? (recomputesStale(row, canWritePeriods) ? 'recompute' : 'waiting') : row.task;
   return (
-    <StatusBadge tone={escalated ? 'info' : 'neutral'} icon={escalated ? toneIcon('info') : undefined} data-testid="queue-task" data-task={stale ? (canWritePeriods ? 'recompute' : 'waiting') : row.task}>
+    <StatusBadge tone={escalated ? 'info' : 'neutral'} icon={escalated ? toneIcon('info') : undefined} data-testid="queue-task" data-task={task}>
       {stale ?? queueTaskText(row, roles)}
     </StatusBadge>
   );

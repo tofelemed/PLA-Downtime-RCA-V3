@@ -52,7 +52,8 @@ export interface PeriodSlaDetailView {
   lastRejection: RejectionView | null;
 }
 
-export type QueueTask = 'prepare' | 'review' | 'escalated';
+/** `recompute` (owner 13 Dec 2026, P02 D11 follow-up): a stale submission sent to a period writer, the submitter included. */
+export type QueueTask = 'prepare' | 'review' | 'recompute' | 'escalated';
 
 export interface QueueItemView {
   periodId: string;

@@ -32,7 +32,11 @@ export function queueWindowStart(clock: PlantClock, asOf: Date): string {
   return addDays(clock.operationalDateAt(asOf), -QUEUE_WINDOW_DAYS);
 }
 
-export type QueueTask = 'prepare' | 'review' | 'escalated';
+/**
+ * What a queue row asks of the caller. `recompute` (owner, 13 Dec 2026, P02 D11 follow-up): a stale submission for a
+ * period writer the review does not reach — the submitter or a writer who cannot approve — so they can recompute it.
+ */
+export type QueueTask = 'prepare' | 'review' | 'recompute' | 'escalated';
 
 export interface QueueRow {
   id: string;
@@ -91,7 +95,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * "My queue" (SME R3 / R6): the ended, not approved periods of the last `QUEUE_WINDOW_DAYS` the caller can
- * act on — to prepare (draft or never reconciled), to review (submitted by someone else), or escalated to
+ * act on — to prepare (draft or never reconciled), to review (submitted by someone else), to recompute (a stale
+ * submission, for a period writer the review does not reach: the submitter included), or escalated to
  * one of their roles — earliest due first; periods no approved plan or declared run covers wait instead
  * (owner decision 2026-10-19, D21, D31) (keyset on due time and id), with the SLA columns computed in SQL. Each row
  * carries the period's own plan, null without one (its page is `/periods/:periodId`, owner 8 Dec 2026).
@@ -174,23 +179,40 @@ export class ReconciliationQueueService {
             AND NOT (p."is_excluded" AND r."id" IS NULL) AND ${closeCoveredSql('p')}`;
   }
 
+  /**
+   * The row's task for the caller, first match wins; only the branches the caller's roles allow are written (no
+   * branch: NULL, nothing listed). Escalations first; a reviewer reviews what someone else submitted (a stale one too:
+   * the page says it waits for recompute); a period writer recomputes a stale submission the review branch did not
+   * take — their own included (separation of duties: recomputing is a writer action, approving never the submitter's)
+   * — and prepares a draft or a period never reconciled.
+   */
   private taskSql(
     params: SqlParams,
     roles: QueueRoles,
     context: RequestContext,
   ): string {
-    const user = params.add(context.userId);
-    const escalation =
-      roles.escalationFrom === null
-        ? 'false'
-        : `s."escalation_level" >= ${params.add(roles.escalationFrom)}::int`;
-    return `CASE
-      WHEN ${escalation} THEN 'escalated'
-      WHEN ${roles.rejections} AND s."rejection_escalated" THEN 'escalated'
-      WHEN ${roles.review} AND s."workflow" IN ('in_review', 'stale')
-           AND s."submitted_by" IS DISTINCT FROM ${user}::uuid THEN 'review'
-      WHEN ${roles.prepare} AND s."workflow" IN ('none', 'draft') THEN 'prepare'
-    END`;
+    const branches: string[] = [];
+    if (roles.escalationFrom !== null) {
+      const level = params.add(roles.escalationFrom);
+      branches.push(
+        `WHEN s."escalation_level" >= ${level}::int THEN 'escalated'`,
+      );
+    }
+    if (roles.rejections) {
+      branches.push(`WHEN s."rejection_escalated" THEN 'escalated'`);
+    }
+    if (roles.review) {
+      const user = params.add(context.userId);
+      branches.push(`WHEN s."workflow" IN ('in_review', 'stale')
+           AND s."submitted_by" IS DISTINCT FROM ${user}::uuid THEN 'review'`);
+    }
+    if (roles.prepare) {
+      branches.push(`WHEN s."workflow" = 'stale' THEN 'recompute'`);
+      branches.push(`WHEN s."workflow" IN ('none', 'draft') THEN 'prepare'`);
+    }
+    return branches.length > 0
+      ? `CASE ${branches.join('\n      ')} END`
+      : 'NULL::text';
   }
 
   private afterSql(params: SqlParams, cursor: string | undefined): string {
