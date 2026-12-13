@@ -11,7 +11,7 @@ import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useCalendarPreference } from '@/lib/dates';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { isStaleSubmission, queuePeriodHref, queuePeriodText } from './model/queue-links';
+import { isStaleSubmission, queuePeriodHref, queuePeriodText, recomputesStale } from './model/queue-links';
 import { groupQueueRows, type QueueGroup, type QueueGroupKey } from './my-queue-groups';
 import { queueColumns, type QueueColumnOptions } from './queue-columns';
 
@@ -64,7 +64,7 @@ function QueueGroupBlock({ group, format }: { group: QueueGroup; format: Format 
 function PeriodsBody({ queue, view }: { queue: Queue; view: ReturnType<typeof useQueueFormat> }) {
   const { rows, status, pager } = queue;
   const { canWritePeriods } = useCapabilities();
-  const waiting = (row: QueueItemView) => !canWritePeriods && isStaleSubmission(row);
+  const waiting = (row: QueueItemView) => isStaleSubmission(row) && !recomputesStale(row, canWritePeriods);
   if (status.isLoading || status.isError) return <QueueTable caption={TITLE} rows={[]} status={status} pager="none" format={view.format} group="later" />;
   if (rows.length === 0 && !pager.canPrevious) {
     return (

@@ -113,7 +113,7 @@ export class ReconciliationQueueV2Controller {
   @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
-      'Periods the caller should act on: prepare, review (not their own submission) or escalated to one of their roles',
+      'Periods the caller should act on: prepare, review (not their own submission), recompute (a stale submission, the submitter included) or escalated to one of their roles',
     description: `Ended, not approved periods of the last ${QUEUE_WINDOW_DAYS} operational days in the caller's unit scope, earliest due first (keyset on due time). Due, overdue and escalation follow the plant's reconciliation_sla policy; time waiting for data is not counted.`,
   })
   async list(

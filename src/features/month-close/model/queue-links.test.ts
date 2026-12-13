@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
 import { withYearOutside } from '@/features/event-hub/model/list-date';
-import { isStaleSubmission, namesEscalationRole, periodReviewPath, queuePeriodHref, queuePeriodText, queueTaskText, staleTaskText } from './queue-links';
+import { isStaleSubmission, namesEscalationRole, periodReviewPath, queuePeriodHref, queuePeriodText, queueTaskText, recomputesStale, staleTaskText } from './queue-links';
 
 const row: QueueItemView = {
   periodId: 'per-1', unitId: 'u1', unitName: 'unit200', planId: 'plan-1', localDate: '2026-10-13', shiftName: 'Morning',
@@ -43,6 +43,15 @@ describe('queue links (page 36 Ask 2, rulings 7, 8, 9)', () => {
     expect(staleTaskText(stale, true)).toBe('Recompute');
     expect(staleTaskText(stale, false)).toBe('Waiting for recompute');
     for (const workflowState of ['none', 'draft', 'in_review']) expect(staleTaskText({ ...row, workflowState }, true)).toBeNull();
+  });
+
+  it('owner 13 Dec 2026 (P02 D11 follow-up): the server’s recompute task is the reader’s to recompute, whatever the client roles', () => {
+    const recompute: QueueItemView = { ...row, workflowState: 'stale', task: 'recompute' };
+    expect(recomputesStale(recompute, false)).toBe(true);
+    expect(staleTaskText(recompute, false)).toBe('Recompute');
+    expect(recomputesStale({ ...recompute, task: 'review' }, false)).toBe(false);
+    expect(recomputesStale({ ...recompute, task: 'review' }, true)).toBe(true);
+    expect(queueTaskText(recompute, ['production_engineer'])).toBe('Recompute');
   });
 
   it('queueTaskText: the work, or the role an escalation reached; a rejection escalation names no level', () => {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { actAs } from '@/test/acting-user';
 import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
-import { NOW, queueRowOf, renderMyWork, stubMyWork, where } from './page36-test-render';
+import { NOW, QUEUE, queueRowOf, renderMyWork, stubMyWork, where } from './page36-test-render';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -122,6 +122,20 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     expect(await openRow('per-7', 'click')).toBe('/periods/per-7/review');
     expect(await openRow('per-2', 'click')).toBe('/plans/plan-1/periods/per-2/review');
     expect(await openRow('per-1', 'key')).toBe('/plans/plan-1/periods/per-1/review');
+  });
+
+  it('owner 13 Dec 2026 (P02 D11 follow-up): a writer’s recompute task reads "Recompute", is actionable and opens the period', async () => {
+    actAs('production_engineer', 'leila');
+    const [base] = QUEUE;
+    stubMyWork({ queue: [{ ...base, periodId: 'per-9', workflowState: 'stale', task: 'recompute', escalationLevel: 0, escalatedTo: null }] });
+    renderMyWork(PERIODS);
+    await overdueTable();
+    const row = queueRowOf('per-9');
+    expect(within(row).getByTestId('queue-task')).toHaveTextContent(/^Recompute$/);
+    expect(within(row).getByTestId('queue-task')).toHaveAttribute('data-task', 'recompute');
+    expect(screen.queryByRole('heading', { name: 'Waiting for recompute' })).toBeNull();
+    fireEvent.click(within(row).getAllByRole('cell')[2]);
+    expect(where.current).toBe('/plans/plan-1/periods/per-9/review');
   });
 
   it('tables on the standard: plain cells, no links, the whole row opens (pointer, keyboard)', async () => {

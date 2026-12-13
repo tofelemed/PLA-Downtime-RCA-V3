@@ -33,13 +33,23 @@ export function queuePeriodText(row: Pick<QueueItemView, 'unitName' | 'localDate
 /** A submission whose inputs changed after it was submitted: nobody can approve it until a writer recomputes it. */
 export const isStaleSubmission = (row: Pick<QueueItemView, 'workflowState'>) => row.workflowState === 'stale';
 
+type StaleFacts = Pick<QueueItemView, 'workflowState' | 'task'>;
+
+/**
+ * Whether the reader recomputes this row: the server sent it as a recompute task (a stale submission for a period
+ * writer, the submitter included, owner 13 Dec 2026), or it is a stale submission and the reader writes periods.
+ */
+export function recomputesStale(row: StaleFacts, canWritePeriods: boolean): boolean {
+  return row.task === 'recompute' || (isStaleSubmission(row) && canWritePeriods);
+}
+
 /**
  * What a stale submission asks of the reader (owner P02 D11): "Recompute" for a period writer (recomputing returns it
  * to draft), else "Waiting for recompute" (nothing to do). Null for any other period. Wording only: the server decides.
  */
-export function staleTaskText(row: Pick<QueueItemView, 'workflowState'>, canWritePeriods: boolean): string | null {
-  if (!isStaleSubmission(row)) return null;
-  return canWritePeriods ? 'Recompute' : 'Waiting for recompute';
+export function staleTaskText(row: StaleFacts, canWritePeriods: boolean): string | null {
+  if (recomputesStale(row, canWritePeriods)) return 'Recompute';
+  return isStaleSubmission(row) ? 'Waiting for recompute' : null;
 }
 
 type EscalationFacts = Pick<QueueItemView, 'task' | 'escalationLevel' | 'escalatedTo'>;

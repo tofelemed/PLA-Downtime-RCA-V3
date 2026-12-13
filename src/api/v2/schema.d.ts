@@ -7588,7 +7588,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Periods the caller should act on: prepare, review (not their own submission) or escalated to one of their roles
+         * Periods the caller should act on: prepare, review (not their own submission), recompute (a stale submission, the submitter included) or escalated to one of their roles
          * @description Ended, not approved periods of the last 62 operational days in the caller's unit scope, earliest due first (keyset on due time). Due, overdue and escalation follow the plant's reconciliation_sla policy; time waiting for data is not counted.
          */
         get: operations["ReconciliationQueueV2Controller_list_v2"];
