@@ -3,7 +3,6 @@ import type { ProductionEventView } from '@/api/v2/types/events';
 import { eventDescriptionText, labelOf, OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { EVENT_TYPE_LABELS, FAILURE_SEVERITY_LABELS, SEVERITY_LABELS } from '@/features/ux-kit/labels/event-hub-labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { eventHelp } from '../model/event-detail-help';
 import { hasSplit } from '../model/reason-split';
 import { eventSourceText, joinWord, ownedFieldWords } from '../model/source-ownership';
 import { useEventHubEnv } from '../use-event-hub-env';
@@ -83,9 +82,9 @@ function ClassificationFacts({ event }: { event: ProductionEventView }) {
  * severities, the declared loss of a production loss day, source with what it owns, description, coding note), the
  * commands or the read-only reason in the head, and "Retract this stop" apart at the foot.
  */
-export function EventCard({ event }: { event: ProductionEventView }) {
+export function EventCard({ event, className }: { event: ProductionEventView; className?: string }) {
   return (
-    <Section framed title="Event" actions={<EventCommands event={event} />} help={eventHelp()} attributes={{ 'data-testid': 'event-summary' }}>
+    <Section framed title="Event" actions={<EventCommands event={event} />} className={className} attributes={{ 'data-testid': 'event-summary' }}>
       <div className="space-y-3">
         <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-1 text-sm sm:grid-cols-[9rem_1fr_9rem_1fr]">
           <ClassificationFacts event={event} />

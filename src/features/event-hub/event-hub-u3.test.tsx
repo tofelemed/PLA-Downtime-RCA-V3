@@ -204,7 +204,7 @@ describe('G-2(b) attributed losses of an event', () => {
     losses.query = stub({ ...LOSSES, truncated: true, items: [unvalued] });
     wrap(<AttributedLossesCard event={STOP} />);
     expect(screen.getByTestId('attributed-value')).toHaveTextContent('Not valued in USD (no line has a value yet)');
-    expect(screen.getByTestId('attributed-truncated')).toHaveTextContent(/only the earliest periods are listed/);
+    expect(screen.getByTestId('attributed-truncated')).toHaveAccessibleName(/only the earliest periods are listed/);
   });
 
   it('shows the empty, loading and error states', () => {

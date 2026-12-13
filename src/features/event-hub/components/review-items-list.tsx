@@ -42,17 +42,17 @@ function ValuesLine({ item, revisions }: { item: EventReviewItemView; revisions:
 function Decisions({ item, decide, pending }: { item: EventReviewItemView; decide: Decide; pending: boolean }) {
   if (item.kind in DISMISS_ONLY_REVIEW_KIND_LABELS) {
     return (
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => decide(item, 'dismiss')}>
+      <Button size="sm" variant="secondary" disabled={pending} onClick={() => decide(item, 'dismiss')}>
         Dismiss
       </Button>
     );
   }
   return (
     <>
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => decide(item, 'keep_override')}>
+      <Button size="sm" variant="secondary" disabled={pending} onClick={() => decide(item, 'keep_override')}>
         Keep the manual value
       </Button>
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => decide(item, 'accept_source')}>
+      <Button size="sm" variant="secondary" disabled={pending} onClick={() => decide(item, 'accept_source')}>
         Accept the source value
       </Button>
     </>
