@@ -22,6 +22,7 @@ export function StepIndicator({ labels, current, reached, onSelect }: StepIndica
               className={cn('flex items-center gap-2 rounded-md', open ? 'cursor-pointer hover:text-foreground' : 'cursor-default', index === current ? 'font-medium text-foreground' : 'text-muted-foreground')}
               onClick={() => onSelect(index)}
               disabled={!open}
+              title={index > reached ? 'Finish the earlier steps first' : undefined}
               aria-current={index === current ? 'step' : undefined}
             >
               <span

@@ -31,13 +31,13 @@ const groupHeadings = () => [...table().querySelectorAll('th[scope="rowgroup"]')
 const ready = () => screen.findByText('17 Oct · restatement 2');
 
 describe('page 41: header (owner P01; My work › To approve, owner 13 Dec 2026)', () => {
-  it('no title of its own (the tab names it): the workflow select at the right of the card head, "All approvals" first', async () => {
+  it('no title of its own (the tab names it): the workflow select left-aligned above the list (owner 13 Dec), "All approvals" first', async () => {
     stubInbox(world());
     renderInbox();
     await ready();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    const head = within(card()).getByTestId('section-head');
-    const select = within(head).getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
+    expect(within(card()).queryByTestId('section-head')).toBeNull();
+    const select = within(card()).getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
     expect(select.selectedOptions[0].textContent).toBe('All approvals');
     for (const label of document.querySelectorAll('label')) if (label.textContent === 'Workflow') expect(label).toHaveClass('sr-only');
   });
