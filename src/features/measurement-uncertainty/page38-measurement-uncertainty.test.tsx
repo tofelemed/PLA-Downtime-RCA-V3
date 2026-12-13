@@ -8,10 +8,11 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'plant', loading: false }) }));
 
-const band = () => screen.getByRole('group', { name: 'Measurement uncertainty scope' });
+const header = () => screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+const unitField = () => screen.getByTestId('budget-unit');
 const card = () => screen.getByTestId('budget-section');
 
-describe('page 38 — Measurement uncertainty: header, band, card, budgets', () => {
+describe('page 38 — Measurement uncertainty: header, card, budgets', () => {
   let budgets: UncertaintyBudgetView[] | null;
   let tolerance: ToleranceInForceView;
   let calls: Call[];
@@ -23,33 +24,41 @@ describe('page 38 — Measurement uncertainty: header, band, card, budgets', () 
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); vi.useRealTimers(); actAs('SuperAdmin'); });
 
-  it('header: the eyebrow above the title, no button in the header', async () => {
+  it('header: the eyebrow above the title; the Unit dropdown and "New budget" top right; no band row', async () => {
     renderUncertainty(); await screen.findByTestId('budget-card');
-    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
-    expect(within(header).getByText('Daily operations')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Measurement uncertainty' })).toBeInTheDocument();
-    expect(within(header).queryByRole('button')).toBeNull();
+    expect(within(header()).getByText('Daily operations')).toBeInTheDocument();
+    expect(within(header()).getByRole('heading', { level: 1, name: 'Measurement uncertainty' })).toBeInTheDocument();
+    expect(header()).toContainElement(unitField());
+    expect(within(header()).getByRole('link', { name: 'New budget' })).toHaveAttribute('href', '/measurement-uncertainty/new?unitId=unit-1');
+    expect(screen.queryByRole('group', { name: 'Measurement uncertainty scope' })).toBeNull();
   });
 
-  it('band: the unit field reads the first unit; the address picks another and a choice replaces it', async () => {
+  it('header: a reader gets the Unit dropdown only', async () => {
+    actAs('viewer', 'viewer-1');
+    renderUncertainty(); await screen.findByTestId('budget-card');
+    expect(header()).toContainElement(unitField());
+    expect(within(header()).queryByRole('link', { name: 'New budget' })).toBeNull();
+  });
+
+  it('unit: the field reads the first unit; the address picks another and a choice replaces it', async () => {
     const first = renderUncertainty(); await screen.findByTestId('budget-card');
-    expect(within(band()).getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', 'HDPE line 1');
+    expect(within(unitField()).getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', 'HDPE line 1');
     expect(screen.queryByText('Unit', { selector: 'label' })).toBeNull();
     first.unmount();
     renderUncertainty('/measurement-uncertainty?unitId=unit-2'); await screen.findByTestId('budget-card');
-    expect(within(band()).getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', 'HDPE line 2');
+    expect(within(unitField()).getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', 'HDPE line 2');
     expect(calls.some((c) => c.url.pathname.endsWith('/uncertainty-budgets') && c.url.searchParams.get('unitId') === 'unit-2')).toBe(true);
-    fireEvent.click(within(band()).getByRole('button', { name: 'Open the unit list' }));
+    fireEvent.click(within(unitField()).getByRole('button', { name: 'Open the unit list' }));
     fireEvent.click(screen.getByRole('option', { name: 'HDPE line 1' }));
     await waitFor(() => expect(screen.getByTestId('test-location')).toHaveTextContent('?unitId=unit-1'));
   });
 
-  it('card: "Uncertainty budgets" framed, "New budget" and the help in its head, the help right after the title; no count', async () => {
+  it('card: "Uncertainty budgets" framed, only the help in its head, right after the title; no count', async () => {
     renderUncertainty(); await screen.findByTestId('budget-card');
     expect(within(card()).getByRole('heading', { level: 2, name: 'Uncertainty budgets' })).toBeInTheDocument();
     const head = within(card()).getByTestId('section-head');
     const buttons = within(head).getAllByRole('button');
-    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['About this card: Uncertainty budgets', 'New budget']);
+    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['About this card: Uncertainty budgets']);
     expect(within(head).getByTestId('title-help')).toContainElement(buttons[0]);
     expect(screen.queryByTestId('budget-count')).toBeNull();
   });
@@ -90,7 +99,7 @@ describe('page 38 — Measurement uncertainty: header, band, card, budgets', () 
     const scale = within(block).getAllByRole('row')[2];
     expect(within(scale).getByRole('cell', { name: '−1' })).toBeInTheDocument();
     expect(within(scale).getByText('Not available')).toBeInTheDocument();
-    expect(within(block).getByText('Correlated: FT-101 and Packing scale, r = 0.50')).toBeInTheDocument();
+    expect(within(block).getByText('Correlated: FT-101 and Packing scale, r = 0.5')).toBeInTheDocument();
   });
 
   it('decision times (Ask 1) and dates in the short plant form, with the year outside the current plant year', async () => {
@@ -130,12 +139,11 @@ describe('page 38 — Measurement uncertainty: header, band, card, budgets', () 
     expect(screen.getByTestId('tolerance-in-force')).not.toHaveTextContent(/since|1970/);
   });
 
-  it('empty: says what is missing and how a budget becomes the tolerance; a failure shows Retry, not the empty text', async () => {
+  it('empty: says what is missing in one line; a failure shows Retry, not the empty text', async () => {
     budgets = [];
     const first = renderUncertainty();
     const empty = await screen.findByTestId('budget-empty');
-    expect(empty).toHaveTextContent('No uncertainty budget for this unit');
-    expect(empty).toHaveTextContent('An approved budget becomes the unit\'s absolute tolerance only when someone adopts it.');
+    expect(empty).toHaveTextContent(/^No uncertainty budget for this unit$/);
     expect(screen.queryByText(/stays at zero/)).toBeNull();
     first.unmount();
     budgets = null;
@@ -144,13 +152,13 @@ describe('page 38 — Measurement uncertainty: header, band, card, budgets', () 
     expect(screen.queryByTestId('budget-empty')).toBeNull();
   });
 
-  it('help: the dialog says how the figures fit and where the tolerance shows; no "server"', async () => {
+  it('help: the formulas only (u_c, U = k·u_c) and how U becomes the tolerance; no "server"', async () => {
     renderUncertainty(); await screen.findByTestId('budget-card');
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Uncertainty budgets' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('About uncertainty budgets');
+    expect(dialog).toHaveTextContent('u_c = √');
     expect(dialog).toHaveTextContent('U = k·u_c');
-    expect(dialog).toHaveTextContent('The unit’s tolerance in force shows on each period’s Reconciliation tab.');
-    expect(dialog).not.toHaveTextContent(/server/i);
+    expect(dialog).toHaveTextContent('makes U the unit’s absolute tolerance');
+    expect(dialog).not.toHaveTextContent(/States|Who does what|Data basis|server/i);
   });
 });

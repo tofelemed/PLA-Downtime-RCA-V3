@@ -25,14 +25,15 @@ export interface BudgetCardProps {
 }
 
 /**
- * One budget, a block of the card with no frame of its own (page 38 rulings 5–11): the boundary, its state, the
- * result beside the components table, evidence and decision lines, the note and the steps.
+ * One budget, a compact block of the card with no frame of its own (page 38 rulings 5–11, reshaped 13 Dec 2026): the
+ * boundary and its badges in one row, the result beside the components table, evidence and decision lines, the note
+ * and the steps.
  */
 export function BudgetCard({ budget, timezone, adopted }: BudgetCardProps) {
   return (
-    <article className="space-y-3" data-testid="budget-card" data-state={budget.state} data-in-force={budget.inForce}>
-      <header className="flex flex-wrap items-center gap-2">
-        <h3 className="text-base font-semibold">{budget.boundary}</h3>
+    <article className="space-y-2" data-testid="budget-card" data-state={budget.state} data-in-force={budget.inForce}>
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <h3 className="text-sm font-semibold">{budget.boundary}</h3>
         <BudgetStateBadge budget={budget} />
         {adopted && <StatusBadge tone="neutral" data-testid="budget-adopted-badge">Adopted as tolerance</StatusBadge>}
         {budget.reviewOverdue && budget.state === 'approved' && (
@@ -40,7 +41,7 @@ export function BudgetCard({ budget, timezone, adopted }: BudgetCardProps) {
         )}
         <EffectiveSpan budget={budget} timezone={timezone} />
       </header>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <BudgetResult combinedStandardUncertainty={budget.combinedStandardUncertainty} expandedUncertainty={budget.expandedUncertainty} coverageFactor={budget.coverageFactor} covarianceTerm={budget.covarianceTerm} uom={budget.uom} />
         <ComponentsTable contributions={budget.contributions} inputs={budget.components} uom={budget.uom} correlations={budget.correlations} />
       </div>

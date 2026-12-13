@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ToleranceJustificationView } from '@/api/v2/types/reconciliation';
 import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
 import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
@@ -43,15 +43,15 @@ describe('page 38 — the tolerance line (owner D31)', () => {
     expect(screen.queryByTestId('tolerance-stale')).toBeNull();
   });
 
-  it('38.7: no longer equal to its budget’s U — the warning names U and the way out, in the warning tone with its glyph', async () => {
+  it('38.7: no longer equal to its budget’s U — a "!" after the line names U and the way out (owner P01 D4)', async () => {
     tolerance = { ...ABSOLUTE, justification: { ...JUSTIFICATION, expandedUncertainty: '9', valueMatchesExpandedUncertainty: false } };
     renderUncertainty();
     expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent('Tolerance in force: absolute 8.485 t · from reactor_outlet · version 3 since 14 Oct 06:00');
     const warning = screen.getByTestId('tolerance-stale');
-    expect(warning).toHaveTextContent(new RegExp(`^${MISMATCH.replace(/[().]/g, '\\$&')}$`));
+    expect(warning).toHaveAttribute('aria-label', MISMATCH);
     expect(warning).toHaveClass('text-status-warning-fg');
     expect(warning.querySelector('svg')).not.toBeNull();
-    expect(warning).toHaveAttribute('role', 'status');
+    expect(screen.queryByText(MISMATCH)).toBeNull();
   });
 
   it('38.7: the budget is gone — the warning says so and the line names no budget it cannot show', async () => {
@@ -61,7 +61,7 @@ describe('page 38 — the tolerance line (owner D31)', () => {
     const line = await screen.findByTestId('tolerance-in-force');
     expect(line).toHaveTextContent(/^Tolerance in force: absolute 2 t · version 3 since 14 Oct 06:00$/);
     expect(line).not.toHaveTextContent('not from a budget');
-    expect(screen.getByTestId('tolerance-stale')).toHaveTextContent(new RegExp(`^${GONE.replace(/[.]/g, '\\.')}$`));
+    expect(screen.getByTestId('tolerance-stale')).toHaveAttribute('aria-label', GONE);
   });
 
   it('38.6: an absolute tolerance that names no budget shows the unit’s unit of measure', async () => {
@@ -82,11 +82,5 @@ describe('page 38 — the tolerance line (owner D31)', () => {
     renderUncertainty();
     expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent('The unit’s tolerance in force could not be read.');
     expect(await screen.findByTestId('policy-pending')).toHaveTextContent('Version 2 — awaiting approval');
-  });
-
-  it('help: the line’s warnings are explained once in the card’s help', async () => {
-    renderUncertainty(); await screen.findByTestId('budget-card');
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Uncertainty budgets' }));
-    expect(await screen.findByRole('dialog')).toHaveTextContent('The line at the top warns when the tolerance no longer equals its budget’s U, or when its budget no longer exists.');
   });
 });

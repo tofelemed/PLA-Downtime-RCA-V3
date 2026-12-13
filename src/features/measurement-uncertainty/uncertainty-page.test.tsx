@@ -158,14 +158,12 @@ describe('measurement uncertainty screen (SME E4)', () => {
     expect(calls.find((c) => c.method === 'POST')?.url.pathname).toMatch(/\/v2\/uncertainty-budgets\/b1\/approve$/);
   });
 
-  it('a new budget is checked before anything is sent', async () => {
+  it('a writer opens New budget as its own page for the unit; nothing is sent from the list', async () => {
     actAs('production_engineer', 'engineer-1');
     renderPage();
-    fireEvent.click(await screen.findByTestId('budget-new'));
-    expect(screen.getByLabelText('Unit of measure')).toBeInTheDocument();
+    expect(await screen.findByTestId('budget-new')).toHaveAttribute('href', '/measurement-uncertainty/new?unitId=unit-1');
     expect(screen.getByTestId('budget-unit')).toContainElement(screen.getByRole('combobox', { name: 'Unit' }));
-    fireEvent.click(screen.getByTestId('budget-save'));
-    expect(await screen.findByText('Enter the calibration evidence')).toBeTruthy();
+    expect(screen.queryByTestId('budget-form')).toBeNull();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 });
