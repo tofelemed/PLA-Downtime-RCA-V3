@@ -3,16 +3,15 @@ import { useApprovedUnitStreams, useUnitStreams } from '@/api/v2/queries/plant-m
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { FocusedListNotice } from '@/features/ux-kit/focused-list-notice';
-import { Section } from '@/features/ux-kit/page-layout';
-import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
 import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { infiniteListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
 import { ChooseUnitEmpty } from '../components/choose-unit-empty';
+import { TableCard } from '../components/table-card';
 import { usePlanningRefs } from '../hooks/use-planning-refs';
 import { useUnitParam } from '../hooks/use-unit-param';
 import { streamsHelp } from '../model/profiles-help';
-import { ProfilesBand } from '../profiles/profiles-band';
+import { ProfilesFilters } from '../profiles/profiles-filters';
 import { AddUnitStream } from './add-unit-stream';
 import { StreamRunsPanel } from './stream-runs-panel';
 import { unitStreamColumns } from './unit-stream-columns';
@@ -26,8 +25,9 @@ function useStreamOptions(unitId: string) {
 /**
  * Streams of a unit (SME E6 / LA-10): parallel trains or lines with their share of the unit's rate, and
  * the products they run. With runs recorded, each product gets the capacity of the stream time it ran
- * (concurrent products are never counted twice); without, the unit is one stream as before. The band chooses the
- * unit; "Add stream" sits in the card head, disabled with its reason until a unit is chosen (page 53 rulings 3, 8).
+ * (concurrent products are never counted twice); without, the unit is one stream as before. The card head (owner 14 Dec
+ * 2026) holds the unit filter on the left and the "?" and "Add stream" (disabled with its reason until a unit is chosen)
+ * at the right; the Stream runs card follows, full width.
  */
 export function UnitStreamsTab() {
   const { canWritePeriods, canApproveProfiles } = useCapabilities();
@@ -39,17 +39,10 @@ export function UnitStreamsTab() {
   const streams = useUnitStreams(unitId, anchor.focus);
   useSeekAnchor(anchor, infiniteListState(streams.query));
   const streamOptions = useStreamOptions(unitId);
-  const actions = (
-    <>
-      <AddUnitStream />
-      <ReadOnlyHint />
-    </>
-  );
   return (
     <div className="space-y-4" data-testid="unit-streams-tab">
-      <ProfilesBand tab="streams" refs={refs} />
       {unitId && <FocusedListNotice anchor={anchor} what="streams" />}
-      <Section framed title="Streams" titleHidden actions={actions} help={streamsHelp()}>
+      <TableCard title="Streams" filters={<ProfilesFilters tab="streams" refs={refs} />} help={streamsHelp()} actions={<AddUnitStream />}>
         {unitId ? (
           <DataTable
             caption="Unit streams"
@@ -64,7 +57,7 @@ export function UnitStreamsTab() {
         ) : (
           <ChooseUnitEmpty what="streams and the products they run" />
         )}
-      </Section>
+      </TableCard>
       {unitId && <StreamRunsPanel unitId={unitId} refs={refs} streamOptions={streamOptions} canWrite={canWritePeriods} />}
     </div>
   );

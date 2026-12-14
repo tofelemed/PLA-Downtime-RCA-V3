@@ -146,13 +146,16 @@ describe('QA planning: forms, reasons and URL state', () => {
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 
-  it('the profile editor marks required fields and guards unsaved edits', () => {
+  it('the profile editor marks required fields and guards unsaved edits', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    wrap(<ProfileEditor profile={null} refs={REFS} cancelTo="/planning" onSaved={() => undefined} />);
-    for (const label of [/^Unit/, /^Product/, /^Quantity unit/, /^Rate timebase/]) expect(screen.getByLabelText(label).getAttribute('aria-required')).toBe('true');
-    fireEvent.change(screen.getByLabelText(/^Quantity unit/), { target: { value: 't' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
-    expect(confirm).toHaveBeenCalled();
+    wrap(<ProfileEditor profile={null} refs={REFS} cancelTo="/planning" profileTo={() => '/planning'} />);
+    for (const label of [/^Unit/, /^Product/]) expect(screen.getByLabelText(label).getAttribute('aria-required')).toBe('true');
+    fireEvent.change(screen.getByLabelText(/^Unit/), { target: { value: 'u1' } });
+    fireEvent.change(screen.getByLabelText(/^Product/), { target: { value: 'p1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    for (const label of [/^Quantity unit/, /^Rate timebase/]) expect((await screen.findByLabelText(label)).getAttribute('aria-required')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 
@@ -192,20 +195,21 @@ describe('QA planning: forms, reasons and URL state', () => {
     expect(importBlockedReason({ externalId: 'BUD-1', csv: 'x' })).toBeNull();
   });
 
-  it('the rate import page explains its disabled Import and has a Cancel', () => {
+  it('the rate import page explains its closed Next and has a Cancel (owner 14 Dec 2026: step-wise import)', async () => {
     wrap(<RateImportPage />);
-    const button = screen.getByRole('button', { name: 'Import' });
-    expect(button.hasAttribute('disabled')).toBe(true);
-    expect(screen.getByTestId('disabled-reason').textContent).toMatch(/Choose a file/);
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/setup/profiles');
+    const next = screen.getByRole('button', { name: 'Next' });
+    expect(next.hasAttribute('disabled')).toBe(true);
+    expect(next).toHaveAccessibleDescription('Enter the document reference first.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/setup/profiles'));
   });
 
-  it('Import rates asks before Cancel leaves a typed document reference (P-5 re-test)', () => {
+  it('Import rates asks before Cancel leaves a typed document reference (P-5 re-test)', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     wrap(<RateImportPage />);
     fireEvent.change(screen.getByLabelText(/^Document reference/), { target: { value: 'qa test text' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
-    expect(confirm).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 

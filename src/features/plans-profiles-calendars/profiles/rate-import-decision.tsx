@@ -20,7 +20,7 @@ function ReturnImport({ view, timezone, onDecided }: RateImportDecisionProps) {
   const submit = () => feedback.run(() => decide.submit({ importId: view.id, decision: 'return', reason }), 'Rate import returned').then(onDecided);
   return (
     <ConfirmDialog
-      trigger={<Button variant="outline">Return…</Button>}
+      trigger={<Button size="sm" variant="secondary">Return…</Button>}
       title="Return this rate import?"
       description="Nothing is stored; the importer sees your reason and can send a corrected file."
       confirmLabel="Return import"
@@ -58,7 +58,7 @@ export function RateImportDecision({ view, timezone, onDecided }: RateImportDeci
   if (view.state !== 'awaiting_approval' || !canApproveProfiles) return null;
   if (view.importedBy && view.importedBy === userId && !isSuperAdmin) {
     return (
-      <p className="text-sm text-muted-foreground" data-testid="own-import">
+      <p className="text-xs text-muted-foreground" data-testid="own-import">
         {OWN_IMPORT}
       </p>
     );
@@ -66,8 +66,9 @@ export function RateImportDecision({ view, timezone, onDecided }: RateImportDeci
   const approve = () => feedback.run(() => decide.submit({ importId: view.id, decision: 'approve' }), 'Rate import approved').then(onDecided);
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="rate-import-decision">
+      <ReturnImport view={view} timezone={timezone} onDecided={onDecided} />
       <ConfirmDialog
-        trigger={<Button data-testid="rate-import-approve">Approve…</Button>}
+        trigger={<Button size="sm" data-testid="rate-import-approve">Approve…</Button>}
         title="Approve this rate import?"
         description="Its rates are stored as approved versions in your name, and the earlier revision of the same document is retired. New plans and calculations from their start use them."
         confirmLabel="Approve import"
@@ -76,7 +77,6 @@ export function RateImportDecision({ view, timezone, onDecided }: RateImportDeci
       >
         <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
       </ConfirmDialog>
-      <ReturnImport view={view} timezone={timezone} onDecided={onDecided} />
     </div>
   );
 }

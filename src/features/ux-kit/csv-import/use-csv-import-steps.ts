@@ -46,12 +46,12 @@ function useStoredImport(importer: CsvImporter) {
     setFailure(null);
     setRefusedLocally(null);
   };
-  const submit = async (text: string) => {
+  const submit = async (text: string, fileName: string | null) => {
     clearFailure();
     const local = importer.precheck?.(text);
     if (local && !local.ready) return setRefusedLocally(local);
     try {
-      setResult(await importer.submit(text));
+      setResult(await importer.submit(text, { fileName }));
     } catch (error) {
       setFailure(error);
     }
@@ -86,7 +86,7 @@ export function useCsvImportSteps(importer: CsvImporter) {
     stored.setResult(null);
     stored.clearFailure();
   };
-  return { text, setText, fileName, readFile, dryRun, stored, reset, check: () => dryRun.check(text), submit: () => stored.submit(text), fileBlocked: text.trim() ? null : NO_ROWS_REASON };
+  return { text, setText, fileName, readFile, dryRun, stored, reset, check: () => dryRun.check(text), submit: () => stored.submit(text, fileName), fileBlocked: text.trim() ? null : NO_ROWS_REASON };
 }
 
 export type CsvImportStepsState = ReturnType<typeof useCsvImportSteps>;

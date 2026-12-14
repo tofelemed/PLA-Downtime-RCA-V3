@@ -24,6 +24,8 @@ vi.mock('./hooks/use-planning-refs', () => ({
 }));
 
 const { PlanningPage } = await import('./planning-page');
+// the tabs are lazy: load them once here so a first render does not wait on a cold import
+await Promise.all([import('./profiles/profiles-tab'), import('./profiles/transition-standards-tab'), import('./streams/unit-streams-tab')]);
 const { ProfilePage } = await import('./profiles/profile-page');
 const { NewProfilePage, EditProfilePage } = await import('./profiles/profile-editor-page');
 
@@ -54,8 +56,6 @@ function open(at: string) {
 }
 
 const card = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section') as HTMLElement;
-/** The titles of a form's parts (its outer fieldsets; a date field's own group is inside one). */
-const partTitles = (form: HTMLElement) => [...form.querySelectorAll('fieldset')].filter((f) => !f.parentElement?.closest('fieldset')).map((f) => f.querySelector('legend')?.textContent);
 
 describe('page 53 — the layout items left out (owner D24)', () => {
   let calls: V2Call[];
@@ -79,24 +79,25 @@ describe('page 53 — the layout items left out (owner D24)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('band (P4): "Profiles scope" with unlabelled "All units" and "All products"; one summary button on a phone', async () => {
+  it('filters (owner 14 Dec 2026): unlabelled "All units" and "All products" in the Profiles card head, also on a phone', async () => {
     const { unmount } = open('/setup/profiles');
-    await screen.findAllByTestId('profile-row');
-    const band = screen.getByRole('group', { name: 'Profiles scope' });
-    const unit = within(band).getByRole('combobox', { name: 'Unit' }) as HTMLSelectElement;
-    const product = within(band).getByRole('combobox', { name: 'Product' }) as HTMLSelectElement;
+    await screen.findAllByTestId('profile-row', {}, { timeout: 5000 });
+    const head = within(card('Profiles')).getByTestId('section-head');
+    const filters = within(head).getByRole('group', { name: 'Profiles filters' });
+    const unit = within(filters).getByRole('combobox', { name: 'Unit' }) as HTMLSelectElement;
+    const product = within(filters).getByRole('combobox', { name: 'Product' }) as HTMLSelectElement;
     expect(unit.selectedOptions[0].textContent).toBe('All units');
     expect(product.selectedOptions[0].textContent).toBe('All products');
-    expect(within(band).getByText('Unit', { selector: 'label' })).toHaveClass('sr-only');
+    expect(within(filters).getByText('Unit', { selector: 'label' })).toHaveClass('sr-only');
     unmount();
     narrow();
     open('/setup/profiles');
-    expect(await screen.findByRole('button', { name: /All units · All products/ })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Profiles filters' })).toBeInTheDocument();
   });
 
-  it('band on Grade transitions: one "Choose a unit"; "Add transition standard" disabled with "Choose a unit first." (P4, P10)', async () => {
+  it('filter on Grade transitions: one "Choose a unit"; "Add transition standard" disabled with "Choose a unit first." (P4, P10)', async () => {
     open('/setup/profiles?tab=transitions');
-    const band = await screen.findByRole('group', { name: 'Profiles scope' });
+    const band = await screen.findByRole('group', { name: 'Profiles filters' }, { timeout: 5000 });
     const unit = within(band).getByRole('combobox', { name: 'Unit' }) as HTMLSelectElement;
     expect(unit.selectedOptions[0].textContent).toBe('Choose a unit');
     expect(within(band).queryByRole('combobox', { name: 'Product' })).toBeNull();
@@ -108,7 +109,7 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     await waitFor(() => expect(screen.getByTestId('transition-standard-new')).not.toBeDisabled());
   });
 
-  it('list (P7): Effective in the short plant form with the full instants in its title; the head order Import, New, help', async () => {
+  it('list (P7): Effective in the short plant form with the full instants in its title; the head order help, Import, New (owner 14 Dec 2026)', async () => {
     open('/setup/profiles');
     const [first] = await screen.findAllByTestId('profile-row');
     const row = first.closest('tr') as HTMLElement;
@@ -117,15 +118,15 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     expect(effective.getAttribute('title')).toMatch(/2026/);
     const head = within(card('Profiles')).getByTestId('section-head');
     const order = [...head.querySelectorAll('[data-testid="rate-import"], [data-testid="profile-new"], button[aria-label^="About this card"]')].map((el) => el.getAttribute('data-testid') ?? 'help');
-    expect(order).toEqual(['rate-import', 'profile-new', 'help']);
+    expect(order).toEqual(['help', 'rate-import', 'profile-new']);
   });
 
-  it('phone (ruling 25): the list stacks — profile; mode and capacity model; version and badges; effective', async () => {
+  it('phone (ruling 25): the list stacks — unit and product; mode and capacity model; version and badges; effective', async () => {
     narrow();
     open('/setup/profiles');
     const [first] = await screen.findAllByTestId('profile-row');
     const stacked = first.closest('[data-testid="profile-stacked"]') as HTMLElement;
-    expect(stacked).toHaveTextContent('HDPE Extruder 1 × HDPE grade A');
+    expect(stacked).toHaveTextContent(/HDPE Extruder 1.*HDPE grade A/);
     expect(stacked).toHaveTextContent('Normal · Single stream');
     expect(within(stacked).getByTestId('in-force')).toBeInTheDocument();
     expect(stacked).toHaveTextContent('17 Oct 06:00 – open-ended');
@@ -134,7 +135,7 @@ describe('page 53 — the layout items left out (owner D24)', () => {
 
   it('streams (P11): the runs card with its help; "Not recorded" lot and "Running"; Record run primary for period writers', async () => {
     open('/setup/profiles?tab=streams&unitId=u1');
-    await screen.findByTestId('stream-run-row');
+    await screen.findByTestId('stream-run-row', {}, { timeout: 5000 });
     const runsCard = card('Stream runs');
     expect(within(runsCard).getByRole('button', { name: 'About this card: Stream runs' })).toBeInTheDocument();
     expect(within(runsCard).getByText('Not recorded')).toBeInTheDocument();
@@ -147,38 +148,41 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     actAs('reliability_engineer');
     narrow();
     open('/setup/profiles?tab=streams&unitId=u1');
-    await screen.findByTestId('stream-run-row');
+    await screen.findByTestId('stream-run-row', {}, { timeout: 5000 });
     expect(within(card('Stream runs')).getByText(/Running/)).toBeInTheDocument();
     expect(screen.getByTestId('unit-stream-row').closest('[data-testid="unit-stream-stacked"]')).toHaveTextContent('50 %');
   });
 
-  it('profile band (P14): the profile selector reads the shown version; "All profiles" at the end', async () => {
-    open('/planning/profiles/pa');
-    const band = await screen.findByRole('group', { name: 'Profile' });
-    const field = within(band).getByRole('combobox', { name: 'Profile' }) as HTMLInputElement;
-    await waitFor(() => expect(field.placeholder || field.value).toMatch(/HDPE Extruder 1 × HDPE grade A · Normal · Version\s1/));
-    expect(within(band).getByTestId('profile-list-exit')).toHaveTextContent('All profiles');
-  });
-
-  it('version card: a draft shows "Edit draft" and "Approve…" in the head; "Retire…" apart at the foot (P15)', async () => {
+  it('profile page (owner 14 Dec 2026): a draft shows Retire…, Approve… and Edit draft (primary) top right; no band', async () => {
     open('/planning/profiles/pd');
-    const version = (await screen.findByRole('heading', { level: 2, name: 'Version 2' })).closest('section') as HTMLElement;
-    const head = within(version).getByTestId('section-head');
-    expect(within(head).getByRole('button', { name: 'Edit draft' })).toBeInTheDocument();
-    expect(within(head).getByRole('button', { name: /Approve/ })).toBeInTheDocument();
-    expect(within(head).getByRole('button', { name: 'About this card: Version 2' })).toBeInTheDocument();
-    expect(within(head).queryByRole('button', { name: /Retire/ })).toBeNull();
-    const foot = within(version).getByTestId('profile-retire-foot');
-    fireEvent.click(within(foot).getByRole('button', { name: 'Retire…' }));
+    await screen.findByRole('heading', { level: 2, name: 'Version 2' });
+    expect(screen.queryByTestId('profile-band')).toBeNull();
+    const header = screen.getByRole('heading', { level: 1, name: 'HDPE Extruder 1 × HDPE grade A' }).closest('header') as HTMLElement;
+    const actions = within(header).getByTestId('profile-actions');
+    expect(within(actions).getAllByRole('button').map((b) => b.textContent)).toEqual(['Retire…', 'Approve…', 'Edit draft']);
+    expect(within(actions).getByRole('button', { name: 'Retire…' })).toHaveAttribute('data-variant', 'outline');
+    fireEvent.click(within(actions).getByRole('button', { name: 'Retire…' }));
     expect(await screen.findByRole('alertdialog', { name: 'Retire this profile version?' })).toBeInTheDocument();
   });
 
-  it('version card: an approved version has no head actions; a reader sees no Retire…; the earlier values are an info note', async () => {
+  it('profile page: a reader sees no Edit draft, Approve… or Retire…', async () => {
     actAs('production_accountant');
     open('/planning/profiles/pa');
+    await screen.findByRole('heading', { level: 2, name: 'Version 1' });
+    expect(screen.queryByTestId('profile-actions')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Edit draft|Approve|Retire/ })).toBeNull();
+  });
+
+  it('version card: the earlier master-data values are its one "!"', async () => {
+    const legacy = { ...APPROVED, legacy: { capacity: 30, capacityUom: 't/h', idealCycleTime: null, standardRate: null } };
+    stubV2Fetch((call) => {
+      if (call.url.pathname.endsWith('/profiles/pa')) return jsonResponse(200, legacy);
+      if (call.url.pathname.endsWith('/rates') || call.url.pathname.endsWith('/valuation-rates')) return jsonResponse(200, listPage([]));
+      return undefined;
+    });
+    open('/planning/profiles/pa');
     const version = (await screen.findByRole('heading', { level: 2, name: 'Version 1' })).closest('section') as HTMLElement;
-    expect(within(within(version).getByTestId('section-head')).queryByRole('button', { name: /Edit draft|Approve/ })).toBeNull();
-    expect(within(version).queryByRole('button', { name: 'Retire…' })).toBeNull();
+    expect(within(within(version).getByTestId('section-head')).getByTestId('warn-glyph')).toHaveAccessibleName(/capacity 30 t\/h · ideal cycle time not recorded/);
   });
 
   it('rates: framed card with its help; stacked on a phone (ruling 25)', async () => {
@@ -192,40 +196,43 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     expect(within(table).getByTestId('rate-row')).toHaveTextContent('17 Oct 06:00 – open-ended');
   });
 
-  it('new profile (P19): eyebrow and "New profile"; the Details card with parts Profile, Rates, Validity; 40 px controls', async () => {
+  it('new profile (owner 14 Dec 2026): "Shifts & rates › New profile", a step form Profile · Rates · Validity · Review; 32 px controls', async () => {
     actAs('master_data_admin');
     open('/planning/profiles/new');
     const heading = await screen.findByRole('heading', { level: 1, name: 'New profile' });
-    expect(within(heading.closest('header') as HTMLElement).getByText('Configuration')).toBeInTheDocument();
-    const details = card('Details');
-    expect(within(details).getByRole('button', { name: 'About this card: Details' })).toBeInTheDocument();
-    expect(partTitles(details)).toEqual(['Profile', 'Rates', 'Validity']);
-    for (const id of ['unitId', 'productId', 'rateTimebase', 'capacityModel', 'quantityUom', 'operatingMode']) expect(document.getElementById(id)).toHaveClass('h-8');
+    expect(within(heading.closest('header') as HTMLElement).getByTestId('page-parent')).toHaveTextContent('Shifts & rates');
+    expect(screen.queryByRole('button', { name: /About this card/ })).toBeNull();
+    expect(screen.getByTestId('profile-form-step-profile')).toBeInTheDocument();
+    for (const id of ['unitId', 'productId', 'operatingMode']) expect(document.getElementById(id)).toHaveClass('h-8');
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveAccessibleDescription('Choose a unit');
+    fireEvent.change(document.getElementById('unitId') as HTMLElement, { target: { value: 'u1' } });
+    fireEvent.change(document.getElementById('productId') as HTMLElement, { target: { value: 'p1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByTestId('profile-form-step-rates')).toBeInTheDocument();
+    for (const id of ['quantityUom', 'rateTimebase', 'capacityModel']) expect(document.getElementById(id)).toHaveClass('h-8');
   });
 
-  it('edit (P18): "Edit draft", the read-only band, no Unit, Product or Operating mode fields; the PATCH body keeps its shape', async () => {
+  it('edit (owner 14 Dec 2026): "Edit <profile> · version 2", steps Rates · Validity · Review, no Unit, Product or Operating mode; the PATCH body keeps its shape', async () => {
     actAs('master_data_admin');
     open('/planning/profiles/pd/edit');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Edit draft' })).toBeInTheDocument();
-    const band = await screen.findByRole('group', { name: 'Profile' });
-    expect(within(band).getByRole('textbox', { name: 'Profile' })).toHaveTextContent('HDPE Extruder 1 × HDPE grade A');
-    expect(within(band).getByRole('textbox', { name: 'Operating mode' })).toHaveTextContent('Normal');
-    expect(within(band).getByRole('textbox', { name: 'Version' })).toHaveTextContent('Version 2 · Draft');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit HDPE Extruder 1 × HDPE grade A · version 2' })).toBeInTheDocument();
     expect(document.getElementById('unitId')).toBeNull();
     expect(document.getElementById('operatingMode')).toBeNull();
-    expect(partTitles(card('Details'))).toEqual(['Rates', 'Validity']);
-    fireEvent.change(screen.getByLabelText(/^Quantity unit/), { target: { value: 'kg' } });
-    fireEvent.click(screen.getByTestId('profile-save'));
+    fireEvent.change(await screen.findByLabelText(/^Quantity unit/), { target: { value: 'kg' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(await screen.findByTestId('profile-review')).toHaveTextContent('kg');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(Object.keys(calls.find((c) => c.method === 'PATCH')?.body as object).sort()).toEqual(expect.arrayContaining(['quantityUom']));
   });
 
-  it('not a draft (ruling 17): the edit address of an approved version shows the notice in place of the form, "Profile" at the band end', async () => {
+  it('not a draft (ruling 17): the edit address of an approved version shows the notice in place of the form, "Profile" top right', async () => {
     actAs('master_data_admin');
     open('/planning/profiles/pa/edit');
     expect(await screen.findByTestId('profile-not-draft')).toHaveTextContent('Version 1 is approved: approved versions never change. A change is a new profile version with the same unit, product and operating mode.');
     expect(screen.queryByTestId('profile-editor')).toBeNull();
-    expect(within(screen.getByRole('group', { name: 'Profile' })).getByRole('link', { name: /Profile/ })).toHaveAttribute('href', '/planning/profiles/pa');
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/planning/profiles/pa');
   });
 });
 
@@ -257,24 +264,24 @@ describe('page 53 — fix round 5', () => {
     expect(within(retired).queryByRole('button', { name: /Retire/ })).toBeNull();
   });
 
-  it('version card (53.5, 55.6): the date and time of the people line are joined by no-break spaces; "Retire…" at the foot in the outline look', async () => {
+  it('version card (53.5, 55.6): the date and time of the people line are joined by no-break spaces; "Retire…" top right in the outline look', async () => {
     open('/planning/profiles/pa');
     const version = (await screen.findByRole('heading', { level: 2, name: 'Version 1' })).closest('section') as HTMLElement;
     await waitFor(() => expect(within(version).getByTestId('profile-people').textContent).toMatch(/18\u00a0Oct\u00a02026\u00a015:59/));
-    const retire = within(within(version).getByTestId('profile-retire-foot')).getByRole('button', { name: 'Retire…' });
+    const retire = within(screen.getByTestId('profile-actions')).getByRole('button', { name: 'Retire…' });
     expect(retire).toHaveAttribute('data-variant', 'outline');
   });
 
-  it('card heads (53.5): Rates and Valuation rates keep their add button beside the help, and only the title wraps', async () => {
+  it('card heads (owner 14 Dec 2026): Rates and Valuation rates hold the "?" and then their add button at the right end', async () => {
     actAs('SuperAdmin');
     open('/planning/profiles/pa');
     await screen.findByTestId('rate-table');
     for (const [title, add] of [['Rates', 'rate-add'], ['Valuation rates', 'valuation-rate-add']]) {
       const head = within(card(title)).getByTestId('section-head');
-      // P01: the "?" sits right after the title; the add button stays on the same head row
       const help = within(head).getByRole('button', { name: `About this card: ${title}` });
-      expect(within(head).getByTestId('title-help')).toContainElement(help);
-      expect(head).toContainElement(within(head).getByTestId(add));
+      const button = within(head).getByTestId(add);
+      expect(help.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(head).queryByTestId('title-help')).toBeNull();
     }
   });
 });

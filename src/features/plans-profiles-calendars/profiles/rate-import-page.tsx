@@ -1,94 +1,78 @@
-import { useId } from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/features/ux-kit/controls/button';
+import { useNavigate } from 'react-router-dom';
 import { Input } from '@/features/ux-kit/controls/input';
-import { Textarea } from '@/components/ui/textarea';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
+import { CsvImportSteps } from '@/features/ux-kit/csv-import';
+import type { FormStep } from '@/features/ux-kit/step-form';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { FormField } from '../components/form-field';
 import { NativeSelect } from '../components/native-select';
-import { ProfilesAreaTabs } from '../components/profiles-area-tabs';
-import { SaveRefusalAlert } from '../components/save-refusal-alert';
+import { ShiftsRatesSubLayout } from '../components/shifts-rates-layout';
 import { usePlanningRefs } from '../hooks/use-planning-refs';
 import { useProfilesBack } from '../hooks/use-profiles-back';
-import { useRateImportForm, type ImportKind } from '../hooks/use-rate-import-form';
-import { refusalOf } from '../model/refusal';
-import { rateFileHelp } from '../model/profiles-help';
-import { RATE_FILE_PLACEHOLDER } from '../model/rate-import';
-import { StatusIcon } from '@/lib/icons';
-import { RateFileColumns } from './rate-file-columns';
+import { LIST_LABEL, useRateImporter, type ImportKind } from '../hooks/use-rate-import-form';
+import { RATE_FILE_COLUMN_HELP } from '../model/profiles-help';
+import { IMPORT_KIND_OPTIONS, RATE_FILE_COLUMNS, RATE_KIND_NAMES } from '../model/rate-import';
 import { RateImportStatus } from './rate-import-status';
-import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
-const KINDS = [
-  { value: 'budget', label: 'Budget (monthly)' },
-  { value: 'forecast', label: 'Forecast (daily)' },
-  { value: 'mpc', label: 'MPC (becomes sustained)' },
-];
-/** Owner D24, page 53 Ask 53.2: the note above Import says what happens to the rates. */
-const IMPORT_NOTE = 'The imported rates wait for another manager approver: they are stored, and replace the earlier revision of the same document, only once approved.';
+/** The approval wait, a row of the confirm step (owner D24, Ask 53.2): a material fact, never only in a help. */
+const APPROVAL_FACT = 'Another manager approver approves before the rates are stored';
 
-/** The visible note above Import (page 53 ruling 18): a material fact, never only in the help. */
-function ImportNote() {
-  return (
-    <p role="note" className="flex items-start gap-2 rounded-md border-l-[3px] border-status-info-fg bg-status-info-bg px-3 py-2 text-sm text-status-info-fg" data-testid="import-note">
-      <StatusIcon.info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-      <span>{IMPORT_NOTE}</span>
-    </p>
-  );
+type Importer = ReturnType<typeof useRateImporter>;
+
+/** Step "Document": the kind of rates and the document reference (a reference already imported is a new revision). */
+function documentStep(rates: Importer): FormStep {
+  return {
+    key: 'document',
+    label: 'Document',
+    blockedReason: rates.leadBlocked,
+    content: (
+      <div className="flex flex-wrap items-start gap-3" data-testid="rate-import-dialog">
+        <FormField id="importKind" label="Kind" className="w-56">
+          <NativeSelect size="form" id="importKind" value={rates.kind} options={IMPORT_KIND_OPTIONS} onChange={(v) => rates.setKind(v as ImportKind)} />
+        </FormField>
+        <FormField id="externalId" label="Document reference" required className="w-60">
+          <Input id="externalId" title="A reference already imported replaces that document’s earlier revision on approval." value={rates.externalId} onChange={(e) => rates.setExternalId(e.target.value)} />
+        </FormField>
+      </div>
+    ),
+  };
 }
 
 /**
- * `/planning/profiles/import`: budget / forecast / MPC rates from a CSV file. The file is sent as text;
- * the server parses and validates it in a background job and reports every refused line. When the job has
- * stored the rates the result dialog shows its counts and the form is cleared.
+ * `/planning/profiles/import` (owner 14 Dec 2026): "Shifts & rates › Import rates", budget / forecast / MPC rates from
+ * a CSV file on the shared step-wise import (Document → File → Check → Confirm → result). The server's job checks
+ * every line and then waits for another manager approver; the Import status card follows the file just sent, or the
+ * import Pending approvals links to (`?importId=`), where the second person approves or returns it.
  */
 export function RateImportPage() {
   const refs = usePlanningRefs();
+  const navigate = useNavigate();
   const [params] = useLatestSearchParams();
   const back = useProfilesBack();
-  // the result dialog's "Back to Profiles & rates" returns to the list as the user left it
-  const form = useRateImportForm(back.to);
-  // the file just sent, or the import Pending approvals links to (`?importId=`)
-  const shownImport = form.importId ?? params.get('importId');
-  const reasonId = useId();
-  const { fields, blocked } = form;
-  const fieldError = (key: string) => refusalOf(form.failure)?.fieldErrors[key];
+  const rates = useRateImporter(back.to);
+  const shownImport = rates.importId ?? params.get('importId');
+  const confirmFacts = [
+    { label: 'Kind', value: RATE_KIND_NAMES[rates.kind] },
+    { label: 'Document', value: rates.externalId.trim() },
+    { label: 'Approval', value: APPROVAL_FACT },
+  ];
   return (
-    <Page>
-      <PageHeader eyebrow="Configuration" title="Import rates" breadcrumbs={false} />
-      <ProfilesAreaTabs current="profiles" unitId={back.unitId} />
-      <Section framed title="Rate file" help={rateFileHelp(<RateFileColumns />)}>
-        <div className="space-y-3" data-testid="rate-import-dialog">
-          <SaveRefusalAlert error={form.failure} timezone={refs.timezone} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="importKind" label="Kind">
-              <NativeSelect size="form" id="importKind" value={fields.kind} options={KINDS} onChange={(v) => form.set({ kind: v as ImportKind })} />
-            </FormField>
-            <FormField id="externalId" label="Document reference" required hint="A reference already imported replaces that document’s earlier revision." error={fieldError('externalId')}>
-              <Input id="externalId" value={fields.externalId} onChange={(e) => form.set({ externalId: e.target.value })} />
-            </FormField>
-          </div>
-          <FormField id="csvFile" label="CSV file">
-            <Input key={form.fileKey} id="csvFile" type="file" accept=".csv,text/csv" onChange={(e) => void form.readFile(e.target.files?.[0])} />
-          </FormField>
-          <FormField id="csv" label="Or paste the lines" error={fieldError('csv')}>
-            <Textarea id="csv" rows={8} className="font-mono" value={fields.csv} onChange={(e) => form.set({ csv: e.target.value })} placeholder={RATE_FILE_PLACEHOLDER} />
-          </FormField>
-          <ImportNote />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => void form.submit()} disabled={form.pending || blocked !== null} aria-describedby={blocked ? reasonId : undefined} data-testid="rate-import-submit">
-              Import
-            </Button>
-            <Button asChild variant="outline">
-              <Link to={back.to}>Cancel</Link>
-            </Button>
-            <DisabledReason id={reasonId} reason={blocked} />
-          </div>
-        </div>
-      </Section>
-      {shownImport && <RateImportStatus importId={shownImport} timezone={refs.timezone} />}
-      {form.dialog}
-    </Page>
+    <ShiftsRatesSubLayout parentTo={back.to} title="Import rates">
+      <div className="space-y-4">
+        <CsvImportSteps
+          id="rate"
+          columns={RATE_FILE_COLUMNS}
+          columnHelp={RATE_FILE_COLUMN_HELP}
+          templateName="rate-import-template.csv"
+          importer={rates.importer}
+          listPath={back.to}
+          listLabel={LIST_LABEL}
+          onCancel={() => void rates.confirmLeave().then((leave) => leave && navigate(back.to))}
+          leadStep={documentStep(rates)}
+          confirmFacts={confirmFacts}
+          pasteLabel="Or paste the lines"
+        />
+        {shownImport && <RateImportStatus importId={shownImport} timezone={refs.timezone} />}
+      </div>
+    </ShiftsRatesSubLayout>
   );
 }

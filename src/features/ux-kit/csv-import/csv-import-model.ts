@@ -23,8 +23,8 @@ export interface CsvImporter {
   check: (text: string) => Promise<CsvCheck>;
   /** a local shaping check that stops Import before anything is sent when not `ready` (shown like a check) */
   precheck?: (text: string) => CsvCheck;
-  /** stores the rows (all or none) and resolves the result dialog with the counts */
-  submit: (text: string) => Promise<SaveResult>;
+  /** stores the rows (all or none) and resolves the result dialog with the counts; `source` names the chosen file, if any */
+  submit: (text: string, source?: { fileName: string | null }) => Promise<SaveResult>;
   /** the row problems of a refused check or import (`details.errors`); empty for any other failure */
   problemsOf: (error: unknown) => readonly CsvRowProblem[];
   /** how a problem's number reads: "Row 1" (first data row) or "Line 2" (file line) */

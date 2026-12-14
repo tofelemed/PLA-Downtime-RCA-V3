@@ -69,19 +69,15 @@ describe('Setup sub-pages keep the list context', () => {
     expect(screen.getByTestId('profile-new')).toHaveAttribute('href', `/planning/profiles/new?${back('/setup/profiles?unitId=u1&productId=p1')}`);
   });
 
-  it('profile page: "Back to Profiles & rates" returns to the filtered list; the area tab row stays, Profiles & rates highlighted', () => {
+  it('profile page: the parent link "Shifts & rates" returns to the filtered list (owner 14 Dec 2026)', () => {
     wrap(<ProfilePage />, `/planning/profiles/pr9?${back('/setup/profiles?unitId=u1&productId=p1')}`, '/planning/profiles/:profileId');
-    // page 53 ruling 11: "All profiles" at the band's end; the tab row highlights "Profiles"
-    expect(screen.getByTestId('profile-list-exit')).toHaveAttribute('href', '/setup/profiles?unitId=u1&productId=p1');
-    expect(screen.getByTestId('profile-list-exit')).toHaveTextContent('All profiles');
-    const row = screen.getByRole('navigation', { name: 'Pages of this setup area' });
-    expect(within(row).getByRole('link', { current: 'page' })).toHaveTextContent('Profiles');
-    expect(within(row).getByRole('link', { name: 'Streams' })).toHaveAttribute('href', '/setup/profiles?tab=streams&unitId=u1');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/setup/profiles?unitId=u1&productId=p1');
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Shifts & rates');
   });
 
   it('profile page without a list address goes back to the list; a foreign address is ignored', () => {
     wrap(<ProfilePage />, `/planning/profiles/pr9?${back('/admin')}`, '/planning/profiles/:profileId');
-    expect(screen.getByTestId('profile-list-exit')).toHaveAttribute('href', '/setup/profiles');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/setup/profiles');
   });
 
   it('calendars: the unit is in the URL; a new version returns to the same unit on Back and Cancel', async () => {

@@ -2,7 +2,7 @@ import type { UnitStreamView } from '@/api/v2/types/plant-model';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
-import { VersionCell } from '../components/version-cell';
+import { VersionCell, VersionNumberCell, VersionStateCell } from '../components/version-cell';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
 import { percentOfShare } from '../model/stream-form';
 import { VersionActions } from '../profiles/version-actions';
@@ -18,11 +18,15 @@ export interface StreamColumnsInput {
   wide: boolean;
 }
 
-const streamNameOf = (stream: UnitStreamView) => (
-  <span data-testid="unit-stream-row">
-    {codeNameLabel(stream)}
+/** The stream code, the row marker the specs read. */
+const streamCodeOf = (stream: UnitStreamView) => (
+  <span className="font-mono" data-testid="unit-stream-row">
+    {stream.code}
   </span>
 );
+
+/** "L1 · Line 1" in the stacked phone row only. */
+const streamNameOf = (stream: UnitStreamView) => <span data-testid="unit-stream-row">{codeNameLabel(stream)}</span>;
 
 const shareOf = (s: UnitStreamView) => <LocalizedNumber text={`${percentOfShare(s.capacityShare)} %`} />;
 const effectiveOf = (s: UnitStreamView, refs: PlanningRefs) => <PlantTimeRange short className="whitespace-nowrap" from={s.effectiveFrom} to={s.effectiveTo} tz={refs.timezone} />;
@@ -32,8 +36,10 @@ const actionsOf = (s: UnitStreamView, refs: PlanningRefs) => (
 
 function wideColumns({ refs, withActions }: StreamColumnsInput): Column[] {
   const columns: Column[] = [
-    { id: 'code', header: 'Stream', cell: (s) => streamNameOf(s) },
-    { id: 'version', header: 'Version', cell: (s) => <VersionCell version={s} timezone={refs.timezone} /> },
+    { id: 'code', header: 'Code', nowrap: true, cell: (s) => streamCodeOf(s) },
+    { id: 'name', header: 'Name', cell: (s) => s.name },
+    { id: 'version', header: 'Version', cell: (s) => <VersionNumberCell version={s} timezone={refs.timezone} /> },
+    { id: 'state', header: 'State', cell: (s) => <VersionStateCell version={s} /> },
     { id: 'share', header: "Share of the unit's rate", align: 'right', nowrap: true, cell: shareOf },
     { id: 'effective', header: 'Effective', nowrap: true, cell: (s) => effectiveOf(s, refs) },
   ];

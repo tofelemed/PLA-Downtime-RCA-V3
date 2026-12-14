@@ -20,7 +20,7 @@ export function AddUnitStream() {
     <>
       <UnitAddButton label="Add stream" testId="unit-stream-new" unitId={unitId} onClick={() => setAdding(true)} />
       {unitId && (
-        <FormDialog open={adding} onOpenChange={setAdding} title="Add stream" info="A draft stream of this unit; another manager approver approves it." testId="unit-stream-dialog">
+        <FormDialog open={adding} onOpenChange={setAdding} title="Add stream" info="Draft; another manager approver approves it" testId="unit-stream-dialog">
           <UnitStreamForm unitId={unitId} timezone={refs.timezone} onDone={() => setAdding(false)} />
         </FormDialog>
       )}

@@ -24,6 +24,8 @@ const REFS = {
 vi.mock('../hooks/use-planning-refs', () => ({ usePlanningRefs: () => REFS }));
 
 const { PlanningPage } = await import('../planning-page');
+// the tabs are lazy: load them once here so a first render does not wait on a cold import
+await Promise.all([import('./profiles-tab'), import('./transition-standards-tab'), import('../streams/unit-streams-tab')]);
 const { ProfilePage } = await import('./profile-page');
 const { NewProfilePage } = await import('./profile-editor-page');
 const { RateImportPage } = await import('./rate-import-page');
@@ -78,9 +80,9 @@ describe('Profiles & rates cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('list (page 53): eyebrow header; Import rates, New profile and the help in the Profiles card head; no zone suffixes', async () => {
+  it('list (owner 14 Dec 2026): Shifts & rates header; Import rates, New profile and the help in the Profiles card head; no zone suffixes', async () => {
     open('/setup/profiles');
-    await screen.findByTestId('profile-row');
+    await screen.findByTestId('profile-row', {}, { timeout: 5000 });
     expect(screen.queryByText(/Rates are entered in/)).toBeNull();
     expect(screen.queryByTestId('decision-banner')).toBeNull();
     const header = screen.getByRole('heading', { level: 1 }).closest('header');
@@ -97,7 +99,7 @@ describe('Profiles & rates cleanup', () => {
 
   it('grade transitions: a centred empty state until a unit is chosen; Add transition standard in the card head opens its dialog', async () => {
     open('/setup/profiles?tab=transitions');
-    expect(await screen.findByText('No unit chosen')).toBeInTheDocument();
+    expect(await screen.findByText('No unit chosen', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByTestId('transition-standard-new')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'u1' } });
     expect(await screen.findByRole('heading', { level: 2, name: 'Transition standards' })).toBeInTheDocument();
@@ -107,7 +109,7 @@ describe('Profiles & rates cleanup', () => {
 
   it('streams: Streams and Stream runs cards; Add stream and Record run dialogs follow the dialog rules', async () => {
     open('/setup/profiles?tab=streams&unitId=u1');
-    await screen.findByTestId('unit-stream-row');
+    await screen.findByTestId('unit-stream-row', {}, { timeout: 5000 });
     expect(screen.getByRole('heading', { level: 2, name: 'Streams' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Stream runs' })).toBeInTheDocument();
     expect(screen.getByTestId('unit-streams-tab').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
@@ -115,7 +117,7 @@ describe('Profiles & rates cleanup', () => {
     await expectFormDialog('Add stream', 'Add draft stream', /another manager approver approves it/);
     await waitFor(() => expect(screen.getByRole('button', { name: /Record run/ })).not.toBeDisabled());
     fireEvent.click(screen.getByRole('button', { name: /Record run/ }));
-    await expectFormDialog('Record stream run', 'Record run', /the lot it made/);
+    await expectFormDialog('Record stream run', 'Record run', /its lot/);
   });
 
   it('profile page: no zone suffixes; Add rate version and Add valuation rate dialogs follow the dialog rules; Retire asks first', async () => {
@@ -132,20 +134,19 @@ describe('Profiles & rates cleanup', () => {
     expect(within(confirm).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Retire rate version']);
   });
 
-  it('new profile and rate import pages: no description lines; the notes are in the card helps', async () => {
+  it('new profile and rate import pages (owner 14 Dec 2026): step forms under "Shifts & rates", no description lines', async () => {
     const { unmount } = open('/planning/profiles/new');
     await screen.findByRole('heading', { level: 1, name: 'New profile' });
-    // page 53 ruling 16: the old ⓘ note is in the Details card's help
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Shifts & rates');
     expect(screen.queryByText(/a manager approver approves it/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'About New profile version' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Details' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /About this card/ })).toBeNull();
+    expect(screen.getByTestId('profile-form-step-profile')).toBeInTheDocument();
     unmount();
     open('/planning/profiles/import');
     await screen.findByRole('heading', { level: 1, name: 'Import rates' });
     expect(screen.queryByText(/Budget, forecast or MPC rates from a CSV file/)).toBeNull();
-    // page 53 ruling 18: the file rules are in the Rate file card's help; the approval note stays visible
-    expect(screen.getByRole('button', { name: 'About this card: Rate file' })).toBeInTheDocument();
-    expect(screen.getByTestId('import-note')).toBeInTheDocument();
-    expect(screen.getByTestId('rate-import-submit')).toBeInTheDocument();
+    expect(screen.queryByTestId('import-note')).toBeNull();
+    expect(screen.getByTestId('rate-import-step-document')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveAccessibleDescription('Enter the document reference first.');
   });
 });

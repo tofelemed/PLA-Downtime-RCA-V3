@@ -39,6 +39,8 @@ export interface VersionApproveProps {
   onOpen: () => void;
   /** opt-in: a warning inside the confirmation, above the supersede choice (B6: a profile version without rates) */
   warning?: ReactNode;
+  /** opt-in (owner 14 Dec 2026): a page header's 32 px grey button instead of the table row's 28 px primary one */
+  inHeader?: boolean;
 }
 
 /** Approve a draft version: a plain button with the supersede tick beside it, or (opt-in) "Approve…" behind a confirmation. */
@@ -70,7 +72,7 @@ export function VersionApprove(props: VersionApproveProps) {
     ),
   };
   return (
-    <ApproveButton access={access} size="sm" disabled={busy} confirm={dialog} data-testid="approve-version">
+    <ApproveButton access={access} size={props.inHeader ? 'default' : 'sm'} variant={props.inHeader ? 'secondary' : 'default'} disabled={busy} confirm={dialog} data-testid="approve-version">
       Approve…
     </ApproveButton>
   );

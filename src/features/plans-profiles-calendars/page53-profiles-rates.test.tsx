@@ -66,6 +66,7 @@ describe('page 53 — Profiles & rates (owner D24)', () => {
       const path = call.url.pathname;
       if (call.method === 'POST' && path.endsWith('/approve')) return jsonResponse(200, path.includes('rate-imports') ? { ...job, state: 'completed' } : RATES[1]);
       if (call.method === 'POST' && path.endsWith('/return')) return jsonResponse(200, { ...job, state: 'returned', returnReason: call.body?.reason });
+      if (call.method === 'POST' && path.endsWith('/rate-imports')) return jsonResponse(202, { jobId: 'imp-1' });
       if (path.endsWith('/profiles/p1')) return jsonResponse(200, PROFILE);
       if (path.endsWith('/profiles/p1/rates')) return jsonResponse(200, listPage(RATES));
       if (path.endsWith('/rate-imports/imp-1')) return jsonResponse(200, job);
@@ -74,37 +75,41 @@ describe('page 53 — Profiles & rates (owner D24)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('profile page: eyebrow, "Version 1" with In force, who drafted and approved and when (X-4, Ask 53.1)', async () => {
+  it('profile page (owner 14 Dec 2026): "Shifts & rates › <unit × product>" with In force; the facts with who drafted and approved and when (X-4, Ask 53.1)', async () => {
     open('/planning/profiles/p1', '/planning/profiles/:profileId', <ProfilePage />);
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Profile' });
-    expect(within(heading.closest('header') as HTMLElement).getByText('Configuration')).toBeTruthy();
+    const heading = await screen.findByRole('heading', { level: 1, name: 'HDPE Extruder 1 × HDPE grade A' });
+    const header = heading.closest('header') as HTMLElement;
+    expect(within(header).getByTestId('page-parent')).toHaveTextContent('Shifts & rates');
+    expect(within(header).getByTestId('page-parent')).toHaveAttribute('href', '/setup/profiles');
+    expect(within(header).getByTestId('in-force')).toBeTruthy();
     const card = (await screen.findByRole('heading', { level: 2, name: 'Version 1' })).closest('section') as HTMLElement;
     expect(card.id).toBe('profile-version');
-    expect(within(card).getByTestId('in-force')).toBeTruthy();
     expect(within(card).getByTestId('profile-people')).toHaveTextContent('Drafted by Bahram · Approved by Reza · 18 Oct 2026 15:59');
     expect(within(card).getByTestId('profile-facts')).toHaveTextContent('17 Oct 2026 06:00 – open-ended');
-    expect(screen.getByTestId('profile-list-exit')).toHaveTextContent('All profiles');
   });
 
-  it('rates: the version cell carries the state, "Imported" and "In force", the people in its title; no State column', async () => {
+  it('rates (owner 14 Dec 2026, one value per cell): Version with the people in its title, the State column holds the state, "Imported" and "In force"', async () => {
     open('/planning/profiles/p1', '/planning/profiles/:profileId', <ProfilePage />);
     const table = await screen.findByTestId('rate-table');
     await waitFor(() => expect(within(table).getAllByTestId('version-cell')).toHaveLength(2));
     const [sustained, planning] = within(table).getAllByTestId('version-cell');
-    expect(within(sustained).getByTestId('in-force')).toBeTruthy();
+    expect(sustained).toHaveTextContent(/^Version 1$/);
     expect(sustained).toHaveAttribute('title', 'Drafted by Bahram · Approved by Reza · 18\u00a0Oct\u00a02026\u00a015:59');
-    expect(within(planning).getByTestId('imported')).toHaveTextContent('Imported');
-    expect(within(table).queryByRole('columnheader', { name: 'State' })).toBeNull();
+    expect(within(table).getByRole('columnheader', { name: 'State' })).toBeTruthy();
+    const [sustainedState, planningState] = within(table).getAllByTestId('version-state-cell');
+    expect(within(sustainedState).getByTestId('in-force')).toBeTruthy();
+    expect(within(planningState).getByTestId('imported')).toHaveTextContent('Imported');
+    expect(planning).toHaveTextContent(/^Version 3$/);
   });
 
   it('profile page and rates (UI review 53.4): an in-force version shows one badge, "In force"; a draft keeps its state', async () => {
     open('/planning/profiles/p1', '/planning/profiles/:profileId', <ProfilePage />);
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Version 1' })).closest('section') as HTMLElement;
-    expect(within(card).getByTestId('in-force')).toHaveAttribute('data-state', 'approved');
-    expect(within(card).queryByTestId('version-state')).toBeNull();
+    const header = (await screen.findByRole('heading', { level: 1 })).closest('header') as HTMLElement;
+    await waitFor(() => expect(within(header).getByTestId('in-force')).toHaveAttribute('data-state', 'approved'));
+    expect(within(header).queryByTestId('version-state')).toBeNull();
     const table = await screen.findByTestId('rate-table');
-    await waitFor(() => expect(within(table).getAllByTestId('version-cell')).toHaveLength(2));
-    const [sustained, planning] = within(table).getAllByTestId('version-cell');
+    await waitFor(() => expect(within(table).getAllByTestId('version-state-cell')).toHaveLength(2));
+    const [sustained, planning] = within(table).getAllByTestId('version-state-cell');
     expect(within(sustained).getAllByText(/Approved|In force/).map((el) => el.textContent)).toEqual(['In force']);
     expect(within(planning).getByTestId('version-state')).toHaveTextContent('Draft');
   });
@@ -186,27 +191,36 @@ describe('page 53 — Profiles & rates (owner D24)', () => {
     expect(validateValuationForm({ ...base, basis: 'rework_yield' as const, value: '0.8' }, 'Asia/Tehran')).toEqual({});
   });
 
-  it('import page: eyebrow, the note above Import, the card "Rate file" with its own labels', async () => {
+  it('import page (owner 14 Dec 2026): Document → File → Check → Confirm; the approval wait on the confirm step; Import posts the unchanged body', async () => {
     open('/planning/profiles/import', '/planning/profiles/import', <RateImportPage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Import rates' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Rate file' })).toBeTruthy();
-    expect(screen.getByTestId('import-note')).toHaveTextContent('The imported rates wait for another manager approver');
-    for (const label of [/^Kind/, /^Document reference/, /^CSV file/, /^Or paste the lines/]) expect(screen.getByLabelText(label)).toBeTruthy();
-  });
-
-  it('import page (UI review 53.6): the column line in the monospace identifier style, breaking only after a comma; the help names the columns in words', async () => {
-    open('/planning/profiles/import', '/planning/profiles/import', <RateImportPage />);
+    expect(screen.getByLabelText(/^Kind/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^Document reference/), { target: { value: 'FC-2026-11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     const pasted = (await screen.findByLabelText(/^Or paste the lines/)) as HTMLTextAreaElement;
     expect(pasted).toHaveClass('font-mono');
-    expect(pasted.placeholder.replace(/\u200b/g, '')).toBe('unitCode,productCode,operatingMode,rate,timebase,effectiveFrom,effectiveTo');
-    expect(pasted.placeholder.split('\u200b')).toHaveLength(7);
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Rate file' }));
-    const help = await screen.findByRole('dialog');
-    expect(help).toHaveTextContent('unit code, product code, operating mode, rate, timebase, and the effective from and to times with their UTC offset');
-    const line = within(help).getByTestId('rate-file-columns');
-    expect(line).toHaveClass('font-mono');
-    expect(line).toHaveTextContent('unitCode,productCode,operatingMode,rate,timebase,effectiveFrom,effectiveTo');
-    expect(line.querySelectorAll('wbr')).toHaveLength(6);
+    const csv = 'unitCode,productCode,operatingMode,rate,timebase,effectiveFrom,effectiveTo\nEXT1,A,normal,27,h,2026-11-01T06:00+03:30,';
+    fireEvent.change(pasted, { target: { value: csv } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText(/1 rate line ready to send/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const confirm = await screen.findByTestId('csv-confirm-step');
+    expect(confirm).toHaveTextContent('Another manager approver approves before the rates are stored');
+    expect(confirm).toHaveTextContent('FC-2026-11');
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.pathname.endsWith('/rate-imports'))?.body).toEqual({ kind: 'forecast', externalId: 'FC-2026-11', csv }));
+    expect(await screen.findByText('Rate file sent')).toBeTruthy();
+    expect(await screen.findByTestId('rate-import-state')).toHaveTextContent('Waiting for approval');
+  });
+
+  it('import page (UI review 53.6): the expected columns line with its template; the "?" names the columns in words', async () => {
+    open('/planning/profiles/import', '/planning/profiles/import', <RateImportPage />);
+    fireEvent.change(await screen.findByLabelText(/^Document reference/), { target: { value: 'FC-2026-11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect((await screen.findByText('unitCode,productCode,operatingMode,rate,timebase,effectiveFrom,effectiveTo')).tagName).toBe('CODE');
+    expect(screen.getByTestId('rate-template')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Expected columns' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('unit code, product code, operating mode, rate, timebase, and the effective from and to times with their UTC offset');
   });
 
   it('import status (Ask 53.2): "Waiting for approval"; another manager approver approves; returning needs a reason', async () => {
