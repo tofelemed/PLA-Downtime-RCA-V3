@@ -7,6 +7,9 @@ import { FormPart } from '@/features/ux-kit/form-part';
 import { uploadRcaFile } from '../../api/rca-files';
 import { AttachmentList } from './attachment-list';
 
+/** What may be uploaded, on hover of the label (P03 §5: no hint under the field). */
+const FILES_HOVER = 'Photos, documents, spreadsheets or videos, up to 25 MB each.';
+
 export interface AttachmentsFieldProps {
   rcaId: string;
   value: RcaEvidenceAttachment[];
@@ -15,8 +18,8 @@ export interface AttachmentsFieldProps {
 }
 
 /**
- * Part "Files" of the evidence item: each file is uploaded at once (25 MB, documents, images, videos) and kept
- * with the item when the evidence is saved; the size note is the part's hint (ruling 9).
+ * Step "Files" of the evidence item: each file is uploaded at once (25 MB, documents, images, videos) and kept
+ * with the item when the evidence is saved; the size note is the label's hover.
  */
 export function AttachmentsField({ rcaId, value, onChange, onBusy }: AttachmentsFieldProps) {
   const inputId = useId();
@@ -39,10 +42,12 @@ export function AttachmentsField({ rcaId, value, onChange, onBusy }: Attachments
     }
   };
   return (
-    <FormPart title="Files" hint="Photos, documents, spreadsheets or videos (up to 25 MB each).">
+    <FormPart>
       <div className="space-y-2 sm:col-span-2">
         <div className="space-y-1">
-          <Label htmlFor={inputId}>Add files</Label>
+          <Label htmlFor={inputId} title={FILES_HOVER}>
+            Add files
+          </Label>
           <Input id={inputId} type="file" multiple className="max-w-md" disabled={uploading} onChange={(e) => void upload(e.target.files)} />
         </div>
         {uploading && (

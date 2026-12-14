@@ -35,7 +35,7 @@ const WORLD: readonly [RegExp, Answer][] = [
 ];
 
 const linksCard = () => screen.findByTestId('links-card');
-const rowOf = (targetId: string) => document.querySelector(`[data-testid="link-row"][data-target-id="${targetId}"]`) as HTMLElement;
+const rowOf = (text: string) => within(screen.getByTestId('links-tab')).getByText(text).closest('tr') as HTMLElement;
 const outcome = () => screen.findByTestId('outcome-panel');
 
 beforeEach(() => {
@@ -49,80 +49,84 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('page 19 phase F: the Links card (ruling 39, Ask 5)', () => {
-  it('rows name their target from the stored package and open its stop', async () => {
-    stubWorkspace({ answers: WORLD });
-    renderWorkspace('/rca/c1/links');
-    await linksCard();
-    await waitFor(() => expect(rowOf('e1')).not.toBeNull());
-    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Link', 'Linked', 'Source', 'Reason', 'Evidence package']);
-    const stop = within(rowOf('e1')).getByRole('link', { name: 'Stop · 17\u00a0Oct\u00a008:00' });
-    expect(stop).toHaveAttribute('href', '/events/e1');
-    expect(stop.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(within(rowOf('e1')).getAllByRole('cell')[1]).toHaveTextContent(/^18 Oct 13:35$/);
-    expect(rowOf('line-1')).toHaveTextContent('Availability loss · 28 t · 17 Oct 08:00–09:00');
-    expect(within(rowOf('line-1')).getByRole('link', { name: 'Cause stop' })).toHaveAttribute('href', '/events/e1');
-    expect(rowOf('line-2')).toHaveTextContent('Performance loss · 4.5 t · 17 Oct 09:00–12:00');
-    expect(within(rowOf('line-2')).queryByRole('link')).toBeNull();
-    expect(rowOf('line-2')).toHaveTextContent('No cause stop: a period line');
-    expect(rowOf('occ-1')).toHaveTextContent('Occurrence · 3 stops');
-    expect(within(rowOf('occ-1')).getByRole('link', { name: 'First stop' })).toHaveAttribute('href', '/events/s1');
-    expect(rowOf('WO-EXT1-20261017-01')).toHaveTextContent('Work order WO-EXT1-20261017-01');
-    expect(within(rowOf('WO-EXT1-20261017-01')).getAllByRole('cell')[3]).toHaveTextContent(/^—$/);
-  });
+const POLICY_LINK: RcaLinkView = { ...EVENT_LINK, id: 'l6', targetId: 'e6', source: 'trigger', reason: 'policy:pol-1@2:duration:3600', evidence: { kind: 'event', event: { id: 'e6', physicalType: 'downtime', start: '2026-10-17T06:30:00Z' } } };
 
-  it('"Show package" / "Hide package" opens the evidence package under its heading', async () => {
-    stubWorkspace({ answers: WORLD });
-    renderWorkspace('/rca/c1/links');
-    await linksCard();
-    await waitFor(() => expect(rowOf('e1')).not.toBeNull());
-    const show = within(rowOf('e1')).getByRole('button', { name: 'Show package' });
-    expect(show).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('evidence-package')).toBeNull();
-    fireEvent.click(show);
-    const hide = within(rowOf('e1')).getByRole('button', { name: 'Hide package' });
-    expect(hide).toHaveAttribute('aria-expanded', 'true');
-    const pkg = screen.getByTestId('evidence-package');
-    const region = document.getElementById(hide.getAttribute('aria-controls') ?? '') as HTMLElement;
-    expect(region).toContainElement(pkg);
-    expect(within(region).getByRole('heading', { name: /^Evidence package/ })).toHaveTextContent('Evidence package · Stop · 17 Oct 08:00');
-    expect(region).toHaveTextContent('Frozen when the link was made.');
-    fireEvent.click(hide);
-    expect(screen.queryByTestId('evidence-package')).toBeNull();
-  });
-
-  it('the Links help: link types, the frozen package, links stay', async () => {
+describe('P03 §8 item 20: the Linked records card (D8, D13)', () => {
+  it('Record · Linked · By · Reason, one value per cell; no "?"', async () => {
     stubWorkspace({ answers: WORLD });
     renderWorkspace('/rca/c1/links');
     const card = await linksCard();
-    expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
-    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Links' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'About links' })).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['What it shows', 'Targets', 'Evidence package', 'Links stay']);
-    expect(dialog).toHaveTextContent('Events, approved loss lines, work orders and occurrences this investigation covers.');
+    expect(within(card).getByRole('heading', { level: 2, name: 'Linked records' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /^About this card: / })).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row').length).toBeGreaterThan(1));
+    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Record', 'Linked', 'By', 'Reason']);
+    const line = rowOf('Availability loss · 28 t · 17 Oct 08:00–09:00');
+    expect(within(line).getAllByRole('cell')[1]).toHaveTextContent(/^18 Oct 13:36$/);
+    expect(within(line).getAllByRole('cell')[2]).toHaveTextContent(/^A person$/);
+    expect(rowOf('Occurrence · 3 stops')).toHaveTextContent('Repeat screen changes');
+    expect(within(rowOf('Work order WO-EXT1-20261017-01')).getAllByRole('cell')[3]).toHaveTextContent(/^—$/);
   });
 
-  it('closed: the note in the Links card and no Add a link card', async () => {
+  it('D13: a policy reason reads in words, a trigger link is "RCA trigger"', async () => {
+    stubWorkspace({ answers: [[/\/rcas\/c1\/links$/, () => [POLICY_LINK]], ...WORLD] });
+    renderWorkspace('/rca/c1/links');
+    await linksCard();
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row')).toHaveLength(2));
+    const cells = within(within(screen.getByTestId('links-tab')).getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[2]).toHaveTextContent(/^RCA trigger$/);
+    expect(cells[3]).toHaveTextContent(/· policy v2$/);
+    expect(cells[3].textContent).not.toContain('policy:');
+  });
+
+  it('the Type filter in the head narrows the rows', async () => {
     stubWorkspace({ answers: WORLD });
     renderWorkspace('/rca/c1/links');
     const card = await linksCard();
-    expect(within(card).getByTestId('links-closed')).toHaveTextContent('This investigation is closed: reopen it to add a link.');
-    expect(screen.queryByTestId('add-link')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Add a link' })).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row')).toHaveLength(6));
+    fireEvent.change(within(card).getByLabelText('Record type'), { target: { value: 'work_order' } });
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row')).toHaveLength(2));
   });
 
-  it('a writer on an open investigation gets "Add a link" as its own card with titled parts', async () => {
+  it('a row opens its evidence package in a dialog with the drill to the stop', async () => {
+    stubWorkspace({ answers: WORLD });
+    renderWorkspace('/rca/c1/links');
+    await linksCard();
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row').length).toBeGreaterThan(1));
+    fireEvent.click(rowOf('Occurrence · 3 stops'));
+    const dialog = await screen.findByRole('dialog', { name: 'Evidence package' });
+    expect(within(dialog).getByRole('link', { name: 'Open the first stop' })).toHaveAttribute('href', '/events/s1');
+  });
+
+  it('a period loss line has no cause stop to open', async () => {
+    stubWorkspace({ answers: WORLD });
+    renderWorkspace('/rca/c1/links');
+    await linksCard();
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row').length).toBeGreaterThan(1));
+    fireEvent.click(rowOf('Performance loss · 4.5 t · 17 Oct 09:00–12:00'));
+    const dialog = await screen.findByRole('dialog', { name: 'Evidence package' });
+    expect(within(dialog).queryByRole('link', { name: /^Open the/ })).toBeNull();
+    expect(dialog).toHaveTextContent('No cause stop: a period line');
+  });
+
+  it('closed: "Link a record…" is closed and says why on hover', async () => {
+    stubWorkspace({ answers: WORLD });
+    renderWorkspace('/rca/c1/links');
+    const card = await linksCard();
+    const link = within(card).getByTestId('link-record');
+    expect(link).toBeDisabled();
+    expect(link).toHaveAccessibleDescription('Reopen the investigation to link a record.');
+  });
+
+  it('a writer on an open investigation links a record in a dialog: record type, finder, advanced reference', async () => {
     stubWorkspace();
     renderWorkspace('/rca/c2/links');
-    const add = await screen.findByRole('region', { name: 'Add a link' });
-    expect(add).toHaveAttribute('data-testid', 'add-link-card');
-    expect(within(add).getByTestId('add-link')).toBeInTheDocument();
-    expect(within(await linksCard()).queryByTestId('add-link')).toBeNull();
-    expect(within(add).getByRole('group', { name: 'What to link' })).toContainElement(within(add).getByLabelText('Link'));
-    expect(within(add).getByRole('group', { name: 'Find it' })).toBeInTheDocument();
-    expect(within(add).getByText('Advanced: link by reference')).toBeInTheDocument();
-    expect(screen.queryByTestId('links-closed')).toBeNull();
+    const card = await linksCard();
+    expect(screen.queryByTestId('add-link')).toBeNull();
+    fireEvent.click(within(card).getByTestId('link-record'));
+    const dialog = await screen.findByRole('dialog', { name: 'Link a record' });
+    expect(within(dialog).getByTestId('add-link')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Record type')).toBeInTheDocument();
+    expect(within(dialog).getByText('Advanced: link by reference')).toBeInTheDocument();
   });
 
   it('below 640 px the event picker stacks: start · unit, kind, description, then Link', async () => {
@@ -130,35 +134,21 @@ describe('page 19 phase F: the Links card (ruling 39, Ask 5)', () => {
     const event = { id: 'e7', unitId: 'u-ext1', startTime: '2026-10-24T04:30:00Z', description: 'Cutter vibration trip', classification: { physicalType: 'downtime' } };
     stubWorkspace({ answers: [[/\/production-events$/, () => ({ items: [event], nextCursor: null, asOf: NOW, scope: { tenantId: 'tenant-a' } })]] });
     renderWorkspace('/rca/c2/links');
+    fireEvent.click(within(await linksCard()).getByTestId('link-record'));
     const picker = await screen.findByTestId('event-link-picker');
-    const link = await within(picker).findByRole('button', { name: 'Link event from 24\u00a0Oct\u00a008:00' });
+    const link = await within(picker).findByRole('button', { name: 'Link event from 24 Oct 08:00' });
     expect(within(picker).getAllByRole('columnheader')).toHaveLength(1);
     const row = link.closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('24 Oct 08:00 · HDPE Extruder 1');
     expect(row).toHaveTextContent('Cutter vibration trip');
   });
 
-  it('a reader on an open investigation gets neither the add card nor the closed note', async () => {
+  it('a reader gets no "Link a record…"', async () => {
     actAs('production_accountant');
     stubWorkspace();
     renderWorkspace('/rca/c2/links');
     await linksCard();
-    expect(screen.queryByRole('region', { name: 'Add a link' })).toBeNull();
-    expect(screen.queryByTestId('links-closed')).toBeNull();
-  });
-
-  it('below 640 px each link stacks: target, linked · source, reason, then the package button', async () => {
-    vi.stubGlobal('matchMedia', viewportMatcher(390));
-    stubWorkspace({ answers: WORLD });
-    renderWorkspace('/rca/c1/links');
-    await linksCard();
-    await waitFor(() => expect(rowOf('occ-1')).not.toBeNull());
-    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader')).toHaveLength(1);
-    const lines = within(rowOf('occ-1')).getByTestId('link-stacked');
-    expect(lines).toHaveTextContent('Occurrence · 3 stops');
-    expect(lines).toHaveTextContent('18 Oct 13:38 · by a person');
-    expect(lines).toHaveTextContent('Repeat screen changes');
-    expect(within(lines).getByRole('button', { name: 'Show package' })).toBeInTheDocument();
+    expect(screen.queryByTestId('link-record')).toBeNull();
   });
 });
 

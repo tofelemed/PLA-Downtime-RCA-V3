@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -169,10 +169,9 @@ describe('RCA case shell redesign', () => {
 
   it('links & outcome: links in a compact table; work-order and outcome notes behind ⓘ', async () => {
     renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
-    const row = await screen.findByTestId('link-row');
-    expect(row.tagName).toBe('TR');
-    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Link', 'Linked', 'Source', 'Reason', 'Evidence package']);
-    expect(screen.getByTestId('links-closed')).toHaveTextContent('reopen it to add a link');
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row').length).toBeGreaterThan(1));
+    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Record', 'Linked', 'By', 'Reason']);
+    expect(screen.getByTestId('link-record')).toHaveAccessibleDescription('Reopen the investigation to link a record.');
     expect(screen.queryByText(/Work orders are referenced by their number/)).toBeNull();
     expect(await screen.findByTestId('outcome-panel')).toBeInTheDocument();
     expect(screen.queryByText(/they are never added together/)).toBeNull();

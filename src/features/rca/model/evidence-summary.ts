@@ -17,10 +17,11 @@ const bag = (value: unknown): Bag | null =>
 const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
+/** A cause code by its name (P03 D13: codes stay in Configuration); the code only when the package holds no name. */
 function codeText(value: unknown): string | null {
   const code = bag(value);
   if (!code) return null;
-  return [str(code.code), str(code.name)].filter(Boolean).join(' ') || null;
+  return str(code.name)?.trim() || str(code.code) || null;
 }
 
 function impactOf(value: unknown): ApprovedImpactView | null {

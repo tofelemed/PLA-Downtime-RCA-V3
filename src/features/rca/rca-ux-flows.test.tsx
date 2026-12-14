@@ -98,7 +98,7 @@ describe('RCA UX remediation flows (U1)', () => {
       return call.url.pathname.endsWith('/readiness') ? json(404, {}) : json(200, NO_ANALYSES);
     };
     wrap(<FiveWhyTool />);
-    expect((await screen.findByTestId('current-root-cause')).textContent).toContain('Bearing wear');
+    expect((await screen.findByTestId('current-root-cause')).getAttribute('title')).toContain('Bearing wear');
     const apply = screen.getByLabelText("Also set it as the investigation's root cause");
     expect(apply).toHaveAttribute('aria-checked', 'false');
     fireEvent.change(screen.getByLabelText('Answer (cause found)'), { target: { value: 'Seal leak' } });

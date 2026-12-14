@@ -11,18 +11,16 @@ export interface ApplyRootCauseProps {
   error: unknown;
 }
 
-/** The opt-in copy of the 5-Why root cause to the case, with the case's current value beside it. */
+/** The opt-in copy of the 5-Why root cause to the case; the case's current value is the checkbox's hover. */
 export function ApplyRootCause({ checked, onChange, current, error }: ApplyRootCauseProps) {
   const saved = current?.trim();
+  const hover = saved ? `Investigation root cause now: "${saved}". Checking the box replaces it.` : 'The investigation has no root cause yet.';
   return (
     <div className="space-y-2" data-testid="apply-root-cause">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2" title={hover} data-testid="current-root-cause">
         <Checkbox id="why-apply" checked={checked} onCheckedChange={(value) => onChange(value === true)} />
         <Label htmlFor="why-apply">Also set it as the investigation's root cause</Label>
       </div>
-      <p className="text-xs text-muted-foreground" data-testid="current-root-cause">
-        {saved ? `Investigation root cause now: "${saved}". Checking the box replaces it.` : 'The investigation has no root cause yet.'}
-      </p>
       {error ? (
         <div className="space-y-1" data-testid="root-cause-error">
           <p className="text-sm font-medium">The 5-Why was saved, but the investigation's root cause was not updated.</p>
