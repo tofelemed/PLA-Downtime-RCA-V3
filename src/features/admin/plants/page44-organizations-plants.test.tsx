@@ -58,42 +58,28 @@ afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 describe('page 44 organizations & plants', () => {
   it('header: the eyebrow "Configuration" and the title, no breadcrumb', async () => {
     show();
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Organizations & plants' });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Plant setup' });
     expect(heading.previousElementSibling).toHaveTextContent('Configuration');
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(document.title.startsWith('Configuration · Organizations & plants')).toBe(true);
+    expect(document.title.startsWith('Configuration · Plant setup')).toBe(true);
   });
 
-  it('three framed cards in work order, one help each, no count and no toggletips', async () => {
+  it('three framed cards in work order, no help, no count and no toggletips (owner 14 Dec 2026)', async () => {
     show();
     await rowOf(/HDPE-TRAIN/);
     await screen.findByTestId('sites-card');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Organizations', 'Plants', 'Sites of HDPE plant']);
     expect(screen.queryByTestId('record-list-count')).toBeNull();
-    for (const [id, title] of [['organizations-card', 'Organizations'], ['plants-card', 'Plants'], ['sites-card', 'Sites of HDPE plant']]) {
-      const card = screen.getByTestId(id);
-      expect(within(card).getAllByRole('button', { name: /^About this card: / }).map((button) => button.getAttribute('aria-label'))).toEqual([`About this card: ${title}`]);
-    }
-    expect(screen.queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^About / })).toBeNull();
   });
 
-  it('plants help: the menu words of today and a link to Plant settings', async () => {
+  it('plants table: only the important columns, one value per cell, the whole row opens the edit page', async () => {
     show();
-    await rowOf(/HDPE-TRAIN/);
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Plants' }));
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Configuration › Plant & equipment');
-    expect(dialog).toHaveTextContent('Administration › User management');
-    expect(dialog).not.toHaveTextContent('Setup ›');
-    expect(within(dialog).getByRole('link', { name: 'Plant settings' })).toHaveAttribute('href', '/setup/plant-settings');
-  });
-
-  it('sites help: the day start is the plant calendar’s (Task 1.5); the time zone is always the plant’s (Task 1.4)', async () => {
-    show();
-    await rowOf(/HDPE-TRAIN/);
-    fireEvent.click(await screen.findByRole('button', { name: 'About this card: Sites of HDPE plant' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('The day start changes with a new plant calendar version (Setup › Calendars & crews).');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Every site uses the plant’s time zone and production day.');
+    const row = await rowOf(/HDPE-TRAIN/);
+    const plants = within(screen.getByTestId('plants-card')).getByRole('table');
+    expect(within(plants).getAllByRole('columnheader').map((head) => head.textContent)).toEqual(['Plant', 'Code', 'Organization', 'Time zone', 'Actions']);
+    expect(row).toHaveAttribute('tabindex', '0');
+    expect(within(row).queryByRole('link', { name: /^Edit plant/ })).toBeNull();
   });
 
   it('codes in the monospace identifier style', async () => {
@@ -114,13 +100,13 @@ describe('page 44 organizations & plants', () => {
     const row = await rowOf(/HDPE-TRAIN/);
     const plants = within(screen.getByTestId('plants-card')).getByRole('table');
     expect(within(plants).getAllByRole('columnheader')).toHaveLength(1);
-    for (const text of ['HDPE plant', 'HDPE-TRAIN', 'Marun', 'Asia/Tehran · Gregorian · Week starts Saturday']) expect(flat(row)).toContain(text);
+    for (const text of ['HDPE plant', 'HDPE-TRAIN', 'Marun · Asia/Tehran']) expect(flat(row)).toContain(text);
     const marun = await rowOf(/MPC-TRAIN/);
-    expect(within(marun).getByRole('link', { name: 'Edit organization Marun' })).toBeInTheDocument();
+    expect(marun).toHaveAttribute('tabindex', '0');
     expect(within(marun).getByRole('link', { name: 'Add plant to Marun' })).toBeInTheDocument();
     expect(within(marun).getByRole('button', { name: 'Delete organization Marun' })).toBeInTheDocument();
     const site = await within(await screen.findByTestId('sites-card')).findByRole('row', { name: /Default/ });
-    expect(flat(site)).toContain('Asia/Tehran · Day starts 06:00 · 2 units');
+    expect(flat(site)).toContain('Day starts 06:00 · 2 units');
     expect(tooWide(container)).toEqual([]);
   });
 
@@ -149,12 +135,13 @@ describe('page 44 organizations & plants', () => {
     expect(link).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
   });
 
-  it('roles: a plant administrator adds sites but no organizations or plants', async () => {
+  it('roles: a plant administrator adds sites but no organizations or plants, and opens no edit page', async () => {
     actAs('TenantAdmin');
     show();
-    await rowOf(/HDPE-TRAIN/);
-    expect(screen.queryByRole('link', { name: 'Add organization' })).toBeNull();
-    expect(within(screen.getByTestId('plants-card')).queryByRole('link', { name: 'Add plant' })).toBeNull();
+    const row = await rowOf(/HDPE-TRAIN/);
+    expect(screen.queryByRole('link', { name: 'New organization' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New plant' })).toBeNull();
+    expect(row).not.toHaveAttribute('tabindex');
     expect(screen.getByRole('button', { name: 'Add site' })).toBeInTheDocument();
   });
 });

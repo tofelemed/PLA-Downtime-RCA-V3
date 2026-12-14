@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { EquipmentSetupPage } from './equipment-setup-page';
@@ -59,7 +59,7 @@ describe('equipment setup guide page', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('links every step straight to its page, with the related pages beside it', () => {
+  it('links every step straight to its page, with the related pages beside it; what is left on hover', async () => {
     for (const step of GUIDE_STEPS) {
       const { unmount } = showStep(step.id);
       expect(goTo(step.id)).toHaveAttribute('href', step.to({ unitId: '' }));
@@ -67,7 +67,8 @@ describe('equipment setup guide page', () => {
     }
     const connection = showStep('connection');
     expect(goTo('connection')).toHaveAttribute('href', '/connectivity');
-    expect(within(stepRow('connection')).getByText(/Open the saved connection to see its last messages/)).toBeInTheDocument();
+    act(() => document.getElementById('setup-step-connection')!.focus());
+    expect(await screen.findByTestId('setup-step-info')).toHaveTextContent(/Open the saved connection to see its last messages/);
     connection.unmount();
     const analysis = showStep('analysis');
     expect(within(stepRow('analysis')).getByRole('link', { name: setupStep('analysis').related![0].label })).toHaveAttribute('href', '/pla-analytics');
@@ -105,15 +106,14 @@ describe('equipment setup guide page', () => {
     expect(layout).not.toMatch(/SetupJourneyBar|EquipmentSetupProvider/);
   });
 
-  it('has no header description, unit hint, phase captions or footer note; the guide’s rules are in the steps card’s help', () => {
+  it('has no header description, unit hint, phase captions, footer note or "?" (owner 14 Dec 2026)', () => {
     show();
     expect(screen.queryByText(/Set up a production unit in /)).toBeNull();
     expect(screen.queryByText(/Choose a unit to open it directly/)).toBeNull();
     expect(screen.queryByText(/Opening a page from this guide does not save/)).toBeNull();
     for (const phase of SETUP_PHASES) expect(screen.queryByText(phase.description)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: `About this card: ${SETUP_PHASES[0].title}` }));
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 26 steps.');
-    expect(dialog).toHaveTextContent(SETUP_PHASES[0].description);
+    expect(screen.queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
+    // the phase's description is its node's hover line
+    expect(screen.getByTestId(`setup-phase-${SETUP_PHASES[0].id}`)).toHaveAttribute('title', SETUP_PHASES[0].description);
   });
 });

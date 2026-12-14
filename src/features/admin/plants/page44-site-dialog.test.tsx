@@ -22,6 +22,10 @@ describe('page 44 site dialog', () => {
     fireEvent.click(await screen.findByRole('button', { name }));
     return screen.findByRole('dialog');
   };
+  const openRow = async (name: RegExp) => {
+    fireEvent.click(await screen.findByRole('row', { name }));
+    return screen.findByRole('dialog');
+  };
 
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -43,11 +47,11 @@ describe('page 44 site dialog', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('add: one description line, no ⓘ, 40 px fields, the plant zone read-only, no day start; exactly the fields given', async () => {
+  it('add: no description line, no ⓘ, 40 px fields, the plant zone read-only, no day start; exactly the fields given', async () => {
     show();
     const dialog = await open('Add site');
     expect(within(dialog).getByRole('heading', { name: 'Add site to HDPE plant' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Sites use the plant’s time zone and production day; the plant calendar sets when the day starts.')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Sites use the plant’s time zone/)).toBeNull();
     expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     for (const input of within(dialog).getAllByRole('textbox')) expect(input).not.toHaveClass('h-9');
     expect(within(dialog).getByRole('form', { name: 'Add site' })).not.toHaveClass('[&_input]:h-9');
@@ -73,11 +77,11 @@ describe('page 44 site dialog', () => {
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
   });
 
-  it('rename: its own description line, the name only, posts { name }', async () => {
+  it('rename: the whole row opens it, no description line, the name only, posts { name }', async () => {
     show();
-    const dialog = await open('Rename site HDPE plant');
+    const dialog = await openRow(/Rename site HDPE plant/);
     expect(within(dialog).getByRole('heading', { name: 'Rename HDPE plant' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Units on this site keep it; only the name changes.')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/only the name changes/)).toBeNull();
     expect(within(dialog).queryByLabelText(/^Time zone/)).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Main yard' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rename site' }));

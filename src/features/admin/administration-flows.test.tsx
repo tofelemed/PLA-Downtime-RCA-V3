@@ -147,7 +147,7 @@ describe('administration screens on v2', () => {
     wrap(<PlantsPage />, '/setup/plants');
     expect(await screen.findByText('Own plant')).toBeTruthy();
     expect(calls.some((call) => call.url.pathname === '/api/v2/branding')).toBe(false);
-    expect(screen.queryByRole('link', { name: 'Add organization' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New organization' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Delete (organization|plant)/ })).toBeNull();
     expect(within(screen.getByRole('row', { name: /Own organization OWN/ })).getByRole('link', { name: /^Add plant to / })).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
     expect(within(screen.getByRole('row', { name: /Read-only organization OTHER/ })).queryByRole('link', { name: /^Add plant/ })).toBeNull();
@@ -160,7 +160,8 @@ describe('administration screens on v2', () => {
   it('lets OrgAdmin open the plant form with only writable organizations available', async () => {
     actAs('OrgAdmin');
     wrap(<HierarchyFormPage kind="plant" />, '/setup/plants/new');
-    expect(screen.getByRole('button', { name: 'Create plant' })).toBeTruthy();
+    // a step form since 14 Dec 2026: the organization is on the first step, "Create plant" waits on the review
+    expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
     await waitFor(() => expect(calls.some((call) => call.url.pathname === '/api/v2/organizations')).toBe(true));
     fireEvent.keyDown(screen.getByRole('combobox', { name: /Organization/ }), { key: 'ArrowDown' });
     // the form has two selects since 21 Oct 2026 (organization, week start): slow under a parallel full run

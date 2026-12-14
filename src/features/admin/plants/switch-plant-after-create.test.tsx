@@ -39,14 +39,29 @@ describe('after creating a plant (owner decision 22 Oct 2026)', () => {
       </QueryClientProvider>,
     );
 
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  /** Walks the plant step form: identity, location & clock, review, then Create plant. */
+  const submitPlant = (code: string) => {
+    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: code } });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Plant B' } });
+    next();
+    fireEvent.change(screen.getByLabelText(/^Time zone/), { target: { value: 'Asia/Tehran' } });
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Create plant' }));
+  };
   const createPlant = async () => {
     show(<PlantNewPage />, '/setup/plants/new?organizationId=o1');
     await waitFor(() => expect(calls.some((call) => call.url.pathname === '/api/v2/organizations')).toBe(true));
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'P2' } });
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Plant B' } });
-    fireEvent.change(screen.getByLabelText(/^Time zone/), { target: { value: 'Asia/Tehran' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create plant' }));
-    return screen.findByRole('dialog', { name: 'Plant created' });
+    submitPlant('P2');
+    return screen.findByTestId('step-result-success');
+  };
+  const createOrganization = () => {
+    show(<OrganizationNewPage />, '/setup/plants/organizations/new');
+    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'NEW' } });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'New Co' } });
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
+    return screen.findByTestId('step-result-success');
   };
 
   beforeEach(() => {
@@ -68,13 +83,15 @@ describe('after creating a plant (owner decision 22 Oct 2026)', () => {
     actAs('SuperAdmin');
   });
 
-  it('refreshes the plant directory and switches to the new plant on request', async () => {
-    const dialog = await createPlant();
+  it('refreshes the plant directory and switches to the new plant on request (the success screen)', async () => {
+    const result = await createPlant();
     expect(client.getQueryState(DIRECTORY_KEY)?.isInvalidated).toBe(true);
-    expect(within(dialog).getByText('Plant B · P2')).toBeTruthy();
-    // the switch is the primary action: it has the focus
-    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Switch to Plant B' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to Plant B' }));
+    expect(result).toHaveTextContent('Plant created');
+    expect(within(result).getByText(/Plant B · P2/)).toBeTruthy();
+    // the switch is the primary action
+    const switchTo = within(result).getByRole('button', { name: 'Switch to Plant B' });
+    expect(switchTo).not.toHaveClass('bg-surface-raised');
+    fireEvent.click(switchTo);
     expect(setSelection).toHaveBeenCalledWith({
       organization: { id: 'o1', code: 'OWN', name: 'Own organization', canEdit: true },
       tenant: { id: 'tenant-b', code: 'P2', name: 'Plant B', organizationId: 'o1', timezone: 'Asia/Tehran', calendarSystem: 'jalali', digits: 'latin', weekStart: 'saturday', canEdit: true },
@@ -83,54 +100,46 @@ describe('after creating a plant (owner decision 22 Oct 2026)', () => {
   });
 
   it('keeps the current plant when the user goes back to the list', async () => {
-    const dialog = await createPlant();
-    expect(within(dialog).getByText(/you stay in Own plant/)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('link', { name: 'Back to Organizations & plants' }));
+    const result = await createPlant();
+    expect(within(result).getByText(/you stay in Own plant/)).toBeTruthy();
+    expect(within(result).getByRole('link', { name: 'View plant' })).toHaveAttribute('href', '/setup/plants/tenant-b/edit');
+    fireEvent.click(within(result).getByRole('link', { name: 'Plant setup' }));
     expect(await screen.findByText('Organizations and plants list')).toBeTruthy();
     expect(setSelection).not.toHaveBeenCalled();
   });
 
-  it('shows server refusals in a red alert and on the field, keeping the input', async () => {
+  it('a server refusal ends on the failure screen; Back to the form returns to the refused field, the input kept', async () => {
     calls = stubV2Fetch((call) => {
       if (call.method === 'POST' && call.url.pathname === '/api/v2/tenants') return jsonResponse(409, errorBody('CODE_EXISTS', 'A plant with this code already exists'));
       if (call.url.pathname === '/api/v2/organizations') return jsonResponse(200, listPage([ORG]));
       return undefined;
     });
     show(<PlantNewPage />, '/setup/plants/new?organizationId=o1');
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'P1' } });
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Plant B' } });
-    fireEvent.change(screen.getByLabelText(/^Time zone/), { target: { value: 'Asia/Tehran' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create plant' }));
-    const alert = await screen.findByTestId('save-failure-alert');
-    expect(alert.querySelector('[data-code="CODE_EXISTS"]')).toBeTruthy();
+    submitPlant('P1');
+    const failure = await screen.findByTestId('step-result-error');
+    expect(failure).toHaveTextContent('The plant was not created');
+    fireEvent.click(within(failure).getByRole('button', { name: 'Back to the form' }));
     expect(await screen.findByText(/This code is already used/)).toBeTruthy();
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Plant B');
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText(/^Code/)).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('ends an organization create in the result dialog with "Add a plant" next', async () => {
+  it('ends an organization create on the success screen with "Add a plant" next; Add another empties the form', async () => {
     actAs('SuperAdmin');
-    show(<OrganizationNewPage />, '/setup/plants/organizations/new');
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'NEW' } });
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'New Co' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Organization created' });
+    const result = await createOrganization();
     expect(client.getQueryState(DIRECTORY_KEY)?.isInvalidated).toBe(true);
-    expect(within(dialog).getByRole('link', { name: 'Next: Add a plant' }).getAttribute('href')).toBe('/setup/plants/new?organizationId=o9');
-    expect(within(dialog).getByRole('link', { name: 'View organization' }).getAttribute('href')).toBe('/setup/plants/organizations/o9/edit');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add another' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(result).toHaveTextContent('Organization created');
+    expect(within(result).getByRole('link', { name: 'Add a plant' }).getAttribute('href')).toBe('/setup/plants/new?organizationId=o9');
+    expect(within(result).getByRole('link', { name: 'View organization' }).getAttribute('href')).toBe('/setup/plants/organizations/o9/edit');
+    fireEvent.click(within(result).getByRole('button', { name: 'Add another' }));
+    expect(screen.queryByTestId('step-result-success')).toBeNull();
     expect((screen.getByLabelText(/^Code/) as HTMLInputElement).value).toBe('');
   });
 
-  it('opens the new organization when the result dialog is dismissed (Esc)', async () => {
+  it('opens the new organization from the success screen', async () => {
     actAs('SuperAdmin');
-    show(<OrganizationNewPage />, '/setup/plants/organizations/new');
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'NEW' } });
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'New Co' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Organization created' });
-    fireEvent.keyDown(dialog, { key: 'Escape' });
+    const result = await createOrganization();
+    fireEvent.click(within(result).getByRole('link', { name: 'View organization' }));
     expect(await screen.findByText('Organization page')).toBeTruthy();
   });
 });

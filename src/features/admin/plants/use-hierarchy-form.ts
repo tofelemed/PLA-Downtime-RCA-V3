@@ -1,47 +1,46 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { useOrganizations } from '@/api/v2/queries/administration-config';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import type { HierarchyFieldErrors } from './hierarchy-fields';
 import { anotherOf, initialValues, organizationBodyOf, plantBodyOf, validateHierarchy, type HierarchyFormValues } from './hierarchy-form-model';
 import { hierarchyFieldErrorsOf, useHierarchyCreate } from './use-hierarchy-create';
-import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
- * State of the create forms (page 44 rulings 10, 13): the values against the form's starting point, the shared
- * unsaved-changes guard (paused while saving and once saved, so the result dialog's links pass), validation, the
- * create calls and "Add another".
+ * State of the create step forms: the values against the form's starting point, the live checks each step's Next waits
+ * for, the shared unsaved-changes guard (paused while saving and once saved, so the success screen's links pass), the
+ * create calls and "Add another". A refusal marks the refused fields.
  */
 export function useHierarchyForm(plant: boolean) {
   const [params] = useLatestSearchParams();
   const [baseline, setBaseline] = useState<HierarchyFormValues>(() => initialValues(params.get('organizationId')));
   const [values, setValues] = useState<HierarchyFormValues>(baseline);
   const [errors, setErrors] = useState<HierarchyFieldErrors>({});
-  const [saved, setSaved] = useState(false);
   const organizations = useOrganizations();
   const writable = useMemo(() => (organizations.data?.items ?? []).filter((org) => org.canAddPlants), [organizations.data]);
+  const create = useHierarchyCreate(organizations.data?.items ?? []);
+  const { confirmLeave } = useUnsavedChangesGuard(hasUnsavedChanges(values, baseline, [create.busy, create.created !== null]));
+  const checks = validateHierarchy(values, plant);
+  const set = (patch: Partial<HierarchyFormValues>) => setValues((current) => ({ ...current, ...patch }));
   const addAnother = () => {
     const next = anotherOf(values);
     setValues(next);
     setBaseline(next);
-    setSaved(false);
     setErrors({});
+    create.reset();
   };
-  const create = useHierarchyCreate(organizations.data?.items ?? [], addAnother);
-  const { confirmLeave } = useUnsavedChangesGuard(hasUnsavedChanges(values, baseline, [create.busy, saved]));
-  const set = (patch: Partial<HierarchyFormValues>) => setValues((current) => ({ ...current, ...patch }));
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const found = validateHierarchy(values, plant);
-    setErrors(found);
-    if (Object.keys(found).length) return;
+  const save = async () => {
+    setErrors(checks);
+    if (Object.keys(checks).length) return;
     try {
       if (plant) await create.plant(plantBodyOf(values));
       else await create.organization(organizationBodyOf(values));
-      setSaved(true);
     } catch (error) {
-      // the alert above the form explains the refusal; the refused fields are marked here
+      // the failure screen explains the refusal; the refused fields are marked when the form is back
       setErrors(hierarchyFieldErrorsOf(error));
     }
   };
-  return { values, errors, set, submit, create, writable, addAnother, confirmLeave };
+  return { values, errors, checks, set, save, create, writable, addAnother, confirmLeave };
 }
+
+export type HierarchyForm = ReturnType<typeof useHierarchyForm>;

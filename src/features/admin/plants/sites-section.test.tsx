@@ -41,11 +41,11 @@ describe('sites of the selected plant (Setup UX Phase 1)', () => {
     actAs('SuperAdmin');
   });
 
-  it('lists name, time zone, day start, default and unit count of the acting plant only', async () => {
+  it('lists name, day start, default and unit count of the acting plant only (the zone is the plant one, not repeated)', async () => {
     show();
     const row = await screen.findByRole('row', { name: /Main site/ });
     expect(within(row).getByText('Default')).toBeTruthy();
-    expect(within(row).getByText('Asia/Tehran')).toBeTruthy();
+    expect(within(row).queryByText('Asia/Tehran')).toBeNull();
     expect(within(row).getByText('06:00')).toBeTruthy();
     expect(within(row).getByText('3')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Sites of Own plant' })).toBeTruthy();
@@ -88,7 +88,7 @@ describe('sites of the selected plant (Setup UX Phase 1)', () => {
 
   it('renames a site with its name only', async () => {
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Rename site North yard' }));
+    fireEvent.click(await screen.findByRole('row', { name: /Rename site North yard/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Rename North yard' });
     expect(within(dialog).queryByLabelText(/^Time zone/)).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'North field' } });
@@ -101,9 +101,10 @@ describe('sites of the selected plant (Setup UX Phase 1)', () => {
   it('is read-only for roles that cannot manage sites', async () => {
     actAs('viewer');
     show();
-    await screen.findByRole('row', { name: /North yard/ });
+    const row = await screen.findByRole('row', { name: /North yard/ });
     expect(screen.queryByRole('button', { name: 'Add site' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Rename site/ })).toBeNull();
+    expect(row).not.toHaveAttribute('tabindex');
+    expect(screen.queryByRole('row', { name: /Rename site/ })).toBeNull();
   });
 });
 

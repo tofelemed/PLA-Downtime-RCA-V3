@@ -54,22 +54,22 @@ describe('Organizations & plants', () => {
 
   const page = () => show('/setup/plants', '/setup/plants', <PlantsPage />);
 
-  // page 44: framed report cards, one help button each (was the ⓘ), no count
-  it('has no header or card descriptions: three framed cards with one help each, the add actions kept', async () => {
+  // owner 14 Dec 2026: framed cards without help, the add actions top right in the header
+  it('has no header or card descriptions: three framed cards without help, New plant and New organization in the header', async () => {
     page();
     await screen.findByRole('row', { name: /Main site/ });
     expect(screen.queryByText(/Companies, the plants they own/)).toBeNull();
     expect(screen.queryByText('Companies that own plants.')).toBeNull();
     expect(screen.queryByText(/Plants you administer/)).toBeNull();
     expect(screen.queryByText(/Units are placed on a site/)).toBeNull();
-    for (const [id, title] of [['organizations-card', 'Organizations'], ['plants-card', 'Plants'], ['sites-card', 'Sites of Own plant']]) {
-      const card = screen.getByTestId(id);
-      expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
-      expect(within(card).getByRole('button', { name: `About this card: ${title}` })).toBeTruthy();
+    for (const id of ['organizations-card', 'plants-card', 'sites-card']) {
+      expect(screen.getByTestId(id)).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     }
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.queryByTestId('record-list-count')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Add organization' })).toHaveAttribute('href', '/setup/plants/organizations/new');
-    expect(within(screen.getByTestId('plants-card')).getByRole('link', { name: 'Add plant' })).toHaveAttribute('href', '/setup/plants/new');
+    expect(screen.getByRole('heading', { level: 1, name: 'Plant setup' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'New organization' })).toHaveAttribute('href', '/setup/plants/organizations/new');
+    expect(screen.getByRole('link', { name: 'New plant' })).toHaveAttribute('href', '/setup/plants/new');
     expect(screen.getByRole('button', { name: 'Add site' })).toBeTruthy();
     expect(within(screen.getByRole('row', { name: /Main site/ })).getByText('Default')).toHaveClass('whitespace-nowrap');
   });
@@ -100,13 +100,12 @@ describe('Organizations & plants', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Delete organization Own organization?' })).toBeTruthy();
   });
 
-  // page 44 ruling 8: one description line instead of the ⓘ, 40 px fields; no day start field (Task 1.5)
-  it('Add site dialog: what the plant gives every site as its description, 420 px, focus in Name, 40 px, Esc closes', async () => {
+  // the shared dialog shell, no description line (owner 14 Dec 2026); no day start field (Task 1.5)
+  it('Add site dialog: no description line, focus in Name, 40 px, Esc closes', async () => {
     page();
     fireEvent.click(await screen.findByRole('button', { name: 'Add site' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add site to Own plant' });
-    expect(dialog).toHaveClass('sm:max-w-[420px]');
-    expect(within(dialog).getByText(/Sites use the plant’s time zone and production day/)).toBeTruthy();
+    expect(within(dialog).queryByText(/Sites use the plant’s time zone and production day/)).toBeNull();
     expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText(/^Name/)));
     expect(within(dialog).getByRole('form', { name: 'Add site' })).not.toHaveClass('[&_input]:h-9');
@@ -118,18 +117,19 @@ describe('Organizations & plants', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('Rename site dialog: name only, focus in Name', async () => {
+  it('Rename site dialog: the whole row opens it, name only, focus in Name', async () => {
     page();
-    fireEvent.click(await screen.findByRole('button', { name: 'Rename site Main site' }));
+    fireEvent.click(await screen.findByRole('row', { name: /Rename site Main site/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Rename Main site' });
-    expect(within(dialog).getByText(/only the name changes/)).toBeTruthy();
+    expect(within(dialog).queryByText(/only the name changes/)).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText(/^Name/)));
     expect(within(dialog).queryByLabelText(/^Time zone/)).toBeNull();
   });
 
-  it('Add plant page has no description', async () => {
+  it('New plant page has no description; its parent Plant setup is a link', async () => {
     show('/setup/plants/new', '/setup/plants/new', <PlantNewPage />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Add plant' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'New plant' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Plant setup' })).toHaveAttribute('href', '/setup/plants');
     expect(screen.queryByText('A plant is a site with its own users, units and data.')).toBeNull();
   });
 

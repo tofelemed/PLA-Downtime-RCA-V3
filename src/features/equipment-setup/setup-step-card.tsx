@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
@@ -12,77 +12,96 @@ import { StepRecord } from './step-record';
 
 const DENIED = 'Your role cannot open this page.';
 
+interface StepPartProps {
+  step: SetupStep;
+  selection: SetupSelection;
+  allowed: boolean;
+  /** the guide's next step: its page button is the primary one */
+  next: boolean;
+}
+
 /**
- * The step's page outlined with ↗ (its name visible, "Go to <page>" for screen readers) and its related pages flat with
- * ↗; no primary (ruling 8). A page the role cannot open keeps its button, disabled, with the reason beside it; a related
- * page the role cannot open is left out (UI review 43.1: each link follows its page's own gate).
+ * The step's buttons at the row end (owner 14 Dec 2026): its related pages, then its own page, grey and small; the next
+ * step's page button is the primary one. A page the role cannot open keeps its button, disabled, the reason on hover; a
+ * related page the role cannot open is left out (UI review 43.1: each link follows its page's own gate).
  */
-function StepLinks({ step, selection, allowed }: { step: SetupStep; selection: SetupSelection; allowed: boolean }) {
+function StepButtons({ step, selection, allowed, next }: StepPartProps) {
   const capabilities = useCapabilities();
   const reasonId = `setup-step-${step.id}-denied`;
   if (!allowed) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button size="sm" variant="outline" disabled aria-label={`Go to ${step.page}`} aria-describedby={reasonId}>
-          {step.page}
-          <ExitGlyph />
-        </Button>
+      <>
         <DisabledReason id={reasonId} reason={DENIED} />
-      </div>
+        <Button size="sm" variant="secondary" disabled aria-label={`Go to ${step.page}`} aria-describedby={reasonId}>
+          {step.page}
+        </Button>
+      </>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <Button asChild size="sm" variant="outline">
-        <Link to={step.to(selection)} aria-label={`Go to ${step.page}`}>
+    <>
+      {openRelatedLinks(step, capabilities).map((link) => (
+        <Button key={link.label} asChild size="sm" variant="secondary">
+          <Link to={link.to}>{link.label}</Link>
+        </Button>
+      ))}
+      <Button asChild size="sm" variant={next ? 'default' : 'secondary'}>
+        <Link to={step.to(selection)} aria-label={`Go to ${step.page}`} data-next-step={next ? '' : undefined}>
           {step.page}
-          <ExitGlyph />
         </Link>
       </Button>
-      {openRelatedLinks(step, capabilities).map((link) => (
-        <Link key={link.label} to={link.to} className="text-sm font-medium text-primary hover:underline">
-          {link.label}
-          <ExitGlyph />
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-/** The step's hint (S5: what is left on its record once the guide links it) and its links. */
-function StepFoot({ step, selection, allowed }: { step: SetupStep; selection: SetupSelection; allowed: boolean }) {
-  const hint = stepHintOf(step, selection);
-  return (
-    <>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      <div className="pt-1">
-        <StepLinks step={step} selection={selection} allowed={allowed} />
-      </div>
     </>
   );
 }
 
-/** One step of the phase (ruling 7): its number muted, title, "Optional", the readiness badge, what to do, the check, the links. */
-export function SetupStepCard({ step, unitId }: { step: SetupStep; unitId: string }) {
-  const allowed = canOpenStep(step, useCapabilities());
+/** What to do, what to check and (with its record) what is left: one line each, on the title's hover and focus. */
+function StepTitle({ step, selection }: Omit<StepPartProps, 'allowed' | 'next'>) {
   const words = useSiteWords();
+  const hint = stepHintOf(step, selection);
+  const lines = [words(step.action), `Check: ${words(step.verify)}`, ...(hint ? [hint] : [])];
   return (
-    <li aria-labelledby={`setup-step-${step.id}`} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-t py-3.5 first:border-t-0 first:pt-1">
-      <span aria-hidden className="pt-0.5 text-sm tabular-nums text-muted-foreground">
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <h3 id={`setup-step-${step.id}`} tabIndex={0} className="cursor-help truncate rounded-sm text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {step.title}
+          </h3>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-[420px] space-y-1 text-xs" data-testid="setup-step-info">
+          {lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+/**
+ * One step of the phase as one compact row (owner 14 Dec 2026): its number muted, the title (what to do and the check on
+ * hover), "Optional" and the readiness badge, and the step's buttons at the row end.
+ */
+export function SetupStepCard({ step, unitId, next = false }: { step: SetupStep; unitId: string; next?: boolean }) {
+  const allowed = canOpenStep(step, useCapabilities());
+  return (
+    <li aria-labelledby={`setup-step-${step.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t py-2 first:border-t-0 first:pt-0 last:pb-0" data-testid={`setup-step-row-${step.id}`}>
+      <span aria-hidden className="w-5 shrink-0 text-[13px] tabular-nums text-muted-foreground">
         <NumberText value={GUIDE_STEPS.indexOf(step) + 1} />
       </span>
-      <div className="min-w-0 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 id={`setup-step-${step.id}`} className="font-semibold">{step.title}</h3>
-          {step.optional && <StatusBadge tone="neutral">Optional</StatusBadge>}
-          <StepReadinessBadge stepId={step.id} />
-        </div>
-        <p className="text-sm">{words(step.action)}</p>
-        <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Check:</span> {words(step.verify)}</p>
-        <StepRecord step={step} unitId={unitId} enabled={allowed}>
-          {(selection) => <StepFoot step={step} selection={selection} allowed={allowed} />}
-        </StepRecord>
-      </div>
+      <StepRecord step={step} unitId={unitId} enabled={allowed}>
+        {(selection) => (
+          <>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <StepTitle step={step} selection={selection} />
+              {step.optional && <StatusBadge tone="neutral">Optional</StatusBadge>}
+              <StepReadinessBadge stepId={step.id} />
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <StepButtons step={step} selection={selection} allowed={allowed} next={next} />
+            </div>
+          </>
+        )}
+      </StepRecord>
     </li>
   );
 }
