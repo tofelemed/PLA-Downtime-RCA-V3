@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaPortfolioRowView, RcaPortfolioView } from '@/api/v2/types/rca-portfolio';
 import { actAs } from '@/test/acting-user';
-import { actionParts, bandSummary, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, statusCasesHref, verdictParts } from './portfolio-model';
+import { actionParts, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, realizedVerifiable, statusCasesHref, verdictParts } from './portfolio-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -20,7 +20,7 @@ function ReliabilityHeader() {
 }
 
 const UNIT = '11111111-1111-4111-8111-111111111111';
-const NOW = Date.parse('2026-10-20T10:00:30Z');
+const WINDOW = { from: '2026-09-20T10:01:00.000Z', to: '2026-10-20T10:01:00.000Z' };
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const value = (currency: string, amount: string | null) =>
   ({ currency, amount, valuedLines: 2, unvaluedLines: 0, status: amount === null ? 'unvalued' : 'valued' }) as const;
@@ -76,22 +76,28 @@ describe('item 2.1 cause portfolio', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('filters come from the URL with safe defaults; the query is a minute-stable window naming no currency (USD only)', () => {
-    expect(portfolioFiltersFromParams(new URLSearchParams('days=7&causeKind=x&unitId=bad'))).toEqual({ days: 90, causeKind: 'root', unitId: '' });
+  it('the cause kind comes from the URL with a safe default; the query is the header window and unit, naming no currency (USD only)', () => {
+    expect(portfolioFiltersFromParams(new URLSearchParams('days=7&causeKind=x&unitId=bad'))).toEqual({ causeKind: 'root' });
     const chosen = portfolioFiltersFromParams(new URLSearchParams(`days=365&causeKind=direct&unitId=${UNIT}`));
-    expect(paramsFromPortfolioFilters(chosen)).toEqual({ days: '365', causeKind: 'direct', unitId: UNIT });
-    expect(portfolioQuery(chosen, NOW)).toEqual({ from: '2025-10-20T10:01:00.000Z', to: '2026-10-20T10:01:00.000Z', causeKind: 'direct', unitIds: [UNIT] });
-    expect(portfolioQuery(portfolioFiltersFromParams(new URLSearchParams()), NOW)).not.toHaveProperty('currency');
+    expect(paramsFromPortfolioFilters(chosen)).toEqual({ causeKind: 'direct' });
+    expect(paramsFromPortfolioFilters({ causeKind: 'root' })).toEqual({});
+    expect(portfolioQuery(chosen, WINDOW, UNIT)).toEqual({ ...WINDOW, causeKind: 'direct', unitIds: [UNIT] });
+    expect(portfolioQuery(chosen, WINDOW, null)).toEqual({ ...WINDOW, causeKind: 'direct' });
+    expect(portfolioQuery({ causeKind: 'root' }, WINDOW, null)).not.toHaveProperty('currency');
     expect(portfolioCasesHref('cc-1')).toBe('/rca?causeCodeId=cc-1');
     expect(portfolioCasesHref(null)).toBeNull();
     expect(caseHref('c 1', 'links')).toBe('/rca/c%201/links');
   });
 
-  it('page 23: the no-code row names its kind; a status count opens that status; the phone summary in the options’ words', () => {
+  it('page 23: the no-code row names its kind; a status count opens that status', () => {
     expect(['root', 'direct', 'contributing'].map((kind) => noCodeLabel(kind as 'root'))).toEqual(['No root-cause code', 'No direct-cause code', 'No contributing-cause code']);
     expect(statusCasesHref('b', 'Closure Review')).toBe('/rca?causeCodeId=b&status=Closure+Review');
-    expect(bandSummary({ days: 90, causeKind: 'root' }, 'All units')).toBe('All units · Last 90 days · Root causes');
-    expect(bandSummary({ days: 365, causeKind: 'contributing' }, 'EXT1 — Extruder1')).toBe('EXT1 — Extruder1 · Last 365 days · Contributing causes');
+  });
+
+  it('owner P03 D14: a realised figure only while no action of the row reads "Not enough evidence yet"', () => {
+    const counts = { effective: 1, notEffective: 1, insufficientEvidence: 0, pending: 3 };
+    expect(realizedVerifiable({ effectiveness: counts })).toBe(true);
+    expect(realizedVerifiable({ effectiveness: { ...counts, insufficientEvidence: 1 } })).toBe(false);
   });
 
   it('screenshot check F2: action and verdict counts keep only their non-zero parts (each fact once)', () => {
@@ -117,8 +123,8 @@ describe('item 2.1 cause portfolio', () => {
     expect(within(first).getByTestId('portfolio-claimed')).not.toHaveTextContent('USD');
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
     expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3 fewer recurrences than expected · 1 investigation');
-    expect(within(first).getByTestId('portfolio-actions')).toHaveTextContent('1 overdue');
-    const details = within(first).getByText('Newest investigations').closest('details') as HTMLDetailsElement;
+    expect(within(first).getByText('1 overdue')).toBeInTheDocument();
+    const details = within(first).getByTestId('portfolio-sample') as HTMLDetailsElement;
     details.open = true;
     expect(within(details).getByRole('link', { name: 'Loss lines and events of Trip b' })).toHaveAttribute('href', '/rca/case-b/links');
     // never a client total of the three figures (1,500.50 + 900 = 2,400.50)
@@ -155,7 +161,7 @@ describe('item 2.1 cause portfolio', () => {
     expect(screen.getByTestId('dashboard-rca-portfolio')).toHaveAttribute('href', '/reliability/portfolio');
   });
 
-  it('cleanup (page 23): the band names its fields by their options; the note and value basis in the card help; currency in the headings', async () => {
+  it('cleanup (page 23): no band, the cause kind top right; the note and value basis in the card help; currency in the headings', async () => {
     renderAt('/reliability/portfolio');
     await screen.findByTestId('portfolio');
     expect(screen.queryByText(/Approved loss linked to investigations by coded cause/)).toBeNull();
@@ -163,9 +169,9 @@ describe('item 2.1 cause portfolio', () => {
     expect(screen.queryByText(/Value basis/)).toBeNull();
     expect(screen.queryByTestId('portfolio-controls')).toBeNull();
     expect(screen.queryByTestId('portfolio-count')).toBeNull();
-    const band = screen.getByRole('group', { name: 'Reliability scope' });
-    for (const name of ['Units', 'Investigations opened', 'Group by']) expect(within(band).getByRole('combobox', { name })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Last 90 days' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Reliability scope' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Group by' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Last 90 days' })).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Claimed avoided (USD)' })).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Loss, cause, action and outcome' });
