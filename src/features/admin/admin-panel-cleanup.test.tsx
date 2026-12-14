@@ -99,24 +99,24 @@ describe('Admin panel cleanup (25 Oct 2026)', () => {
     expect(await screen.findByText('Rules page')).toBeTruthy();
   });
 
-  it('plant settings: cards with their help, no "Settings of" line, preview without the zone suffix', async () => {
+  it('plant settings: label/value cards with Edit, no "?" and no "Settings of" line, preview without the zone suffix', async () => {
     wrap(<SettingsPage />, '/setup/plant-settings');
-    expect(await screen.findByTestId('save-week-start')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Edit date and number display' })).toBeTruthy();
     expect(screen.queryByText(/Settings of HDPE plant/)).toBeNull();
     expect(screen.queryByText(/Applies to every screen and PDF export/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Date and number display' })).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole('radio', { name: /Saturday/ })).toBeChecked());
+    expect(screen.queryByRole('button', { name: /About this card/ })).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('reporting-week-values')).toHaveTextContent('Saturday'));
     expect(screen.getByTestId('calendar-preview').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect(screen.getByTestId('plant-timezone')).toHaveTextContent('Asia/Tehran');
   });
 
-  it('plant settings read-only (production accountant, page 62 Ask 62.1): values as text, no disabled radios, no Save', async () => {
+  it('plant settings read-only (production accountant, page 62 Ask 62.1): values as text, no radios, Edit closed', async () => {
     actAs('production_accountant');
     wrap(<SettingsPage />, '/setup/plant-settings');
-    expect(await screen.findByTestId('calendar-settings-read-only')).toHaveTextContent('Gregorian');
-    await waitFor(() => expect(screen.getByTestId('week-start-value')).toHaveTextContent('Saturday'));
+    expect(await screen.findByTestId('display-settings-values')).toHaveTextContent('Gregorian');
+    await waitFor(() => expect(screen.getByTestId('reporting-week-values')).toHaveTextContent('Saturday'));
     expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit reporting week' })).toBeDisabled();
   });
 
   it('attribute page: one card; Delete attribute confirm opens; a read-only user sees the values as text', async () => {

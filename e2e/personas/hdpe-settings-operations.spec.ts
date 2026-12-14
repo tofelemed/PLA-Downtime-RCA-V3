@@ -20,12 +20,28 @@ interface ValueReport { data: { total: { currencies: Array<{ currency: string; a
 
 test.setTimeout(90_000);
 
-async function saveSettings(page: Page, button: Locator): Promise<void> {
-  if (!(await button.isEnabled())) return;
+/** Plant settings' edit dialogs (owner 14 Dec 2026): the options of their selects and the words of the card rows. */
+const CALENDAR_OPTION = { gregorian: /^Gregorian/, persian: /^Persian, Jalali/ } as const;
+const CALENDAR_NAME = { gregorian: 'Gregorian', persian: 'Persian (Jalali / Shamsi)' } as const;
+const DIGIT_OPTION = { latin: /^Latin digits/, persian: /^Persian digits/ } as const;
+const WEEK_NAME = { saturday: 'Saturday', monday: 'Monday' } as const;
+
+async function pickOption(page: Page, dialog: Locator, field: RegExp, option: RegExp | string): Promise<void> {
+  await dialog.getByRole('combobox', { name: field }).click();
+  await page.getByRole('option', { name: option, exact: typeof option === 'string' }).click();
+}
+
+/** Save the dialog when something changed (one PATCH per changed setting), else cancel it; it closes either way. */
+async function saveDialog(page: Page, dialog: Locator): Promise<void> {
+  const button = dialog.getByRole('button', { name: 'Save', exact: true });
+  if (!(await button.isEnabled())) {
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    return;
+  }
   const response = page.waitForResponse((r) => r.url().endsWith(`${PLANT_PATH}/display-settings`) && r.request().method() === 'PATCH');
   await button.click();
   expect((await response).status()).toBe(200);
-  await expect(button).toBeDisabled();
+  await expect(dialog).toBeHidden();
 }
 
 async function assertWeeklyBuckets(token: string, unitId: string, day: number): Promise<void> {
@@ -77,20 +93,23 @@ test('plant calendar, digits and reporting week propagate to dates and server we
       { calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday', weekday: 6 },
     ] as const) {
       await page.goto('/setup/plant-settings');
-      await page.locator(`#calendar-${preference.calendarSystem}`).click();
-      await page.locator(`#digits-${preference.digits}`).click();
-      await saveSettings(page, page.getByRole('button', { name: 'Save', exact: true }).first());
-      await page.locator(`#week-${preference.weekStart}`).click();
-      await saveSettings(page, page.getByTestId('save-week-start'));
+      await page.getByRole('button', { name: 'Edit date and number display' }).click();
+      const display = page.getByTestId('display-settings-dialog');
+      await pickOption(page, display, /^Calendar/, CALENDAR_OPTION[preference.calendarSystem]);
+      await pickOption(page, display, /^Digits/, DIGIT_OPTION[preference.digits]);
+      await saveDialog(page, display);
+      await page.getByRole('button', { name: 'Edit reporting week' }).click();
+      const week = page.getByTestId('reporting-week-dialog');
+      await pickOption(page, week, /First day of the week/, WEEK_NAME[preference.weekStart]);
+      await saveDialog(page, week);
       const saved = await call<DisplaySettings>(manager.token, 'GET', PLANT_PATH);
       expect(saved.status).toBe(200);
       expect(saved.body).toMatchObject({ calendarSystem: preference.calendarSystem, digits: preference.digits, weekStart: preference.weekStart });
       await assertPlantDate(page, saved.body);
       await assertWeeklyBuckets(manager.token, unit!.id, preference.weekday);
       await page.goto('/setup/plant-settings');
-      for (const id of [`calendar-${preference.calendarSystem}`, `digits-${preference.digits}`, `week-${preference.weekStart}`]) {
-        await expect(page.locator(`#${id}`)).toBeChecked();
-      }
+      await expect(page.getByTestId('display-settings-values')).toContainText(CALENDAR_NAME[preference.calendarSystem]);
+      await expect(page.getByTestId('reporting-week-values')).toContainText(WEEK_NAME[preference.weekStart]);
     }
   } finally {
     const { calendarSystem, digits, weekStart } = original.body;

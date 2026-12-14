@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
@@ -57,7 +57,7 @@ const page = (path: string, client: QueryClient) => (
 const show = (path = '/setup/hierarchy') => render(page(path, new QueryClient({ defaultOptions: { queries: { retry: false } } })));
 const backOf = (link: HTMLElement) => new URLSearchParams((link.getAttribute('href') ?? '').split('?')[1]).get('back');
 
-// Page 48 (owner D24): eyebrow header, the band, one framed card, names as links, the neutral plant badge, wrapping rows
+// Page 48 (owner D24; CPA standard 14 Dec 2026): the entry header with tabs and search, one framed tree table, rows that open
 describe('page 48 · Plant hierarchy', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
@@ -70,51 +70,67 @@ describe('page 48 · Plant hierarchy', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and the title, no breadcrumb', async () => {
+  it('header: the eyebrow, the entry title "Plant setup", the entry tabs and the unlabelled search top right; no band, no breadcrumb', async () => {
     show();
     await screen.findByRole('list', { name: 'Plant hierarchy' });
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Configuration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Plant hierarchy' })).toBeInTheDocument();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Plant setup' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('aria-current', 'page');
+    expect(within(header).getByRole('searchbox', { name: 'Search units and assets' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Hierarchy scope' })).toBeNull();
+    // the band's "Organizations & plants ↗" exit went: that page is the entry's first tab
+    expect(document.querySelector('[data-exit-glyph]')).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
   });
 
-  it('band: the unlabelled search and, for tenant administrators, "Organizations & plants ↗" at its end', async () => {
-    const { unmount } = show();
-    const band = screen.getByRole('group', { name: 'Hierarchy scope' });
-    expect(within(band).getByRole('searchbox', { name: 'Search units and assets' })).toBeInTheDocument();
-    expect(screen.queryByText('Search', { selector: 'p, label:not(.sr-only)' })).toBeNull();
-    const plants = within(band).getByRole('link', { name: 'Organizations & plants' });
-    expect(plants).toHaveAttribute('href', '/setup/plants');
-    expect(plants.querySelector('[data-exit-glyph]')).not.toBeNull();
-    unmount();
-    actAs('master_data_admin');
-    show();
-    expect(within(screen.getByRole('group', { name: 'Hierarchy scope' })).queryByRole('link')).toBeNull();
-  });
-
-  it('card: framed, titleless on screen, one help button, the tree inside', async () => {
+  it('card: framed, titleless on screen, no "?", the tree table inside with its grey column head', async () => {
     show();
     const tree = await screen.findByRole('list', { name: 'Plant hierarchy' });
     const card = screen.getByTestId('hierarchy-card');
     expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(card).toContainElement(tree);
     expect(within(card).getByRole('heading', { level: 2, name: 'Plant hierarchy' })).toHaveClass('sr-only');
-    expect(within(card).getAllByRole('button', { name: 'About this card: Plant hierarchy' })).toHaveLength(1);
+    expect(within(card).queryByRole('button', { name: /About this card/ })).toBeNull();
+    const head = within(card).getByTestId('hierarchy-head');
+    expect(head).toHaveClass('bg-surface-raised', 'uppercase');
+    expect(head).toHaveTextContent('NameCode');
   });
 
-  it('names are links: the unit row opens the unit with the way back; no "Open" button; Add asset stays', async () => {
+  it('one value per cell: the name, then the code in its own column; the name links to the unit with the way back; Add asset stays', async () => {
     show();
-    const unit = await screen.findByRole('link', { name: 'Open unit HDPE Extruder 1 · Extruder1' });
-    expect(unit).toHaveTextContent('HDPE Extruder 1 · Extruder1');
+    const unit = await screen.findByRole('link', { name: 'Open unit HDPE Extruder 1' });
+    expect(unit).toHaveTextContent(/^HDPE Extruder 1$/);
+    const row = unit.closest('[data-testid="hierarchy-row"]') as HTMLElement;
+    expect(within(row).getByTestId('hierarchy-code')).toHaveTextContent('Code: Extruder1');
     expect(unit.getAttribute('href')).toContain('/master-data/units/u1');
     expect(decodeURIComponent(unit.getAttribute('href') ?? '')).toContain('back=/setup/hierarchy');
     expect(screen.queryByRole('link', { name: 'Open' })).toBeNull();
-    expect(screen.queryByText('Open', { selector: 'a, button' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Add asset to HDPE Extruder 1' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Unit HDPE Extruder 1 · Extruder1' }));
+    expect(screen.getByRole('link', { name: 'Add asset to HDPE Extruder 1' })).toHaveClass('h-7');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Unit HDPE Extruder 1' }));
     const asset = await screen.findByRole('link', { name: 'Open asset Main drive and gearbox' });
-    expect(asset).toHaveTextContent('Main drive and gearbox · EXT1-Main');
+    expect(asset).toHaveTextContent(/^Main drive and gearbox$/);
+    expect(within(asset.closest('[data-testid="hierarchy-row"]') as HTMLElement).getByTestId('hierarchy-code')).toHaveTextContent('EXT1-Main');
+  });
+
+  it('a click anywhere on a unit row opens the unit; a click on its button does not', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/setup/hierarchy']}>
+          <Routes>
+            <Route path="/setup/hierarchy" element={<HierarchyPage />} />
+            <Route path="/master-data/units/:id" element={<p>Unit page</p>} />
+            <Route path="/master-data/assets/new" element={<p>New asset</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const row = (await screen.findByRole('link', { name: 'Open unit HDPE Extruder 1' })).closest('[data-testid="hierarchy-row"]') as HTMLElement;
+    expect(row).toHaveClass('cursor-pointer');
+    fireEvent.click(within(row).getByRole('button', { name: 'Expand Unit HDPE Extruder 1' }));
+    expect(screen.queryByText('Unit page')).toBeNull();
+    fireEvent.click(within(row).getByTestId('hierarchy-code'));
+    expect(await screen.findByText('Unit page')).toBeInTheDocument();
   });
 
   it('"Selected plant" is a neutral status badge', async () => {
@@ -123,18 +139,16 @@ describe('page 48 · Plant hierarchy', () => {
     expect(screen.getByText('Selected plant')).toHaveAttribute('data-tone', 'neutral');
   });
 
-  // UI review 48.4: the actions wrap only when the row cannot hold them, and then to the row's end, not under the name
-  it('phone: names never truncate below 640 px; the actions sit at the row end and wrap only when needed', async () => {
+  // UI review 48.4: below 640 px a name never truncates; the actions keep the row's end column and wrap there
+  it('phone: names never truncate below 640 px; the code column folds away; the actions sit in the row end column', async () => {
     show();
     await screen.findByRole('list', { name: 'Plant hierarchy' });
     const nameBox = screen.getAllByTestId('hierarchy-name').find((box) => box.textContent === 'Plant: HDPE plant') as HTMLElement;
     expect(nameBox.className.split(' ')).not.toContain('truncate');
-    const row = nameBox.parentElement as HTMLElement;
-    const actions = row.querySelector('[data-testid="hierarchy-actions"]') as HTMLElement;
-    expect(actions.className.split(' ')).not.toContain('basis-full');
-    expect(actions.className.split(' ')).not.toContain('ps-12');
-    expect(actions).toHaveClass('ms-auto', 'justify-end', 'flex-wrap');
-    expect(row).toHaveClass('flex-wrap');
+    const row = nameBox.closest('[data-testid="hierarchy-row"]') as HTMLElement;
+    expect(row).toHaveClass('grid', 'text-[13px]');
+    expect(within(row).getByTestId('hierarchy-code')).toHaveClass('hidden', 'sm:block');
+    expect(within(row).getByTestId('hierarchy-actions')).toHaveClass('justify-end', 'flex-wrap');
   });
 
   // UI review 48.2: the selected plant opens whenever it becomes the selected one, unless the reader closed it
@@ -143,25 +157,27 @@ describe('page 48 · Plant hierarchy', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { rerender } = render(page('/setup/hierarchy', client));
     await screen.findByRole('list', { name: 'Plant hierarchy' });
-    expect(screen.queryByText('HDPE Extruder 1 · Extruder1')).toBeNull();
+    expect(screen.queryByText('HDPE Extruder 1')).toBeNull();
     selected.known = true;
     rerender(page('/setup/hierarchy', client));
-    expect(await screen.findByText('HDPE Extruder 1 · Extruder1')).toBeInTheDocument();
+    expect(await screen.findByText('HDPE Extruder 1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse Plant HDPE plant' }));
-    expect(screen.queryByText('HDPE Extruder 1 · Extruder1')).toBeNull();
+    expect(screen.queryByText('HDPE Extruder 1')).toBeNull();
     expect(screen.getByRole('button', { name: 'Expand Plant HDPE plant' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   // UI review 48.5: results link as the tree does and return to the results with the search words kept
-  it('search results: names link as in the tree and carry the way back with the words', async () => {
+  it('search results: the shared table (name, code, type, unit), names link as in the tree with the way back', async () => {
     show('/setup/hierarchy?q=ext');
-    const results = await screen.findByRole('list', { name: 'Search results' });
+    const results = await screen.findByRole('table', { name: 'Search results' });
+    expect(within(results).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Code', 'Type', 'Unit']);
     const asset = within(results).getByRole('link', { name: 'Open asset Main drive and gearbox' });
     expect(asset.getAttribute('href')).toContain('/master-data/assets/a1');
     expect(backOf(asset)).toBe('/setup/hierarchy?q=ext');
-    const unit = within(results).getByRole('link', { name: 'Open unit HDPE Extruder 1 · Extruder1' });
+    const unit = within(results).getByRole('link', { name: 'Open unit HDPE Extruder 1' });
     expect(backOf(unit)).toBe('/setup/hierarchy?q=ext');
-    expect(asset).toHaveClass('font-medium', 'focus-visible:ring-2');
+    expect(asset).toHaveClass('focus-visible:ring-2');
+    expect(asset).not.toHaveClass('font-medium');
   });
 
   it('errors: a failed units read and a failed search each say so with Retry', async () => {
@@ -183,41 +199,42 @@ describe('page 48 · Plant hierarchy', () => {
   it('roles: a manager approver sees no "Add unit", unit names as text and asset names as links', async () => {
     actAs('manager_approver');
     show();
-    expect(await screen.findByText('HDPE Extruder 1 · Extruder1')).toBeInTheDocument();
+    expect(await screen.findByText('HDPE Extruder 1')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Add unit to HDPE plant' })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Open unit/ })).toBeNull();
-    expect(screen.getAllByTestId('hierarchy-name').some((box) => box.textContent === 'Unit: HDPE Extruder 1 · Extruder1')).toBe(true);
+    expect(screen.getAllByTestId('hierarchy-name').some((box) => box.textContent === 'Unit: HDPE Extruder 1')).toBe(true);
     expect(screen.getByRole('link', { name: 'Add asset to HDPE Extruder 1' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Unit HDPE Extruder 1 · Extruder1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Unit HDPE Extruder 1' }));
     expect(await screen.findByRole('link', { name: 'Open asset Main drive and gearbox' })).toBeInTheDocument();
   });
 
   it('roles: a master-data administrator sees "Add unit", unit links and asset links', async () => {
     actAs('master_data_admin');
     show();
-    expect(await screen.findByRole('link', { name: 'Open unit HDPE Extruder 1 · Extruder1' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Open unit HDPE Extruder 1' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add unit to HDPE plant' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Unit HDPE Extruder 1 · Extruder1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Unit HDPE Extruder 1' }));
     expect(await screen.findByRole('link', { name: 'Open asset Main drive and gearbox' })).toBeInTheDocument();
   });
 
   it('roles: a manager approver reads unit names in the search results as text, asset names as links', async () => {
     actAs('manager_approver');
     show('/setup/hierarchy?q=ext');
-    const results = await screen.findByRole('list', { name: 'Search results' });
+    const results = await screen.findByRole('table', { name: 'Search results' });
     expect(within(results).queryByRole('link', { name: /^Open unit/ })).toBeNull();
-    expect(within(results).getByText('HDPE Extruder 1 · Extruder1')).toBeInTheDocument();
+    expect(within(results).getByText('HDPE Extruder 1')).toBeInTheDocument();
     expect(within(results).getByRole('link', { name: 'Open asset Main drive and gearbox' })).toBeInTheDocument();
   });
 
-  it('search hint: more matches name only the lists the reader may open', async () => {
+  it('more matches: the card’s one "!" names only the lists the reader may open; no text under the table', async () => {
     state.moreMatches = true;
     const { unmount } = show('/setup/hierarchy?q=ext');
-    expect(await screen.findByText('More matches exist; refine the search, or use the Production units and Assets lists.')).toBeInTheDocument();
+    expect(await screen.findByTestId('hierarchy-more-matches')).toHaveAccessibleName('More matches exist; refine the search, or use the Production units and Assets lists.');
+    expect(screen.queryByText(/More matches exist/)).toBeNull();
     unmount();
     actAs('manager_approver');
     show('/setup/hierarchy?q=ext');
-    expect(await screen.findByText('More matches exist; refine the search, or use the Assets list.')).toBeInTheDocument();
+    expect(await screen.findByTestId('hierarchy-more-matches')).toHaveAccessibleName('More matches exist; refine the search, or use the Assets list.');
   });
 
   it('roles (Ask 47.2): a manager approver opens the tree; an operator is refused under the eyebrow', async () => {

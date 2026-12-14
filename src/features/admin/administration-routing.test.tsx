@@ -56,26 +56,28 @@ describe('moved administration pages', () => {
   });
   it('a manager retains Settings access without getting plant administration or branding', async () => {
     actAs('manager_approver'); show('/settings?unitId=u1#display');
-    expect(await screen.findByRole('group', { name: 'Calendar system' })).toBeInTheDocument();
+    expect(await screen.findByTestId('display-settings-values')).toHaveTextContent('Calendar');
     // 10 Dec 2026: Plant settings is Configuration › Plant setup's second tab
     expect(screen.getByTestId('location')).toHaveTextContent('/setup/plant-settings?unitId=u1#display');
     expect(screen.queryByRole('navigation', { name: 'Admin panel' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();
-    // calendar and digits, week start, weekend days (Task 1.6)
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(3));
+    // owner 14 Dec 2026: one Edit per card (calendar and digits; week start and weekend days, Task 1.6)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit reporting week' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Edit date and number display' })).toBeEnabled();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
   it('a production accountant reads Plant settings through the Settings deep link, display and week read only (page 62 Ask 62.1)', async () => {
     actAs('production_accountant'); show('/settings');
-    // read-only users see the values as text, not disabled radios (cleanup 25 Oct 2026)
-    expect(await screen.findByTestId('calendar-settings-read-only')).toHaveTextContent('Calendar system');
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    // read-only users see the values as text and a closed Edit (cleanup 25 Oct 2026; owner 14 Dec 2026)
+    expect(await screen.findByTestId('display-settings-values')).toHaveTextContent('Calendar');
+    expect(screen.getByRole('button', { name: 'Edit date and number display' })).toBeDisabled();
     expect(screen.queryByRole('radio')).toBeNull();
   });
   it('a viewer is refused Plant settings under "Configuration", in the current words (page 62 Ask 62.1 (a), 10 Dec 2026)', async () => {
     actAs('viewer'); show('/settings');
     expect(await screen.findByText('Your roles in this plant do not include Plant settings.')).toBeInTheDocument();
-    const header = screen.getByRole('heading', { level: 1, name: 'Plant settings' }).closest('header') as HTMLElement;
+    // the entry's title since 14 Dec 2026; the refusal names the tab
+    const header = screen.getByRole('heading', { level: 1, name: 'Plant setup' }).closest('header') as HTMLElement;
     expect(within(header).getByText('Configuration')).toBeInTheDocument();
   });
 });

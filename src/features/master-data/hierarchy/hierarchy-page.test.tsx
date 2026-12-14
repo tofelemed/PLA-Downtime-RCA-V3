@@ -38,26 +38,26 @@ describe('plant hierarchy page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  // page 48 rulings 3, 4, 10: the search and the link moved into the band; the card's one help replaces the ⓘ
-  it('has no header or section description; the tree is in a card with one help; the band holds the search and Organizations & plants', async () => {
+  // owner 14 Dec 2026: the search sits top right in the header beside the entry tabs; no band, no "?", no description
+  it('has no header or section description; the tree is in a card without "?"; the header holds the search', async () => {
     show();
     const tree = await screen.findByRole('list', { name: 'Plant hierarchy' });
     expect(screen.queryByText('Organization, plants, units and assets of the plants you can work in.')).toBeNull();
     expect(screen.queryByText(/are managed in/)).toBeNull();
     const card = screen.getByTestId('hierarchy-card');
     expect(card).toContainElement(tree);
-    expect(within(card).getByRole('button', { name: 'About this card: Plant hierarchy' })).toBeTruthy();
-    const band = screen.getByRole('group', { name: 'Hierarchy scope' });
-    expect(within(band).getByRole('link', { name: 'Organizations & plants' })).toHaveAttribute('href', '/setup/plants');
-    expect(within(band).getByRole('searchbox', { name: 'Search units and assets' })).toHaveClass('h-8');
+    expect(within(card).queryByRole('button', { name: /About this card/ })).toBeNull();
+    expect(within(screen.getByRole('banner')).getByRole('searchbox', { name: 'Search units and assets' })).toHaveClass('h-8');
   });
 
-  // page 48 ruling 5: the name is the link ("Open" goes), the other actions stay
-  it('names a unit once when its code repeats its name; the name opens it; actions stay', async () => {
+  // page 48 ruling 5: the name is the link ("Open" goes), the other actions stay; the code has its own column (14 Dec 2026)
+  it('names a unit once in the name column, its code in the code column; the name opens it; actions stay', async () => {
     show();
-    expect(await screen.findByText('EXT-Line2', { exact: true })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Open unit EXT-Line2' })).toHaveTextContent(/^EXT-Line2$/);
+    // one value per cell: the name in its column, the code in the code column
+    expect(screen.getAllByText('EXT-Line2', { exact: true }).map((cell) => cell.closest('[data-testid]')?.getAttribute('data-testid'))).toEqual(['hierarchy-name', 'hierarchy-code']);
     expect(screen.queryByText('EXT-Line2 · EXT-Line2')).toBeNull();
-    expect(screen.getByText('HDPE Extruder 1 · Extruder1')).toBeTruthy();
+    expect(screen.getByText('HDPE Extruder 1', { exact: true })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open unit EXT-Line2' })).toHaveTextContent('EXT-Line2');
     expect(screen.getByRole('link', { name: 'Add unit to HDPE plant' })).toBeTruthy();
   });
@@ -66,7 +66,7 @@ describe('plant hierarchy page', () => {
     show();
     await screen.findByRole('list', { name: 'Plant hierarchy' });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search units and assets' }), { target: { value: 'EXT' } });
-    expect(await screen.findByRole('list', { name: 'Search results' }, { timeout: 3000 })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Search results' }, { timeout: 3000 })).toBeTruthy();
   });
 
   it('codeAndName compares code and name without case or spaces', () => {
