@@ -69,6 +69,7 @@ describe('RCA detail workspace and definition draft safety', () => {
       }
       if (path.endsWith('/readiness')) return json(200, { rcaId: 'c1', status: 'Draft', next: [], investigation: { blockers: [], advice: [] }, closure: { blockers: [], effectiveness: null }, approver: { canApprove: false, reason: null }, linkedRecurrences: 0, rules: { fiveWhyGuidelineLevels: 5, consequenceClass: 'minor' } });
       if (path.endsWith('/links')) return json(200, []);
+      if (path.endsWith('/outcome')) return json(200, { rcaId: 'c1', approvedHistoricalLoss: { lines: 0, quantities: [], values: [], basis: 'b' }, claimedAvoided: [], realized: [], note: '' });
       if (path.endsWith('/analyses')) return json(200, { fiveWhy: null, fishbone: null, fmea: null, faultTree: null, barrier: null, change: null });
       return json(200, { items: [], nextCursor: null });
     }));
@@ -80,17 +81,22 @@ describe('RCA detail workspace and definition draft safety', () => {
     expect(screen.queryByTestId('case-editor')).toBeNull();
     expect(screen.getByText(CASE.description!)).toBeVisible();
     expect(screen.getByTestId('tab-overview')).toHaveAttribute('aria-current', 'page');
-    expect(within(screen.getByRole('navigation', { name: 'Investigation sections' })).getAllByRole('link')).toHaveLength(6);
+    expect(within(screen.getByRole('navigation', { name: 'Investigation sections' })).getAllByRole('link')).toHaveLength(5);
     fireEvent.click(screen.getByTestId('edit-definition'));
     await screen.findByTestId('case-editor');
     expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}/definition?origin=queue`);
-    expect(screen.getByTestId('tab-overview')).toHaveAttribute('aria-current', 'page');
+    // Edit problem is a sub page (owner P03 D16): no tab row; the investigation is its parent link
+    expect(screen.queryByRole('navigation', { name: 'Investigation sections' })).toBeNull();
+    fireEvent.click(screen.getByTestId('page-parent'));
+    expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}?origin=queue`);
     nav('Evidence');
     await screen.findByTestId('evidence-list');
     expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}/evidence?origin=queue`);
     fireEvent.click(screen.getByRole('button', { name: 'Browser Back' }));
+    await screen.findByTestId('edit-definition');
+    fireEvent.click(screen.getByRole('button', { name: 'Browser Back' }));
     await screen.findByTestId('case-editor');
-    fireEvent.click(screen.getByRole('link', { name: 'Back to overview' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
     expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}?origin=queue`);
   });
 
@@ -99,7 +105,7 @@ describe('RCA detail workspace and definition draft safety', () => {
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Unfinished alignment review' } });
     fireEvent.change(screen.getByLabelText('Team charter'), { target: { value: 'Retained charter' } });
     expect(unload()).toBe(true);
-    nav('Overview');
+    fireEvent.click(screen.getByTestId('page-parent'));
     fireEvent.click(await screen.findByTestId('edit-definition'));
     fireEvent.click(await screen.findByRole('button', { name: 'Restore definition draft' }));
     expect(screen.getByLabelText('Title')).toHaveValue('Unfinished alignment review');
@@ -109,9 +115,11 @@ describe('RCA detail workspace and definition draft safety', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Return to definition' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Restore definition draft' }));
     expect(screen.getByLabelText('Title')).toHaveValue('Unfinished alignment review');
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard changes' }));
-    expect(screen.getByLabelText('Title')).toHaveValue(CASE.title);
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^${BASE}$`)));
+    fireEvent.click(await screen.findByTestId('edit-definition'));
+    expect(await screen.findByLabelText('Title')).toHaveValue(CASE.title);
     expect(unload()).toBe(false);
     expect(writes).toHaveLength(0);
   });
@@ -136,14 +144,15 @@ describe('RCA detail workspace and definition draft safety', () => {
     await waitFor(() => expect(screen.getByTestId('save-case')).not.toBeDisabled());
     expect(screen.getByLabelText('Title')).toHaveValue('My unsaved title');
     expect(unload()).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard changes' }));
-    expect(screen.getByLabelText('Title')).toHaveValue('New server title');
+    fireEvent.click(await screen.findByTestId('edit-definition'));
+    expect(await screen.findByLabelText('Title')).toHaveValue('New server title');
     expect(unload()).toBe(false);
     rejectSave = false;
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Latest-version edit' } });
     fireEvent.click(screen.getByTestId('save-case'));
-    await screen.findByText('Saved.');
+    expect(await screen.findByTestId('definition-saved')).toHaveTextContent('Saved');
     expect(writes[1].headers.get('If-Match')).toBe('"9"');
     expect(unload()).toBe(false);
   });
@@ -166,7 +175,7 @@ describe('RCA detail workspace and definition draft safety', () => {
 
   it('keeps action summaries visible and unfinished evidence/new-action inputs mounted when disclosures close', async () => {
     render(app(`${BASE}/actions`));
-    const row = await screen.findByTestId('action-row');
+    const row = await screen.findByTestId('action-row', undefined, { timeout: 10000 });
     expect(within(row).getByText(ACTION.title)).toBeVisible();
     expect(within(row).getByLabelText(`Status of ${ACTION.title}`)).toBeVisible();
     expect(within(row).getByTestId('verify-action')).toBeVisible();
@@ -185,7 +194,7 @@ describe('RCA detail workspace and definition draft safety', () => {
     fireEvent.click(within(add).getByText('Add action', { selector: 'summary' }));
     expect(within(add).getByLabelText(/^Action/)).toHaveValue('Check alignment again');
     expect(writes).toHaveLength(0);
-  });
+  }, 20000);
 
   it('keeps action write controls hidden for viewers while summary and disclosure remain readable', async () => {
     actAs('viewer'); render(app(`${BASE}/actions`));

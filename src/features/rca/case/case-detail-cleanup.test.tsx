@@ -44,18 +44,17 @@ describe('investigation detail cleanup: section explanations sit behind the ⓘ'
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('Links & outcome: no description paragraphs; the "never added up" rule is behind the Outcome ⓘ', () => {
+  it('Linked records: no description paragraphs; the outcome is on Overview now (owner P03 D8)', () => {
     wrap(<LinksPage />);
-    expect(screen.queryByText(/three separate figures, never added up/)).toBeNull();
     expect(screen.queryByText(/occurrences this investigation covers/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Outcome' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: Outcome' })).toBeNull();
     expect(screen.getByRole('button', { name: 'About this card: Links' })).toBeInTheDocument();
   });
 
-  it('History: no description; ⓘ next to the title', () => {
+  it('History: no description and no "?" (owner P03 §6)', () => {
     wrap(<HistoryPage />);
     expect(screen.queryByText(/with who made it and when/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: History' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: History' })).toBeNull();
   });
 
   it('Analysis methods: the instruction moves to the help; the link to the definition stays (page 19 ruling 23)', () => {

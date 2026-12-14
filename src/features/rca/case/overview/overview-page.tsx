@@ -1,55 +1,45 @@
-import { useRcaActions, useRcaAnalyses } from '@/api/v2/queries/rca-cases';
-import type { RcaCaseView } from '@/api/v2/types/rca';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { progressSteps } from '../../model/case-progress';
-import { useRcaFormat } from '../../use-rca-format';
+import { useScrollToHash } from '@/features/ux-kit/use-scroll-to-hash';
+import { OutcomePanel } from '../../outcome-panel';
 import { useCaseWorkspace } from '../case-context';
-import { CaseCard } from '../components/case-card';
-import { CaseColumns } from '../components/case-columns';
-import { useScrollToWorkflow } from '../workflow/workflow-anchor';
-import { WorkflowPanel } from '../workflow/workflow-panel';
-import { CaseStepper } from './case-stepper';
-import { DefinitionSummary } from './definition-summary';
-import { PROGRESS_HELP } from './progress-help';
-import { TeamSummary } from './team-summary';
+import { WORKFLOW_ANCHOR } from '../workflow/workflow-anchor';
+import { ClosureCard } from './closure-card';
+import { NextStepCard } from './next-step-card';
+import { ProblemCard } from './problem-card';
 
-function Progress({ rca }: { rca: RcaCaseView }) {
-  const analyses = useRcaAnalyses(rca.id);
-  const actions = useRcaActions(rca.id);
-  const { shortDay } = useRcaFormat();
-  const hasRecord = Object.values(analyses.data ?? {}).some((record) => record !== null);
-  const approvedAt = rca.closureApprovedAt ?? rca.actualCloseDate;
-  const steps = progressSteps(rca, hasRecord, actions.isError ? 'error' : actions.data, approvedAt ? shortDay(approvedAt) : undefined);
-  return <CaseStepper status={rca.status} steps={steps} />;
-}
+/** DOM id of the Outcome card: the "Approved loss" label and the old `/links#outcome` open it. */
+export const OUTCOME_ANCHOR = 'outcome';
+
+const ROW_CLASS = 'grid items-start gap-4 xl:grid-cols-2';
 
 /**
- * Overview of a case: progress and the saved definition (main), workflow and team (side column from 1280 px). The
- * re-evaluate notice sits in the shell's notes slot under the case strip (page 19 ruling 7). Progress is marked as a
- * guide (Ask 6 A): its step rules are in its help, the gate is the Workflow card.
+ * Overview of an investigation (owner P03 D7, D8; rca-sme O1: why → what next → did it work), as a bento without empty
+ * space. Open: Next step | Problem, then Closure & effectiveness | Outcome. Closed: Closure & effectiveness (the
+ * `#rca-workflow` anchor) | Problem, then Outcome across. `#rca-workflow` and `#outcome` scroll to their card.
  */
 export function OverviewPage() {
   const { rca } = useCaseWorkspace();
-  useScrollToWorkflow();
+  useScrollToHash();
+  if (rca.status === 'Closed') {
+    return (
+      <div className="space-y-4" data-testid="overview-layout" data-stage="closed">
+        <div className={ROW_CLASS}>
+          <ClosureCard id={WORKFLOW_ANCHOR} />
+          <ProblemCard />
+        </div>
+        <OutcomePanel rcaId={rca.id} id={OUTCOME_ANCHOR} />
+      </div>
+    );
+  }
   return (
-    <div className="space-y-4">
-      <CaseColumns
-        testId="overview-layout"
-        main={
-          <>
-            <CaseCard title="Progress" status={<StatusBadge tone="neutral">Guide</StatusBadge>} help={PROGRESS_HELP}>
-              <Progress rca={rca} />
-            </CaseCard>
-            <DefinitionSummary />
-          </>
-        }
-        side={
-          <>
-            <WorkflowPanel />
-            <TeamSummary />
-          </>
-        }
-      />
+    <div className="space-y-4" data-testid="overview-layout" data-stage="open">
+      <div className={ROW_CLASS}>
+        <NextStepCard />
+        <ProblemCard />
+      </div>
+      <div className={ROW_CLASS}>
+        <ClosureCard />
+        <OutcomePanel rcaId={rca.id} id={OUTCOME_ANCHOR} />
+      </div>
     </div>
   );
 }

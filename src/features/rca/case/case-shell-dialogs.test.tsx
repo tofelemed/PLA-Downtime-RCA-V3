@@ -15,12 +15,10 @@ import { workspaceOf } from './workspace-of';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { DefinitionSummary } = await import('./overview/definition-summary');
-const { CaseExportMenu } = await import('./case-export-menu');
-const { MoveControls } = await import('./workflow/move-controls');
+const { CaseMoreMenu } = await import('./case-more-menu');
+const { MoveButtons } = await import('./workflow/workflow-moves');
 const { DefinitionPage } = await import('./definition/definition-page');
 const { CauseItem } = await import('./causes/cause-item');
-const { ReevaluateNotice } = await import('./overview/reevaluate-notice');
 const { AddLinkForm } = await import('../links/add-link-form');
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -75,8 +73,8 @@ function renderInCase(node: ReactNode, rca: RcaCaseView = CASE) {
 }
 
 /** The open dialog: its title, the secondary button before the primary one, and Esc closes it. */
-async function expectDialog(title: string, primary: string, secondary = 'Cancel') {
-  const dialog = await screen.findByRole('alertdialog');
+async function expectDialog(title: string, primary: string, secondary = 'Cancel', role: 'alertdialog' | 'dialog' = 'alertdialog') {
+  const dialog = await screen.findByRole(role);
   expect(within(dialog).getByRole('heading', { name: title })).toBeInTheDocument();
   const buttons = within(dialog).getAllByRole('button').map((button) => button.textContent?.trim());
   expect(buttons.indexOf(secondary)).toBeGreaterThanOrEqual(0);
@@ -84,9 +82,15 @@ async function expectDialog(title: string, primary: string, secondary = 'Cancel'
   return dialog;
 }
 
-async function expectEscCloses() {
+async function expectEscCloses(role: 'alertdialog' | 'dialog' = 'alertdialog') {
   await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole(role)).toBeNull());
+}
+
+/** Opens the header's More menu and picks an item. */
+async function pickFromMore(item: string) {
+  await userEvent.click(screen.getByRole('button', { name: 'More' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: item }));
 }
 
 describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
@@ -100,9 +104,10 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('Delete investigation (Definition card, page 19 ruling 12): destructive confirm, one-line description, Cancel focused, Esc closes', async () => {
-    renderInCase(<DefinitionSummary />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+  it('Delete… (More, owner P03 D6): destructive confirm, one-line description, Cancel focused, Esc closes', async () => {
+    renderInCase(<CaseMoreMenu />);
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).endsWith('/links'))).toBe(true));
+    await pickFromMore('Delete…');
     const dialog = await expectDialog('Delete this investigation?', 'Delete investigation');
     expect(within(dialog).getByRole('button', { name: 'Delete investigation' }).className).toMatch(/destructive/);
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
@@ -110,37 +115,42 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     await expectEscCloses();
   });
 
-  it('Accept the investigation (workflow move): confirm names the move, Esc closes without moving', async () => {
+  it('Accept and start monitoring… (header move): its confirm dialog names the move, Esc closes without moving', async () => {
     const fetch = vi.mocked(globalThis.fetch);
-    renderInCase(<MoveControls readiness={READINESS} />);
+    renderInCase(<MoveButtons readiness={READINESS} />);
     fireEvent.click(screen.getByTestId('workflow-move-monitoring'));
-    const dialog = await expectDialog('Accept the investigation?', 'Accept the investigation');
-    expect(within(dialog).getByRole('button', { name: 'Accept the investigation' })).toHaveFocus();
-    await expectEscCloses();
+    await expectDialog('Accept the investigation?', 'Accept and start monitoring', 'Cancel', 'dialog');
+    await expectEscCloses('dialog');
     expect(fetch.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
   });
 
-  it('workflow reason and residual risk: labelled textareas (3 rows) with their explanation as a hint (page 19 ruling 9)', () => {
+  it('Request closure… asks the residual risk (required) in its dialog; Back to analysis… asks the reason; no text box stays open', async () => {
     const closing = { ...READINESS, status: 'Monitoring', next: [{ to: 'Closure Review', gates: ['closure_request'] }, { to: 'Analysis', gates: ['note'] }] } as unknown as RcaCaseReadinessView;
-    renderInCase(<MoveControls readiness={closing} />, { ...CASE, status: 'Monitoring' });
-    expect(screen.getByLabelText('Residual risk (for the closure request)')).toHaveAttribute('rows', '3');
-    expect(screen.getByLabelText('Residual risk (for the closure request)')).toHaveAccessibleDescription(/spare seal kept on site/);
-    expect(screen.getByLabelText('Reason (to go back, reject or reopen)')).toHaveAttribute('rows', '3');
-    expect(screen.getByLabelText('Reason (to go back, reject or reopen)')).toHaveAccessibleDescription('Required for these moves: say why, in a sentence.');
-    expect(screen.queryByRole('button', { name: 'About Reason (to go back, reject or reopen)' })).toBeNull();
+    renderInCase(<MoveButtons readiness={closing} />, { ...CASE, status: 'Monitoring' });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByTestId('workflow-move-closure-review'));
+    const request = await screen.findByTestId('workflow-dialog-closure-review');
+    expect(within(request).getByLabelText(/Residual risk/)).toHaveAttribute('rows', '3');
+    expect(within(request).getByTestId('workflow-confirm-closure-review')).toBeDisabled();
+    fireEvent.change(within(request).getByLabelText(/Residual risk/), { target: { value: 'Spare seal kept on site' } });
+    expect(within(request).getByTestId('workflow-confirm-closure-review')).toBeEnabled();
+    await expectEscCloses('dialog');
+    fireEvent.click(screen.getByTestId('workflow-move-analysis'));
+    const back = await screen.findByTestId('workflow-dialog-analysis');
+    expect(within(back).getByLabelText(/Reason/)).toBeInTheDocument();
+    expect(within(back).getByTestId('workflow-confirm-analysis')).toBeDisabled();
   });
 
-  it('Discard changes (definition): destructive confirm with "Keep editing", Esc keeps the edits', async () => {
+  it('Cancel with changes (Edit problem): destructive confirm with "Keep editing", Esc keeps the edits; Cancel before Save', async () => {
     renderInCase(<DefinitionPage />);
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Edited title' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     const dialog = await expectDialog('Discard your changes?', 'Discard changes', 'Keep editing');
     expect(within(dialog).getByRole('button', { name: 'Discard changes' }).className).toMatch(/destructive/);
     await expectEscCloses();
     expect(screen.getByLabelText('Title')).toHaveValue('Edited title');
-    const bar = screen.getByTestId('definition-save-bar');
-    const order = within(bar).getAllByRole('button').map((button) => button.textContent);
-    expect(order).toEqual(['Discard changes', 'Save investigation']);
+    const header = screen.getByRole('heading', { level: 1, name: 'Edit problem' }).closest('header') as HTMLElement;
+    expect(within(header).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Save']);
   });
 
   it('Delete cause: destructive confirm naming the action, Esc closes', async () => {
@@ -151,9 +161,10 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     await expectEscCloses();
   });
 
-  it('Dismiss re-evaluation (overview notice): required labelled Reason focused on open, confirm disabled until written, Esc closes', async () => {
-    renderInCase(<ReevaluateNotice />, { ...CASE, status: 'Closed' });
-    fireEvent.click(await screen.findByTestId('dismiss-recommendation'));
+  it('Dismiss the re-evaluation… (More on a recurring closed case): required labelled Reason focused on open, confirm disabled until written', async () => {
+    renderInCase(<CaseMoreMenu />, { ...CASE, status: 'Closed' });
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes('/rca-recommendations'))).toBe(true));
+    await pickFromMore('Dismiss the re-evaluation…');
     const dialog = await expectDialog('Dismiss this recommendation?', 'Dismiss recommendation');
     expect(within(dialog).getByLabelText(/Reason/)).toHaveAttribute('rows', '3');
     await waitFor(() => expect(within(dialog).getByLabelText(/Reason/)).toHaveFocus());
@@ -182,12 +193,13 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('Export menu (band end, page 19 ruling 3): opens with its items and Esc closes it', async () => {
-    renderInCase(<CaseExportMenu />);
-    await userEvent.click(screen.getByRole('button', { name: 'Export' }));
+  it('More (header, owner P03 D6): Export data and Copy link, Esc closes it', async () => {
+    renderInCase(<CaseMoreMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: 'Evidence (CSV)' })).toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: 'Copy link to this investigation' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Copy link' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Create investigation task' })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });

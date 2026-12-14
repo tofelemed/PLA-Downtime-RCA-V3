@@ -1,6 +1,7 @@
 import type { RcaTransitionBody } from '@/api/v2/queries/rca-commands';
 import type { RcaStatus } from '@/api/v2/types/rca';
 import type { RcaCaseReadinessView, RcaGateIssue } from '@/api/v2/types/rca-workflow';
+import { stageIndexOf } from './case-stages';
 
 /** Statuses after the investigation was accepted: the team is fixed (CA1 independence of the approver). */
 export const TEAM_LOCKED_STATUSES: readonly string[] = ['Monitoring', 'Closure Review', 'Closed'];
@@ -21,20 +22,21 @@ export interface WorkflowMove {
   gate: 'investigation' | 'closure' | null;
 }
 
+/** The header's move labels (owner P03 D6): a move that opens a dialog (a reason, the residual risk, a confirmation) ends in "…". */
 const LABELS: Readonly<Record<string, string>> = {
   'Draft>In Progress': 'Start the investigation',
-  'In Progress>Draft': 'Back to draft',
+  'In Progress>Draft': 'Back to draft…',
   'In Progress>Analysis': 'Move to analysis',
-  'Analysis>In Progress': 'Back to investigation',
-  'Analysis>Monitoring': 'Accept the investigation and start monitoring',
-  'Published>In Progress': 'Back to investigation',
+  'Analysis>In Progress': 'Back to investigation…',
+  'Analysis>Monitoring': 'Accept and start monitoring…',
+  'Published>In Progress': 'Back to investigation…',
   'Published>Analysis': 'Move to analysis',
-  'Published>Monitoring': 'Accept the investigation and start monitoring',
-  'Monitoring>Analysis': 'Back to analysis',
-  'Monitoring>Closure Review': 'Request closure',
-  'Closure Review>Monitoring': 'Reject the closure',
-  'Closure Review>Closed': 'Approve the closure',
-  'Closed>Analysis': 'Reopen the investigation',
+  'Published>Monitoring': 'Accept and start monitoring…',
+  'Monitoring>Analysis': 'Back to analysis…',
+  'Monitoring>Closure Review': 'Request closure…',
+  'Closure Review>Monitoring': 'Reject the closure…',
+  'Closure Review>Closed': 'Approve the closure…',
+  'Closed>Analysis': 'Reopen…',
 };
 
 function gateOf(to: RcaStatus, gates: readonly string[]): WorkflowMove['gate'] {
@@ -97,6 +99,57 @@ export function moveBlockedReason(move: WorkflowMove, blockers: readonly RcaGate
   if (move.needsNote && input.note.trim() === '') return `Write a reason ${notePurposeOf(move)}.`;
   if (move.needsResidualRisk && input.residualRisk.trim() === '') return 'Write the residual risk to request closure.';
   return blockers.length > 0 ? 'Clear the blockers above first.' : null;
+}
+
+/** The move's name without the dialog's "…" ("Request closure"), for the Next step title and the dialog. */
+export const moveName = (move: Pick<WorkflowMove, 'label'>) => move.label.replace(/…$/, '');
+
+/**
+ * The header's primary move (owner P03 D6): a move to a later stage. A move to an earlier one goes back or rejects (grey),
+ * except reopening a closed investigation, which is the one move left there. Read from the stage order, not the gates:
+ * the server asks a reason for some moves back only.
+ */
+export const isForwardMove = (move: Pick<WorkflowMove, 'from' | 'to'>) => move.from === 'Closed' || stageIndexOf(move.to) > stageIndexOf(move.from);
+
+/** The next move of the investigation: the first forward move the server offers from its status; null when none. */
+export function nextMoveOf(readiness: Pick<RcaCaseReadinessView, 'status' | 'next'>): WorkflowMove | null {
+  return workflowMoves(readiness).find(isForwardMove) ?? null;
+}
+
+/** The text a move's dialog asks for: a reason, the residual risk, or only a confirmation (with an optional note). */
+export type MoveDialogKind = 'reason' | 'residualRisk' | 'confirm';
+
+/**
+ * The dialog a move opens, or null when the header button runs it at once (Start the investigation, Move to analysis). A
+ * move back the server takes without a reason still confirms first, with an optional note, as one click never goes back.
+ */
+export function moveDialogOf(move: WorkflowMove): MoveDialogKind | null {
+  if (move.needsNote) return 'reason';
+  if (move.needsResidualRisk) return 'residualRisk';
+  return moveConfirmation(move, move.from) || !isForwardMove(move) ? 'confirm' : null;
+}
+
+/**
+ * Who decides when the user cannot, in the server's words (R4): "An independent manager approver decides: you are not
+ * independent of the investigation (team lead)." or "Closure is approved by a manager approver.".
+ */
+export function approverReasonText(reason: string | null): string {
+  if (!reason) return 'An independent manager approver decides.';
+  if (reason.startsWith('not ')) return `An independent manager approver decides: you are ${reason}.`;
+  return `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`;
+}
+
+/**
+ * Why a header move is disabled, said on hover (owner P03 D6, R4): an approver move for someone who cannot decide (the
+ * server's independence reason), else the server's blockers of its gate in words; the residual risk of a closure request is
+ * asked in its dialog, so it never blocks the button. Null when the move can be opened.
+ */
+export function moveDisabledReason(move: WorkflowMove, readiness: RcaCaseReadinessView, text: (issue: RcaGateIssue) => string): string | null {
+  if (move.needsApprover && !readiness.approver.canApprove) return approverReasonText(readiness.approver.reason);
+  const blockers = blockersOf(move, readiness, '').filter((issue) => !(move.needsResidualRisk && issue.field === 'residualRisk'));
+  if (blockers.length === 0) return null;
+  const count = blockers.length === 1 ? '1 blocker' : `${blockers.length} blockers`;
+  return `${count}: ${blockers.map(text).join(' · ')}`;
 }
 
 /** True when the move has what it needs on screen (the server re-checks every gate). */

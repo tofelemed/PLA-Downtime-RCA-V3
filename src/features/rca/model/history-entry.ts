@@ -17,8 +17,10 @@ export interface HistoryResolvers {
   day: (value: string) => string;
   /** title of a recommendation of the case, null when it is gone */
   recommendation: (id: string) => string | null;
-  /** "CODE — name" of a cause-library code, null when it is not readable */
+  /** the name of a cause-library code (never its code, owner P03 D13), null when it is not readable */
   causeCode: (id: string) => string | null;
+  /** opt-in: a linked record in words ("Stop · 1 Nov 08:40"), null when the link is not readable */
+  link?: (linkType: string, targetId: string) => string | null;
 }
 
 /**
@@ -31,13 +33,15 @@ const INTERNAL_FIELDS = new Set(['id', 'rcaId', 'tenantId', 'targetId', 'targetR
 export const visibleChangedFields = (fields: readonly string[]): string[] => fields.filter((field) => !INTERNAL_FIELDS.has(field));
 
 /** Services that act without a user, in words ("System (data repair)"). */
-const SERVICE_LABELS: Readonly<Record<string, string>> = { data_repair: 'data repair', rca: 'RCA automation' };
+const SERVICE_LABELS: Readonly<Record<string, string>> = { data_repair: 'data repair', rca: 'RCA automation', gateway: 'OT', mqtt: 'OT' };
 
 export interface HistoryValueLine {
   field: string;
   label: string;
   from: string;
   to: string;
+  /** opt-in: the change in words instead of "from → to" ("Root cause written"; owner P03 D13) */
+  text?: string;
 }
 
 const USER_FIELDS = new Set(['ownerId', 'teamLeadId']);
@@ -81,14 +85,34 @@ export function historyValueText(entry: Pick<RcaHistoryEntryView, 'entityType'>,
   return typeof value === 'number' || typeof value === 'boolean' ? String(value) : 'set';
 }
 
-/** The small before / after values of an entry, labelled, in the server's order. */
+const lengthOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
+
+/**
+ * A long text the server records by its length only (`rootCauseLength`), in words (owner P03 D13): "Root cause written"
+ * when it was empty, "… cleared" when it is emptied, else "… changed". Never "89 characters".
+ */
+export function lengthChangeText(field: string, from: unknown, to: unknown): string {
+  const name = historyFieldLabel(field).replace(/\s*\(characters\)$/, '');
+  if (lengthOf(from) === 0) return `${name} written`;
+  return lengthOf(to) === 0 ? `${name} cleared` : `${name} changed`;
+}
+
+/** The small before / after values of an entry, labelled, in the server's order; text lengths in words. */
 export function historyValueLines(entry: RcaHistoryEntryView, resolve: HistoryResolvers): HistoryValueLine[] {
   return Object.entries(entry.values).map(([field, change]) => ({
     field,
     label: historyFieldLabel(field),
     from: historyValueText(entry, field, change.from, resolve),
     to: historyValueText(entry, field, change.to, resolve),
+    ...(field.endsWith('Length') ? { text: lengthChangeText(field, change.from, change.to) } : {}),
   }));
+}
+
+/** The record a link entry names ("Stop · 1 Nov 08:40"), from the stored link type and target; null for other entries. */
+export function historyLinkText(entry: Pick<RcaHistoryEntryView, 'entityType' | 'detail'>, resolve: HistoryResolvers): string | null {
+  if (entry.entityType !== 'rca_case_link' || !resolve.link) return null;
+  const { linkType, targetId } = entry.detail;
+  return typeof linkType === 'string' && typeof targetId === 'string' ? resolve.link(linkType, targetId) : null;
 }
 
 /** Who acted: the person's name, the service, or "Former user" when the user is not readable any more. */

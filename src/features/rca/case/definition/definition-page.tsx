@@ -1,68 +1,63 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { UiIcon } from '@/lib/icons';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { TEAM_LOCKED_STATUSES } from '../../model/case-workflow';
 import { buildDefinitionPatch } from '../../model/rca-form';
 import { useRcaFormat } from '../../use-rca-format';
 import { useCaseWorkspace } from '../case-context';
+import { CaseSubPageFrame } from '../case-sub-page-frame';
 import { CaseCard } from '../components/case-card';
 import { DefinitionFields } from '../overview/definition-fields';
 import { TeamEditor } from '../overview/team-editor';
-import { teamHelp } from '../overview/team-help';
 import { useCasePatch } from '../use-case-patch';
 import { DefinitionDraftNotice } from './definition-draft-notice';
-import { definitionHelp } from './definition-info';
 import { useDefinitionDraft, type DefinitionEditorDraft } from './use-definition-draft';
 
-interface SaveBarProps {
+interface HeaderActionsProps {
   draft: DefinitionEditorDraft;
   pending: boolean;
-  saved: boolean;
   onSave: () => void;
   onDiscard: () => void;
 }
 
-/** Saved state left; Discard (secondary) left of Save (primary) on the right. */
-function SaveBar({ draft, pending, saved, onSave, onDiscard }: SaveBarProps) {
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-2" data-testid="definition-save-bar">
-      {saved && <span role="status" className="mr-auto text-sm text-muted-foreground">Saved.</span>}
-      {draft.dirty && (
-        <ConfirmDialog
-          trigger={<Button variant="outline" disabled={pending}>Discard changes</Button>}
-          title="Discard your changes?"
-          description="The definition and team go back to the saved investigation."
-          confirmLabel="Discard changes"
-          cancelLabel="Keep editing"
-          destructive
-          onConfirm={onDiscard}
-        />
-      )}
-      <Button disabled={!draft.editable || !draft.dirty || draft.form.title.trim() === '' || pending} onClick={onSave} data-testid="save-case">
-        Save investigation
-      </Button>
-    </div>
-  );
-}
-
-function BackToOverview() {
+/** Cancel (grey: back to Overview, asking first when there are changes) and Save (primary), top right (owner P03 D16). */
+function HeaderActions({ draft, pending, onSave, onDiscard }: HeaderActionsProps) {
   const { basePath } = useCaseWorkspace();
   const { search } = useLocation();
+  const navigate = useNavigate();
+  const overview = `${basePath}${search}`;
+  const cancel = draft.dirty ? (
+    <ConfirmDialog
+      trigger={<Button variant="secondary" disabled={pending} data-testid="cancel-definition">Cancel</Button>}
+      title="Discard your changes?"
+      description="The problem and team go back to the saved investigation."
+      confirmLabel="Discard changes"
+      cancelLabel="Keep editing"
+      destructive
+      onConfirm={() => { onDiscard(); navigate(overview); }}
+    />
+  ) : (
+    <Button asChild variant="secondary" data-testid="cancel-definition">
+      <Link to={overview}>Cancel</Link>
+    </Button>
+  );
   return (
-    <Link to={`${basePath}${search}`} className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
-      <UiIcon.previous aria-hidden="true" className="h-4 w-4" />
-      Back to overview
-    </Link>
+    <>
+      {cancel}
+      <Button disabled={!draft.editable || !draft.dirty || draft.form.title.trim() === '' || pending} onClick={onSave} data-testid="save-case">
+        Save
+      </Button>
+    </>
   );
 }
 
 /**
- * `/rca/:caseId/definition`: the definition editor (page 19 ruling 16) — "Back to overview", the draft notes, the
- * definition in titled parts, the Team card and the save bar. It uses the original scalar command; status remains a
- * separate workflow action.
+ * `/rca/:caseId/definition`, "Edit problem" (owner P03 D16): a sub page of the investigation — "<investigation> › Edit
+ * problem", the label row, Cancel and Save top right — with the draft notes, the problem fields and the team. It uses the
+ * original scalar command; status remains a workflow move in the workspace header.
  */
 export function DefinitionPage() {
   const { rca, readOnly } = useCaseWorkspace();
@@ -77,18 +72,18 @@ export function DefinitionPage() {
     const result = await patch.save(buildDefinitionPatch(draft.form, draft.timezone), draft.rowVersion).catch(() => null);
     if (result) { draft.reset(result); setSaved(true); }
   };
+  const actions = readOnly ? undefined : <HeaderActions draft={draft} pending={patch.isPending} onSave={() => void save()} onDiscard={discard} />;
+  const savedBadge = saved ? <StatusBadge tone="success" role="status" data-testid="definition-saved">Saved</StatusBadge> : undefined;
   return (
-    <div className="space-y-4" data-testid="case-definition-page">
-      <BackToOverview />
+    <CaseSubPageFrame title="Edit problem" actions={actions} titleAside={savedBadge} testId="case-definition-page">
       <DefinitionDraftNotice draft={draft} />
-      <CaseCard title="Investigation definition" help={definitionHelp('editor')}>
+      {patch.error && <FriendlyErrorAlert error={patch.error} />}
+      <CaseCard title="Problem">
         <DefinitionFields form={draft.form} onChange={change} readOnly={!draft.editable} disabled={patch.isPending} />
       </CaseCard>
-      <CaseCard title="Team" help={teamHelp('editor')}>
+      <CaseCard title="Team">
         <TeamEditor value={draft.form} onChange={change} readOnly={!draft.editable || teamLocked} disabled={patch.isPending} />
       </CaseCard>
-      {patch.error && <FriendlyErrorAlert error={patch.error} />}
-      {!readOnly && <SaveBar draft={draft} pending={patch.isPending} saved={saved} onSave={() => void save()} onDiscard={discard} />}
-    </div>
+    </CaseSubPageFrame>
   );
 }

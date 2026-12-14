@@ -13,7 +13,9 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { EventCaseSection } = await import('./pages/event-case-section');
 const { OutcomePanel } = await import('./outcome-panel');
-const { OverviewPage } = await import('./case/overview/overview-page');
+const { NextStepCard } = await import('./case/overview/next-step-card');
+const { WorkflowMoves } = await import('./case/workflow/workflow-moves');
+const { ProblemCard } = await import('./case/overview/problem-card');
 const { DefinitionPage } = await import('./case/definition/definition-page');
 const { FiveWhyTool } = await import('./case/analysis/tools/five-why/five-why-tool');
 const { RecommendationBadges } = await import('./components/recommendation-badges');
@@ -65,10 +67,13 @@ const reviewReadiness = (canApprove: boolean) => ({
   approver: { canApprove, reason: canApprove ? null : 'not independent of the investigation (team lead)' },
 });
 
-/** A GET answer of the overview: readiness, analyses or an empty list. */
+const NO_OUTCOME = { rcaId: 'c1', approvedHistoricalLoss: { lines: 0, quantities: [], values: [], basis: 'b' }, claimedAvoided: [], realized: [], note: '' };
+
+/** A GET answer of the workspace: readiness, analyses, links, outcome or an empty list. */
 const overviewGet = (call: { url: URL }, readiness: unknown = READINESS) => {
   if (call.url.pathname.endsWith('/readiness')) return json(200, readiness);
-  if (call.url.pathname.endsWith('/actions')) return json(200, []);
+  if (call.url.pathname.endsWith('/actions') || call.url.pathname.endsWith('/links')) return json(200, []);
+  if (call.url.pathname.endsWith('/outcome')) return json(200, NO_OUTCOME);
   return json(200, call.url.pathname.endsWith('/analyses') ? NO_ANALYSES : list([]));
 };
 
@@ -179,7 +184,7 @@ describe('RCA flows (v2 case workspace)', () => {
     wrap(<DefinitionPage />);
     fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Pump trips (P-101)' } });
     fireEvent.click(screen.getByTestId('save-case'));
-    await screen.findByText('Saved.');
+    await screen.findByTestId('definition-saved');
     const patch = calls.find((call) => call.method === 'PATCH');
     expect(patch?.url.pathname).toBe('/api/v2/rcas/c1');
     expect(patch?.headers.get('If-Match')).toBe('"4"');
@@ -210,12 +215,12 @@ describe('RCA flows (v2 case workspace)', () => {
 
   it('RCA-01: moves the case through POST /transitions with If-Match, the moves coming from /readiness', async () => {
     reply = (call) => (call.method === 'POST' ? json(200, { ...CASE, status: 'Monitoring', rowVersion: 5 }) : overviewGet(call));
-    wrap(<OverviewPage />);
-    expect((await screen.findByTestId('investigation-advice')).textContent).toContain('3 of the 5 levels');
-    fireEvent.click(screen.getByTestId('workflow-move-monitoring'));
-    // F-5: accepting locks the team, so it is confirmed first
+    wrap(<><NextStepCard /><WorkflowMoves /></>);
+    expect((await screen.findByTestId('next-step-advice')).textContent).toContain('3 of the 5 levels');
+    fireEvent.click(await screen.findByTestId('workflow-move-monitoring'));
+    // F-5: accepting locks the team, so it is confirmed first (owner P03 D6: in the move's dialog)
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
-    fireEvent.click(await screen.findByRole('button', { name: 'Accept the investigation' }));
+    fireEvent.click(await screen.findByTestId('workflow-confirm-monitoring'));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     const post = calls.find((call) => call.method === 'POST');
     expect(post?.url.pathname).toBe('/api/v2/rcas/c1/transitions');
@@ -233,9 +238,9 @@ describe('RCA flows (v2 case workspace)', () => {
       retryable: false,
     };
     reply = (call) => (call.method === 'POST' ? json(422, refusal) : overviewGet(call));
-    wrap(<OverviewPage />);
+    wrap(<WorkflowMoves />);
     fireEvent.click(await screen.findByTestId('workflow-move-monitoring'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Accept the investigation' }));
+    fireEvent.click(await screen.findByTestId('workflow-confirm-monitoring'));
     const alert = await screen.findByTestId('rca-refusal');
     expect(alert.textContent).toContain('The investigation cannot be accepted yet');
     expect(alert.textContent).toContain('Set the consequence class');
@@ -243,17 +248,18 @@ describe('RCA flows (v2 case workspace)', () => {
 
   it('CA1: approve and reject only for an independent approver; others see why', async () => {
     reply = (call) => overviewGet(call, reviewReadiness(false));
-    const first = wrap(<OverviewPage />);
-    expect((await screen.findByTestId('approver-reason')).textContent).toContain('team lead');
-    expect(screen.queryByTestId('workflow-move-closed')).toBeNull();
+    const first = wrap(<><NextStepCard /><WorkflowMoves /></>);
+    expect((await screen.findByTestId('next-step-approver')).textContent).toContain('team lead');
+    const blocked = await screen.findByTestId('workflow-move-closed');
+    expect(blocked).toBeDisabled();
+    expect(blocked).toHaveAccessibleDescription(/not independent of the investigation \(team lead\)/);
     first.unmount();
     client.clear();
     reply = (call) => (call.method === 'POST' ? json(200, { ...CASE, status: 'Closed', rowVersion: 5 }) : overviewGet(call, reviewReadiness(true)));
-    wrap(<OverviewPage />);
-    const reject = await screen.findByTestId('workflow-move-monitoring');
-    expect(reject).toBeDisabled();
+    wrap(<WorkflowMoves />);
+    expect(await screen.findByTestId('workflow-move-monitoring')).toBeEnabled();
     fireEvent.click(screen.getByTestId('workflow-move-closed'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Approve the closure' }));
+    fireEvent.click(await screen.findByTestId('workflow-confirm-closed'));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ to: 'Closed' });
   });
@@ -284,12 +290,13 @@ describe('RCA flows (v2 case workspace)', () => {
   describe('controls follow RCA_WRITERS', () => {
     afterEach(() => actAs('SuperAdmin'));
 
-    it('a read-only user sees the definition without save', () => {
+    it('a read-only user sees the problem without Edit problem and gets no move', async () => {
       reply = (call) => overviewGet(call);
       actAs('Engineer');
-      wrap(<OverviewPage />, true);
+      wrap(<><ProblemCard /><WorkflowMoves /></>, true);
+      await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/readiness'))).toBe(false));
       expect(screen.queryByTestId('save-case')).toBeNull();
-      expect(screen.queryByTestId('workflow-moves')).toBeNull();
+      expect(screen.queryByTestId(/^workflow-move-/)).toBeNull();
       expect(screen.queryByTestId('edit-definition')).toBeNull();
       expect(screen.getByText(CASE.description!)).toBeVisible();
     });

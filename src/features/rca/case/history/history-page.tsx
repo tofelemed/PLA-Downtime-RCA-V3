@@ -8,7 +8,6 @@ import { useRcaFormat } from '../../use-rca-format';
 import { useCaseWorkspace } from '../case-context';
 import { CaseCard } from '../components/case-card';
 import { CaseRecordTable, type CaseRecordColumn } from '../components/case-record-table';
-import { HISTORY_HELP } from './history-help';
 import { HistoryEntryItem } from './history-entry-item';
 import { useHistoryResolvers } from './use-history-resolvers';
 
@@ -23,7 +22,7 @@ const STACKED_COLUMNS: readonly CaseRecordColumn[] = [{ id: 'change', header: 'C
 
 /**
  * `/rca/:caseId/history`: who changed what on the case and its actions, links, analyses and causes (read-only), in the
- * short plant form, with the entities and fields in words (page 19 ruling 42).
+ * short plant form, with the entities, fields, codes and linked records in words (page 19 ruling 42, owner P03 D13).
  */
 export function HistoryPage() {
   const { rca } = useCaseWorkspace();
@@ -34,7 +33,7 @@ export function HistoryPage() {
   const wide = useMediaQuery('(min-width: 640px)', true);
   const state = dataStateOf(status, { isEmpty: rows.length === 0 });
   return (
-    <CaseCard title="History" help={HISTORY_HELP}>
+    <CaseCard title="History">
       <DataState state={state} error={status.error} onRetry={status.onRetry} detail="No changes recorded yet.">
         <CaseRecordTable caption="History of this investigation" columns={wide ? COLUMNS : STACKED_COLUMNS} testId="history-list" busy={status.isRefreshing}>
           {rows.map((entry) => (

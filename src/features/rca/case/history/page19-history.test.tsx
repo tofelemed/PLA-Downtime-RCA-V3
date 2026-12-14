@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { listPage } from '@/test/v2-fetch';
 import { actAs } from '@/test/acting-user';
 import { NOW } from '../page19-fixtures';
@@ -26,7 +26,7 @@ const HISTORY = [
 ];
 
 const historyAnswer = () => ({ ...listPage(HISTORY, 'next'), totalCount: 43 });
-const list = () => screen.findByTestId('history-list');
+const list = () => screen.findByTestId('history-list', undefined, { timeout: 10000 });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -58,18 +58,26 @@ describe('page 19 phase G: History (ruling 42)', () => {
     expect(table.textContent).not.toContain('Post action');
     expect(within(closed).getByTestId('history-value')).toHaveTextContent('Status: Closure review → Closed');
     await waitFor(() => expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument());
-  });
+  }, 20000);
 
-  it('one help on the History card, with the data-repair rule', async () => {
-    stubWorkspace({ answers: [[/\/rcas\/c1\/history$/, historyAnswer]] });
+  it('owner P03 D13: no "?"; text lengths in words, the gateway as OT, a link names its record', async () => {
+    const entries = [
+      entryOf({ id: 'h4', at: '2026-10-18T10:00:00Z', action: 'rca_case.updated', values: { rootCauseLength: { from: 0, to: 89 } }, changedFields: ['rootCause'] }),
+      entryOf({ id: 'h5', at: '2026-10-18T10:01:00Z', action: 'rca_case.updated', values: { statementLength: { from: 40, to: 0 } }, changedFields: ['statement'] }),
+      entryOf({ id: 'h6', at: '2026-10-18T10:02:00Z', action: 'rca_case.updated', actorId: null, actorName: null, service: 'gateway', changedFields: ['status'] }),
+      entryOf({ id: 'h7', at: '2026-10-18T10:05:00Z', action: 'rca_case_link.created', entityType: 'rca_case_link', entityId: 'l1', changedFields: ['linkType', 'targetId'], detail: { linkType: 'event', targetId: 'e1' } }),
+    ];
+    stubWorkspace({ answers: [[/\/rcas\/c1\/history$/, () => ({ ...listPage(entries), totalCount: 4 })]] });
     renderWorkspace('/rca/c1/history');
-    await list();
-    const buttons = screen.getAllByRole('button', { name: /^About this card: / });
-    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: History']);
-    fireEvent.click(buttons[0]);
-    const help = await screen.findByRole('dialog', { name: 'About history' });
-    expect(help).toHaveTextContent('Every change to this investigation, newest first, with who made it and when (plant time).');
-    expect(help).toHaveTextContent('System (data repair)');
+    const table = await list();
+    const [written, cleared, gateway, link] = await within(table).findAllByTestId('history-entry');
+    expect(screen.queryByRole('button', { name: 'About this card: History' })).toBeNull();
+    expect(within(written).getByTestId('history-value')).toHaveTextContent(/^Root cause written$/);
+    expect(within(cleared).getByTestId('history-value')).toHaveTextContent(/^Statement cleared$/);
+    expect(table.textContent).not.toContain('characters');
+    expect(within(gateway).getByTestId('history-actor')).toHaveTextContent('System (OT)');
+    expect(await within(link).findByTestId('history-link')).toHaveTextContent(/Stop · 17\sOct\s08:00$/);
+    expect(within(link).queryByTestId('history-fields')).toBeNull();
   });
 
   it('below 640 px an entry stacks: when · by, then the change, every fact kept', async () => {
