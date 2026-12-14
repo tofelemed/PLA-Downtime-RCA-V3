@@ -71,17 +71,15 @@ describe('Downtime QA audit fixes (F1, F2, L15)', () => {
     expect(url.searchParams.has('tenantId')).toBe(false);
   });
 
-  it('F2: a figure not split by class shows "—" and "Not available"; the reason once under its row (page 13 ruling 14)', async () => {
+  it('F2: a figure not split by class shows "—" on its KPI card; the reason is the card\'s one hover line (owner 12 Dec: no text on the card)', async () => {
     const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
     render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper });
     expect(screen.queryByTestId('kpi-class-note')).toBeNull();
     const tile = screen.getByTestId('kpi-scheduled_availability');
     expect(tile).toHaveTextContent('—');
-    expect(tile).toHaveTextContent('Not available');
-    expect(tile).not.toHaveTextContent(/not split by schedule class/i);
+    expect(within(tile).getByRole('tooltip')).toHaveTextContent(/not split by schedule class/i);
     expect(screen.queryByRole('button', { name: 'About Scheduled availability' })).toBeNull();
-    expect(within(screen.getByTestId('figures-headline')).getAllByText('Not available: not split by schedule class.')).toHaveLength(1);
     expect(reasonText('not_by_schedule_class')).toBe('Not split by schedule class');
   });
 
