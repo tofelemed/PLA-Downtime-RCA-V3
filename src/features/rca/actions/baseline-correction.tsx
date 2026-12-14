@@ -57,10 +57,10 @@ function ProposeForm({ action }: { action: RcaActionView }) {
   const submit = () => void propose.submit({ action, body: { value: value.trim(), reason: reason.trim() } }).catch(() => null);
   const prefix = `correction-${action.id}`;
   return (
-    <details className="text-sm">
+    <details className="text-sm" title={CORRECTION_INFO}>
       <summary className="cursor-pointer text-xs text-muted-foreground">Propose a correction of the baseline</summary>
       <div className="mt-2 grid gap-2 md:grid-cols-[14rem_1fr_auto] md:items-start">
-        <FormField id={`${prefix}-value`} label="Corrected value" hint={CORRECTION_INFO}>
+        <FormField id={`${prefix}-value`} label="Corrected value">
           <Input id={`${prefix}-value`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
         </FormField>
         <div className="space-y-1">

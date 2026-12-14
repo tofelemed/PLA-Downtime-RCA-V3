@@ -71,7 +71,7 @@ describe('RCA U3 flows', () => {
     routes['/rca-actions'] = list([{ ...ACTION, case: { id: 'c1', title: 'Pump trips', status: 'Analysis', unitId: 'u-1' } }]);
     const onChange = vi.fn();
     wrap(<ActionQueueTab filters={DEFAULT_ACTION_FILTERS} onChange={onChange} />);
-    expect(await screen.findByRole('link', { name: 'Pump trips' })).toHaveAttribute('href', '/rca/c1/actions#action-a1');
+    expect(await screen.findByRole('link', { name: 'Pump trips' })).toHaveAttribute('href', '/rca/c1/actions/a1');
     const request = requestTo('/rca-actions');
     expect(request?.searchParams.get('mine')).toBe('true');
     expect(request?.searchParams.get('sort')).toBe('dueDate');

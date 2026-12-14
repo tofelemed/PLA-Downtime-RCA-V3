@@ -37,7 +37,7 @@ describe('page 18: Actions tab (rulings 4, 15, 16, 19)', () => {
     await screen.findByText('Replace screen changer seals with the high-temperature grade');
   });
 
-  it('one status tone map: open is neutral; Overdue is a warning badge; a row opens its actions', async () => {
+  it('one status tone map: open is neutral; Overdue is a warning badge; a row opens the action page', async () => {
     stubList();
     renderList('/rca?tab=actions');
     const open = (await screen.findByText('Add a pressure trend alarm at 180 bar')).closest('tr') as HTMLElement;
@@ -47,7 +47,7 @@ describe('page 18: Actions tab (rulings 4, 15, 16, 19)', () => {
     expect(within(late).getByTestId('action-overdue')).toHaveAttribute('data-tone', 'warning');
     expect(within(late).getByText('10 Nov')).toBeInTheDocument();
     fireEvent.click(late);
-    expect(where.current).toBe(`/rca/${REVIEW_ID}/actions`);
+    expect(where.current).toBe(`/rca/${REVIEW_ID}/actions/a1`);
   });
 
   it('owner D22 (page 39 Ask 4): the Effectiveness pending chip filters the server list and lives in the URL', async () => {
@@ -80,7 +80,7 @@ describe('page 18: Actions tab (rulings 4, 15, 16, 19)', () => {
     const row = (await screen.findByText('Replace screen changer seals with the high-temperature grade')).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('Due 10 Nov');
     expect(row).toHaveTextContent('Owner Leila');
-    expect(within(row).getByRole('link', { name: 'Screen changer pressure spikes' })).toHaveAttribute('href', `/rca/${REVIEW_ID}/actions#action-a1`);
+    expect(within(row).getByRole('link', { name: 'Screen changer pressure spikes' })).toHaveAttribute('href', `/rca/${REVIEW_ID}/actions/a1`);
     expect(tooWide(screen.getByRole('region', { name: 'Actions' }))).toEqual([]);
   });
 });

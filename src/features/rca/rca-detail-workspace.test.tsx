@@ -164,39 +164,33 @@ describe('RCA detail workspace and definition draft safety', () => {
     expect(unload()).toBe(false);
   });
 
-  it('keeps action summaries visible and unfinished evidence/new-action inputs mounted when disclosures close', async () => {
+  it('lists actions in a table whose row opens the action page, where the completion evidence stays typed and nothing is sent', async () => {
     render(app(`${BASE}/actions`));
-    const row = await screen.findByTestId('action-row');
-    expect(within(row).getByText(ACTION.title)).toBeVisible();
+    const card = await screen.findByTestId('actions-card', {}, { timeout: 15000 });
+    const row = within(card).getByText(ACTION.title).closest('tr') as HTMLElement;
     expect(within(row).getByLabelText(`Status of ${ACTION.title}`)).toBeVisible();
-    expect(within(row).getByTestId('verify-action')).toBeVisible();
-    const detail = within(row).getByTestId('action-details');
-    expect(detail).not.toHaveAttribute('open');
-    fireEvent.click(within(detail).getByText('Evidence & effectiveness'));
-    const evidence = within(detail).getByLabelText('Evidence reference');
+    expect(within(card).getByRole('link', { name: 'Add action' })).toHaveAttribute('href', `${BASE}/actions/new`);
+    fireEvent.click(within(row).getByText(ACTION.title));
+    const page = await screen.findByTestId('action-record', {}, { timeout: 15000 });
+    expect(within(page).getByTestId('verify-action')).toBeVisible();
+    const evidence = within(page).getByLabelText('Evidence reference');
     fireEvent.change(evidence, { target: { value: 'WO-HDPE-42' } });
-    fireEvent.click(within(detail).getByText('Evidence & effectiveness'));
-    fireEvent.click(within(detail).getByText('Evidence & effectiveness'));
-    expect(within(detail).getByLabelText('Evidence reference')).toHaveValue('WO-HDPE-42');
-    const add = screen.getByTestId('new-action-disclosure');
-    fireEvent.click(within(add).getByText('Add action', { selector: 'summary' }));
-    fireEvent.change(within(add).getByLabelText(/^Action/), { target: { value: 'Check alignment again' } });
-    fireEvent.click(within(add).getByText('Add action', { selector: 'summary' }));
-    fireEvent.click(within(add).getByText('Add action', { selector: 'summary' }));
-    expect(within(add).getByLabelText(/^Action/)).toHaveValue('Check alignment again');
+    expect(within(page).getByLabelText('Evidence reference')).toHaveValue('WO-HDPE-42');
     expect(writes).toHaveLength(0);
   });
 
-  it('keeps action write controls hidden for viewers while summary and disclosure remain readable', async () => {
+  it('keeps action write controls hidden for viewers while the table and the action page stay readable', async () => {
     actAs('viewer'); render(app(`${BASE}/actions`));
-    const row = await screen.findByTestId('action-row');
+    const card = await screen.findByTestId('actions-card', {}, { timeout: 15000 });
+    const row = within(card).getByText(ACTION.title).closest('tr') as HTMLElement;
     // page 19 ruling 34: a status the reader cannot change is a badge, never a disabled select
     expect(within(row).queryByLabelText(`Status of ${ACTION.title}`)).toBeNull();
     expect(within(row).getByTestId('action-status')).toBeVisible();
-    expect(screen.queryByTestId('new-action-disclosure')).toBeNull();
-    fireEvent.click(within(row).getByText('Evidence & effectiveness'));
-    expect(screen.queryByTestId('save-evidence')).toBeNull();
-    expect(screen.queryByTestId('verify-action')).toBeNull();
-    expect(screen.getByTestId('evidence-expected')).toHaveTextContent('Alignment report');
+    expect(within(card).queryByRole('link', { name: 'Add action' })).toBeNull();
+    fireEvent.click(within(row).getByText(ACTION.title));
+    const page = await screen.findByTestId('action-record', {}, { timeout: 15000 });
+    expect(within(page).queryByTestId('save-evidence')).toBeNull();
+    expect(within(page).queryByTestId('verify-action')).toBeNull();
+    expect(within(page).getByTestId('evidence-expected')).toHaveTextContent('Alignment report');
   });
 });

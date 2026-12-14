@@ -18,15 +18,15 @@ export interface VerificationPlanFieldsProps {
 
 /**
  * CA4 verification plan of an action: how the completion is verified and the named verifier (a plant
- * member who is not the owner; when named, only they mark the action done — the server checks both). 40 px controls; a
- * verifier who is the owner gets the danger border and the message under the field.
+ * member who is not the owner; when named, only they mark the action done — the server checks both). No hint under the
+ * method (P03 §5): its placeholder names the kinds; a verifier who is the owner gets the danger border and the message.
  */
 export function VerificationPlanFields({ idPrefix, value, onChange }: VerificationPlanFieldsProps) {
   const methodId = `${idPrefix}-verification-method`;
   return (
     <>
-      <FormField id={methodId} label="Verification method" hint="How the completion is checked: inspection, test, record review.">
-        <Input id={methodId} value={value.verificationMethod} maxLength={2000} onChange={(e) => onChange({ verificationMethod: e.target.value })} />
+      <FormField id={methodId} label="Verification method">
+        <Input id={methodId} value={value.verificationMethod} maxLength={2000} placeholder="Inspection, test, record review" onChange={(e) => onChange({ verificationMethod: e.target.value })} />
       </FormField>
       <OwnerSelect
         id={`${idPrefix}-verifier`}
