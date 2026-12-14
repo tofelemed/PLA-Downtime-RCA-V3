@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useCodeRoots, useSeedCode } from '@/api/v2/queries/codes-admin';
 import type { CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { ListPager } from '@/features/ux-kit/data-table';
+import { HEAD_CELL, ListPager } from '@/features/ux-kit/data-table';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { EmptyMessage, OwnEmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
@@ -45,11 +45,17 @@ export function CodeTree({ library, includeRetired }: CodeTreeProps) {
   return (
     <DataState state={state} error={roots.status.error} onRetry={roots.status.onRetry}>
       <div className="space-y-3">
-        <ul aria-label="Codes" className="rounded-md border p-1" data-testid="code-tree">
-          {roots.rows.map((code) => (
-            <CodeTreeNode key={code.id} code={code} depth={0} tree={tree} />
-          ))}
-        </ul>
+        <div className="overflow-hidden rounded-md border">
+          <div aria-hidden="true" className={`flex h-9 items-center gap-3 border-b pe-1 ps-9 ${HEAD_CELL}`}>
+            <span className="w-40 shrink-0">Code</span>
+            <span>Name</span>
+          </div>
+          <ul aria-label="Codes" data-testid="code-tree">
+            {roots.rows.map((code) => (
+              <CodeTreeNode key={code.id} code={code} depth={0} tree={tree} />
+            ))}
+          </ul>
+        </div>
         <ListPager pager={roots.pager} label="Top-level code pages" />
       </div>
     </DataState>

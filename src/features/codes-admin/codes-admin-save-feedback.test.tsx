@@ -16,7 +16,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { CodeCreateDialog } = await import('./codes/code-create-dialog');
 const { CodeEditor } = await import('./codes/code-editor');
 const { CodeRetireAction } = await import('./codes/code-retire-action');
-const { RuleEditor } = await import('./rules/rule-editor');
+const { RuleStepForm } = await import('./rules/rule-step-form');
 const { RuleActivateAction } = await import('./rules/rule-actions');
 
 const CODE: CodeDetailView = {
@@ -58,21 +58,21 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
   const fillNewCode = () => {
     fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'ELEC' } });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Electrical' } });
-    fireEvent.click(screen.getByTestId('code-create-submit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
   };
 
-  it('a new code ends in the result dialog (View code · Back to the library), the form dialog closed', async () => {
+  it('a new code ends in the success step (View code · Add another · Close) inside the dialog', async () => {
     reply = (call) => (call.method === 'POST' ? jsonResponse(201, { ...CODE, id: 'r9', code: 'ELEC', name: 'Electrical' }) : undefined);
     const onClose = vi.fn();
     wrap(<CodeCreateDialog library="reason-codes" parentId={null} onClose={onClose} />);
     fillNewCode();
-    const result = await screen.findByTestId('save-result-dialog');
+    const result = await within(screen.getByTestId('code-create-dialog')).findByTestId('step-result-success');
     expect(within(result).getByText('Reason code created')).toBeTruthy();
     expect(within(result).getByText('Electrical · ELEC')).toBeTruthy();
     expect(within(result).getByRole('link', { name: 'View code' }).getAttribute('href')).toBe('/master-data/codes-rules/reason-codes/r9');
-    expect(screen.queryByTestId('code-create-dialog')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(within(result).getByRole('link', { name: 'Back to Code libraries' }));
+    fireEvent.click(within(result).getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -81,43 +81,50 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
     const onClose = vi.fn();
     wrap(<CodeCreateDialog library="reason-codes" parentId={null} onClose={onClose} />);
     fillNewCode();
-    fireEvent.click(within(await screen.findByTestId('save-result-dialog')).getByRole('button', { name: 'Add another' }));
-    expect(await screen.findByTestId('code-create-dialog')).toBeTruthy();
+    fireEvent.click(within(await screen.findByTestId('step-result-success')).getByRole('button', { name: 'Add another' }));
+    expect(await screen.findByTestId('code-create-step-code')).toBeTruthy();
     expect((screen.getByLabelText(/^Gateway code/) as HTMLInputElement).value).toBe('');
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('a refused create is the red alert inside the dialog, the input kept, no toast', async () => {
+  it('a refused create is the failure step inside the dialog; Back to the form keeps the input; no toast', async () => {
     reply = (call) => (call.method === 'POST' ? jsonResponse(409, errorBody('CODE_EXISTS', 'exists')) : undefined);
     wrap(<CodeCreateDialog library="reason-codes" parentId={null} onClose={vi.fn()} />);
     fillNewCode();
     const dialog = screen.getByTestId('code-create-dialog');
-    const alert = await within(dialog).findByTestId('save-failure-alert');
-    expect(within(alert).getByTestId('admin-refusal')).toHaveAttribute('data-code', 'CODE_EXISTS');
+    const result = await within(dialog).findByTestId('step-result-error');
+    expect(within(result).getByTestId('admin-refusal')).toHaveAttribute('data-code', 'CODE_EXISTS');
+    fireEvent.click(within(result).getByRole('button', { name: 'Back to the form' }));
     expect((screen.getByLabelText(/^Gateway code/) as HTMLInputElement).value).toBe('ELEC');
-    expect(screen.queryByTestId('save-result-dialog')).toBeNull();
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('a code edit ends in a toast; Cancel goes back to the library list', async () => {
+  it('a code edit ends in a toast and back to reading the code; Cancel with nothing changed goes back too', async () => {
     reply = (call) => (call.method === 'PUT' ? jsonResponse(200, { ...CODE, name: 'Mech', version: 2, rowVersion: 2 }) : undefined);
-    wrap(<CodeEditor library="reason-codes" code={CODE} />);
-    expect(screen.getByTestId('code-cancel').getAttribute('href')).toBe('/master-data/codes-rules?library=reason-codes');
+    const onDone = vi.fn();
+    const first = wrap(<CodeEditor library="reason-codes" code={CODE} onDone={onDone} />);
+    fireEvent.click(screen.getByTestId('code-cancel'));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    first.unmount();
+    wrap(<CodeEditor library="reason-codes" code={CODE} onDone={onDone} />);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mech' } });
     fireEvent.click(screen.getByTestId('code-save'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'MECH saved as version 2' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(2));
     expect(screen.queryByTestId('save-failure-alert')).toBeNull();
   });
 
   it('a refused code edit is the red alert at the top of the editor, the input kept', async () => {
     reply = (call) => (call.method === 'PUT' ? jsonResponse(412, errorBody('STALE_REVISION', 'stale')) : undefined);
-    wrap(<CodeEditor library="reason-codes" code={CODE} />);
+    const onDone = vi.fn();
+    wrap(<CodeEditor library="reason-codes" code={CODE} onDone={onDone} />);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mech' } });
     fireEvent.click(screen.getByTestId('code-save'));
     const alert = await screen.findByTestId('save-failure-alert');
     expect(screen.getByTestId('code-editor').firstElementChild).toBe(alert);
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Mech');
     expect(toast).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('retiring a code ends in a toast and closes the confirmation', async () => {
@@ -129,24 +136,32 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
-  it('a new rule draft ends in the result dialog with View rule', async () => {
+  const walkToReview = () => {
+    for (let step = 0; step < 3; step += 1) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  };
+
+  it('a new rule draft ends in the success step with View rule and Rules', async () => {
     reply = (call) => (call.method === 'POST' && call.url.pathname === '/api/v2/rules' ? jsonResponse(201, { ...RULE, id: 'rule-9', name: 'Night stops' }) : undefined);
-    wrap(<RuleEditor schema={SCHEMA} rule={null} />);
-    expect(screen.getByTestId('rule-cancel').getAttribute('href')).toBe('/master-data/codes-rules?tab=rules');
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Night stops' } });
-    fireEvent.click(screen.getByTestId('rule-save'));
-    const result = await screen.findByTestId('save-result-dialog');
+    wrap(<RuleStepForm schema={SCHEMA} rule={null} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Night stops' } });
+    walkToReview();
+    fireEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+    const result = await screen.findByTestId('step-result-success');
     expect(within(result).getByText('Rule draft created')).toBeTruthy();
     expect(within(result).getByRole('link', { name: 'View rule' }).getAttribute('href')).toBe('/master-data/codes-rules/rules/rule-9');
-    expect(within(result).getByRole('link', { name: 'Back to Rules' }).getAttribute('href')).toBe('/master-data/codes-rules?tab=rules');
+    expect(within(result).getByRole('link', { name: 'Rules' }).getAttribute('href')).toBe('/master-data/codes-rules?tab=rules');
   });
 
-  it('saving the draft of an existing rule ends in a toast', async () => {
+  it('saving the draft of an existing rule ends in the success step; Back to the rule closes the form', async () => {
     reply = (call) => (call.method === 'PUT' ? jsonResponse(200, { ...RULE, rowVersion: 2 }) : undefined);
-    wrap(<RuleEditor schema={SCHEMA} rule={RULE} />);
-    fireEvent.click(screen.getByTestId('rule-save'));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Rule draft saved' }));
-    expect(screen.queryByTestId('save-result-dialog')).toBeNull();
+    const onClose = vi.fn();
+    wrap(<RuleStepForm schema={SCHEMA} rule={RULE} onClose={onClose} />);
+    walkToReview();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const result = await screen.findByTestId('step-result-success');
+    expect(within(result).getByText('Draft saved')).toBeTruthy();
+    fireEvent.click(within(result).getByTestId('rule-saved-back'));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('activation: success is a toast; a refusal is the red alert inside the confirmation', async () => {

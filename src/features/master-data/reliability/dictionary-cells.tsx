@@ -6,20 +6,15 @@ import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 type Entry = FailureDictionaryEntryView;
 
-/** The name with "(pending)" and, when the server sends one, the entry's description as a muted second line. */
+/** The name with "(pending)"; the entry's description, when the server sends one, on hover (one value per cell). */
 export function NameCell({ entry }: { entry: Entry }): ReactNode {
-  return (
-    <span className="block">
-      <span className="block">{dictionaryEntryName(entry)}</span>
-      {entry.description && <span className="block text-xs text-muted-foreground">{entry.description}</span>}
-    </span>
-  );
+  return <span title={entry.description ?? undefined}>{dictionaryEntryName(entry)}</span>;
 }
 
-/** "Retire" per row, named by the entry it retires (page 50 ruling 13). */
+/** "Retire" per row, small and grey, named by the entry it retires (page 50 ruling 13). */
 export function RetireButton({ entry, onRetire }: { entry: Entry; onRetire: (entry: Entry) => void }) {
   return (
-    <Button size="sm" variant="ghost" className="whitespace-nowrap" aria-label={`Retire ${codeNameLabel(entry)}`} onClick={() => onRetire(entry)}>
+    <Button size="sm" variant="secondary" className="whitespace-nowrap" aria-label={`Retire ${codeNameLabel(entry)}`} onClick={() => onRetire(entry)}>
       Retire
     </Button>
   );

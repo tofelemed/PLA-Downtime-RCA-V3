@@ -2,15 +2,19 @@ import { useLocation, useParams } from 'react-router-dom';
 import { useCode } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { MasterDataLayout } from '@/features/master-data/components/master-data-layout';
-import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import type { ViewMode } from '@/features/pla-analytics/model/view-modes';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { CODES_PAGE_PATH } from '@/features/master-data/components/master-data-tabs';
+import { CodesSubLayout } from '../components/codes-layout';
+import { useEditMode } from '../hooks/use-edit-mode';
 import { isCodeLibrary, singularLabel } from '../model/code-fields';
-import { CodeBand } from './code-band';
+import { libraryListPath } from '../model/codes-save-result';
 import { CodeDetailsCard } from './code-details-card';
 import { CodeMappingsTab } from './code-mappings-tab';
+import { CodePageActions } from './code-page-actions';
+import { CodeStatusBadge } from './code-status-badge';
 import { CodeVersions } from './code-versions';
 
 type CodeView = 'details' | 'mappings' | 'versions';
@@ -30,50 +34,53 @@ function useCurrentView(views: readonly ViewMode[]): CodeView {
   return views[index].value as CodeView;
 }
 
-function CodeViews({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
-  const views = viewsOf(library);
-  const view = useCurrentView(views);
-  return (
-    <>
-      <ViewRow param="tab" options={views} label="Views of this code" />
-      {view === 'details' && <CodeDetailsCard key={`${code.id}:${code.rowVersion}`} library={library} code={code} />}
-      {view === 'mappings' && <CodeMappingsTab reasonId={code.id} active={code.active} />}
-      {view === 'versions' && <CodeVersions library={library} code={code} />}
-    </>
-  );
+function CodeViewBody({ library, code, view }: { library: CodeLibraryPath; code: CodeDetailView; view: CodeView }) {
+  const edit = useEditMode();
+  if (view === 'mappings') return <CodeMappingsTab reasonId={code.id} active={code.active} />;
+  if (view === 'versions') return <CodeVersions library={library} code={code} />;
+  return <CodeDetailsCard key={`${code.id}:${code.rowVersion}`} library={library} code={code} editing={edit.editing} onDone={edit.stop} />;
 }
 
 function CodePage({ library, codeId }: { library: CodeLibraryPath; codeId: string }) {
   const { canViewOperations } = useCapabilities();
   const query = useCode(library, codeId);
   const code = query.data;
-  const title = singularLabel(library);
+  const singular = singularLabel(library);
+  const views = viewsOf(library);
+  const view = useCurrentView(views);
   return (
-    <MasterDataLayout title={title} eyebrow="Configuration" alsoAllowed={canViewOperations} tabTitle={code ? `${code.code} · ${title}` : title}>
+    <CodesSubLayout
+      parentTo={libraryListPath(library)}
+      title={code ? codeNameLabel(code) : singular}
+      titleAside={code && !code.active ? <CodeStatusBadge active={false} /> : undefined}
+      actions={code ? <CodePageActions library={library} code={code} views={views} view={view} /> : undefined}
+      tabTitle={code ? `${code.code} · ${singular}` : singular}
+      alsoAllowed={canViewOperations}
+    >
       {code ? (
-        <div className="space-y-6" data-testid="code-detail" data-code={code.code} data-version={code.version} data-active={code.active}>
-          <CodeBand library={library} code={code} />
-          <CodeViews library={library} code={code} />
+        <div className="space-y-4" data-testid="code-detail" data-code={code.code} data-version={code.version} data-active={code.active}>
+          <CodeViewBody library={library} code={code} view={view} />
         </div>
       ) : (
         <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()} />
       )}
-    </MasterDataLayout>
+    </CodesSubLayout>
   );
 }
 
 /**
- * `/master-data/codes-rules/:library/:codeId` (page 50 rulings 1, 3, 16, 17): the eyebrow and the library's singular as
- * the title, the code band and the view row (Details · Default mappings · Versions).
+ * `/master-data/codes-rules/:library/:codeId` (owner 14 Dec 2026): "Codes & failures › <name · code>", the parent
+ * opening the code's library; the views (Details · Default mappings · Versions) and the code's actions top right; the
+ * details read as label and value rows until "Edit".
  */
 export function CodeDetailPage() {
   const { library, codeId } = useParams();
   const { canViewOperations } = useCapabilities();
   if (!isCodeLibrary(library) || !codeId) {
     return (
-      <MasterDataLayout title="Code not found" eyebrow="Configuration" alsoAllowed={canViewOperations}>
+      <CodesSubLayout parentTo={CODES_PAGE_PATH} title="Code not found" alsoAllowed={canViewOperations}>
         <DataState state="empty" detail="This address does not name a code library." />
-      </MasterDataLayout>
+      </CodesSubLayout>
     );
   }
   return <CodePage key={`${library}:${codeId}`} library={library} codeId={codeId} />;

@@ -41,17 +41,17 @@ describe('Codes & rules add actions', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('"New code" is in the library card on Code libraries and opens the create dialog', async () => {
+  it('"New code" is top right in the header on Code libraries and opens the create dialog (owner 14 Dec 2026)', async () => {
     show(<CodesAdminPage />);
-    expect(within(header()).queryByTestId('code-new')).toBeNull();
-    fireEvent.click(within(screen.getByTestId('code-library-card')).getByTestId('code-new'));
+    expect(within(screen.getByTestId('code-library-card')).queryByTestId('code-new')).toBeNull();
+    fireEvent.click(within(header()).getByTestId('code-new'));
     expect(await screen.findByTestId('code-create-dialog')).toBeInTheDocument();
   });
 
-  it('"New rule" is in the rule list card on the Rules tab, "New code" is not', () => {
+  it('"New rule" is top right in the header on the Rules tab, "New code" is not', () => {
     show(<CodesAdminPage />, '/master-data/codes-rules?tab=rules');
-    expect(within(header()).queryByTestId('rule-new')).toBeNull();
-    expect(within(screen.getByTestId('rules-card')).getByTestId('rule-new')).toBeInTheDocument();
+    expect(within(header()).getByTestId('rule-new')).toBeInTheDocument();
+    expect(within(screen.getByTestId('rules-card')).queryByTestId('rule-new')).toBeNull();
     expect(screen.queryByTestId('code-new')).toBeNull();
   });
 

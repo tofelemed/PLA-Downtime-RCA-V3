@@ -9,7 +9,6 @@ import { useUserNames } from '@/features/ux-kit/labels/use-user-names';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantDates } from '../hooks/use-plant-dates';
-import { codeVersionsHelp } from '../model/codes-help';
 import { snapshotLabel, versionTimeline, type SnapshotChange, type VersionEntry } from '../model/version-diff';
 
 export interface CodeVersionsProps {
@@ -90,7 +89,7 @@ export function CodeVersions({ library, code }: CodeVersionsProps) {
     changes: (entry) => <Changes entry={entry} show={show} />,
   };
   return (
-    <Section framed title="Version history" help={codeVersionsHelp(library)} attributes={{ 'data-testid': 'code-versions' }}>
+    <Section framed title="Version history" attributes={{ 'data-testid': 'code-versions' }}>
       <DataTable
         caption={`Versions of ${code.code}`}
         columns={columnsOf(input, wide)}

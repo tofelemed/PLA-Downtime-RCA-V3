@@ -11,7 +11,9 @@ import { actAs } from '@/test/acting-user';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { RuleEditor } = await import('./rules/rule-editor');
+const { RuleStepForm } = await import('./rules/rule-step-form');
+const { RulePageActions } = await import('./rules/rule-page-actions');
+const { CodePageActions } = await import('./codes/code-page-actions');
 const { CodeRetireAction } = await import('./codes/code-retire-action');
 const { CodeDetailsCard } = await import('./codes/code-details-card');
 const { CodeTree } = await import('./codes/code-tree');
@@ -81,7 +83,9 @@ describe('codes & rules flows (plan 3.8)', () => {
       }
       return json(200, list([]));
     };
-    wrap(<RuleEditor schema={SCHEMA} rule={null} />);
+    wrap(<RuleStepForm schema={SCHEMA} rule={null} onClose={() => undefined} />);
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Long stops' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     const row = screen.getAllByTestId('rule-condition')[0];
     fireEvent.change(within(row).getByLabelText('Field'), { target: { value: 'durationSeconds' } });
     fireEvent.change(within(row).getByLabelText('Operator'), { target: { value: 'gte' } });
@@ -95,9 +99,11 @@ describe('codes & rules flows (plan 3.8)', () => {
         }),
       { timeout: 3000 },
     );
-    await waitFor(() => expect(screen.getByTestId('rule-validation')).toHaveAttribute('data-state', 'invalid'));
-    expect(within(screen.getAllByTestId('rule-condition')[0]).getByTestId('row-error').textContent).toBe('Enter a number.');
+    await waitFor(() => expect(within(screen.getAllByTestId('rule-condition')[0]).getByTestId('row-error').textContent).toBe('Enter a number.'));
     expect(JSON.stringify(lastCheck())).not.toMatch(/function|=>/);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByTestId('rule-validation')).toHaveAttribute('data-state', 'invalid');
   });
 
   it('retire asks first, shows the server reference counts and keeps the 409 in the dialog in plain words', async () => {
@@ -164,9 +170,20 @@ describe('codes & rules flows (plan 3.8)', () => {
       id: 'rule-1', kind: 'coding_default', name: 'Long stops', description: null, priority: 0, state: 'draft', activeVersion: null, activeDefinition: null,
       draft: { definition: { when: { all: [] }, then: [] }, authorId: 'author-1', updatedAt: null }, appliedBy: 'v2 create', rowVersion: 1, createdAt: '', createdBy: 'author-1', retiredAt: null,
     };
-    const ruleDetail = (userId: string) => wrap(<RuleDetail rule={RULE} schema={SCHEMA} currentUserId={userId} />);
-    // page 50: "New sub-code" in the Details card head, Retire at the editor's foot
-    const codeScreen = () => <CodeDetailsCard library="reason-codes" code={CODE} />;
+    // owner 14 Dec 2026: Retire, Edit and Activate sit top right of the page; the editor opens with ?edit=1
+    const ruleDetail = (userId: string) =>
+      wrap(
+        <>
+          <RulePageActions rule={RULE} views={[]} view="builder" currentUserId={userId} />
+          <RuleDetail rule={RULE} schema={SCHEMA} view="builder" currentUserId={userId} />
+        </>,
+      );
+    const codeScreen = () => (
+      <>
+        <CodePageActions library="reason-codes" code={CODE} views={[]} view="details" />
+        <CodeDetailsCard library="reason-codes" code={CODE} editing onDone={() => undefined} />
+      </>
+    );
 
     it('canWriteCodes: a master-data admin retires, adds sub-codes and saves; an engineer sees none of it', () => {
       reply = () => json(200, list([]));
@@ -189,7 +206,7 @@ describe('codes & rules flows (plan 3.8)', () => {
       const author = ruleDetail('u2');
       expect(screen.queryByTestId('rule-activate')).toBeNull();
       expect(screen.queryByTestId('rule-retire')).toBeNull();
-      expect(screen.getByTestId('rule-save')).toBeTruthy();
+      expect(screen.getByTestId('rule-edit')).toBeTruthy();
       author.unmount();
       actAs('Manager', 'u2');
       ruleDetail('u2');
@@ -216,11 +233,11 @@ describe('codes & rules flows (plan 3.8)', () => {
       expect(reason).toHaveTextContent('You authored this: another approver must approve it (separation of duties).');
     });
 
-    it('canAuthorRules: an operator sees no save button on the builder', () => {
+    it('canAuthorRules: an operator gets no Edit on the rule', () => {
       reply = () => json(200, list([]));
       actAs('Operator');
-      wrap(<RuleEditor schema={SCHEMA} rule={RULE} />);
-      expect(screen.queryByTestId('rule-save')).toBeNull();
+      ruleDetail('u9');
+      expect(screen.queryByTestId('rule-edit')).toBeNull();
     });
   });
 });

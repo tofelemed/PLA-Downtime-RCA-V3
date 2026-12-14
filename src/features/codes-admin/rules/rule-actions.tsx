@@ -27,7 +27,7 @@ function useConfirm() {
 const SOD_REASON_ID = 'rule-activate-reason';
 
 /**
- * "Activate draft…" in the definition card's head (page 50 ruling 27): a second person's act (403 SEPARATION_OF_DUTIES
+ * "Activate draft…" at the top right of the rule's page (owner 14 Dec 2026; page 50 ruling 27): a second person's act (403 SEPARATION_OF_DUTIES
  * for the draft's author, who sees it disabled with the reason beside it); roles that can never approve see nothing.
  * The confirmation asks an optional "Why", kept in the history (Ask 50.3).
  */
@@ -45,7 +45,7 @@ export function RuleActivateAction({ rule, currentUserId }: { rule: RuleView; cu
   const reason = why.trim();
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ApproveButton variant="outline" access={access} reasonId={SOD_REASON_ID} onClick={() => activation.setOpen(true)} data-testid="rule-activate">
+      <ApproveButton access={access} reasonId={SOD_REASON_ID} onClick={() => activation.setOpen(true)} data-testid="rule-activate">
         Activate draft…
       </ApproveButton>
       {access === 'own' && <DisabledReason id={SOD_REASON_ID} reason={SEPARATION_OF_DUTIES_HINT} />}
@@ -68,7 +68,7 @@ export function RuleActivateAction({ rule, currentUserId }: { rule: RuleView; cu
 const RETIRE_KEPT_IN = 'kept with the rule and shown on its approval record';
 
 /**
- * "Retire rule…" apart at the definition card's foot (ruling 27), for rule approvers; a retired rule stays retired. The
+ * "Retire rule…" (grey) at the top right of the rule's page, for rule approvers; a retired rule stays retired. The
  * confirmation asks the same optional "Why" as Activate (owner D35).
  */
 export function RuleRetireAction({ rule }: { rule: RuleView }) {
@@ -84,7 +84,7 @@ export function RuleRetireAction({ rule }: { rule: RuleView }) {
   const reason = why.trim();
   return (
     <>
-      <Button variant="destructive" onClick={() => retirement.setOpen(true)} data-testid="rule-retire">
+      <Button variant="secondary" onClick={() => retirement.setOpen(true)} data-testid="rule-retire">
         Retire rule…
       </Button>
       <ConfirmDialog

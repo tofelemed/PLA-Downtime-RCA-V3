@@ -3,11 +3,14 @@ import { useCode } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/event-labels';
+import { Section } from '@/features/ux-kit/page-layout';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { usePlantDates } from '../hooks/use-plant-dates';
 import { usePositionText } from '../hooks/use-position-text';
 import { LIBRARIES } from '../model/code-fields';
 import { DEFAULTS_NOTE } from './code-editor-parts';
 import { ValuationLink } from './valuation-link';
-import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 interface Fact {
   label: string;
@@ -25,58 +28,65 @@ function useImpactLabel(id: string | null | undefined): string {
   return impact.data ? codeNameLabel(impact.data) : '…';
 }
 
-/** One titled part as text: the same parts as the editor (ruling 18), no frame of its own inside the card. */
-function FactsPart({ title, facts, note, testId }: { title: string; facts: readonly Fact[]; note?: string; testId: string }) {
+/** One framed card of label and value rows (owner 14 Dec 2026); `rule` is the card's one rule, on hover. */
+function FactsCard({ title, facts, rule, testId }: { title: string; facts: readonly Fact[]; rule?: string; testId: string }) {
   return (
-    <section className="min-w-0 space-y-1 border-t pt-4 first:border-t-0 first:pt-0" aria-label={title} data-testid={testId}>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[14rem_1fr]">
+    <Section framed title={title} headingLevel={3} attributes={{ 'data-testid': testId }}>
+      <dl className="grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-[10rem_minmax(0,1fr)]" title={rule}>
         {facts.map((fact) => (
           <Fragment key={fact.label}>
             <dt className="text-muted-foreground">{fact.label}</dt>
-            <dd className="mb-1 whitespace-pre-line sm:mb-0">{fact.value}</dd>
+            <dd className="mb-1 min-w-0 whitespace-pre-line break-words sm:mb-0">{fact.value}</dd>
           </Fragment>
         ))}
       </dl>
-      {note && <p className="text-sm text-muted-foreground">{note}</p>}
-    </section>
+    </Section>
   );
 }
 
 function DefaultFacts({ code }: { code: CodeDetailView }) {
   const impact = useImpactLabel(code.defaults?.impactCodeId);
   const facts: Fact[] = [
-    { label: 'Default OEE component', value: labelOr(OEE_COMPONENT_LABELS, code.defaults?.oeeComponent) },
-    { label: 'Default schedule class', value: labelOr(SCHEDULE_CLASS_LABELS, code.defaults?.scheduleClass) },
-    { label: 'Default cost code', value: impact },
+    { label: 'OEE component', value: labelOr(OEE_COMPONENT_LABELS, code.defaults?.oeeComponent) },
+    { label: 'Schedule class', value: labelOr(SCHEDULE_CLASS_LABELS, code.defaults?.scheduleClass) },
+    { label: 'Cost code', value: impact },
   ];
-  return <FactsPart title="Classification defaults" facts={facts} note={DEFAULTS_NOTE} testId="code-part-defaults" />;
+  return <FactsCard title="Classification defaults" facts={facts} rule={DEFAULTS_NOTE} testId="code-part-defaults" />;
 }
 
-function PositionFacts({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
+/** The code's own facts: code, name, description, category (where the library has it), version, validity and place. */
+function useCodeFacts(library: CodeLibraryPath, code: CodeDetailView): Fact[] {
+  const spec = LIBRARIES[library];
   const position = usePositionText(library, code);
-  return <FactsPart title="Position in the tree" facts={[{ label: 'Place', value: <span data-testid="code-position">{position}</span> }]} testId="code-part-position" />;
+  const dates = usePlantDates();
+  const { number } = useNumberFormat();
+  const facts: Fact[] = [
+    { label: 'Code', value: <span className="font-mono">{code.code}</span> },
+    { label: 'Name', value: code.name },
+    { label: 'Description', value: orNotSet(code.description) },
+  ];
+  if (spec.fields.includes('category')) facts.push({ label: 'Category', value: orNotSet(code.category) });
+  facts.push({ label: 'Version', value: number(code.version) });
+  if (code.effectiveTo) facts.push({ label: 'Valid until', value: dates.shortDateTime(code.effectiveTo) });
+  if (spec.hierarchical) facts.push({ label: 'Place', value: <span data-testid="code-position">{position}</span> });
+  return facts;
 }
 
-/** The cost code's valuation status, for money roles only (ruling 20; decision 23). */
-function ValuationFacts({ code }: { code: CodeDetailView }) {
-  const facts: Fact[] = [{ label: 'Valuation', value: <ValuationLink impactCodeId={code.id} /> }];
-  return <FactsPart title="Valuation" facts={facts} testId="code-part-valuation" />;
-}
-
-/** A code's parts as text for users who cannot change it (a reader, or a retired code); no Move control (defect 1). */
+/**
+ * A code read as label and value rows in bento cards (owner 14 Dec 2026): the code itself, its classification defaults
+ * (reason codes) and its valuation (cost codes, money roles only); "Edit" at the top right changes it.
+ */
 export function CodeFacts({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
   const { canViewMoney } = useCapabilities();
   const spec = LIBRARIES[library];
-  const codeFacts: Fact[] = [{ label: 'Name', value: code.name }, { label: 'Description', value: orNotSet(code.description) }];
-  if (spec.fields.includes('category')) codeFacts.push({ label: 'Category', value: orNotSet(code.category) });
+  const facts = useCodeFacts(library, code);
   return (
-    <div className="space-y-4" data-testid="code-facts">
-      {!code.active && <p className="text-sm text-muted-foreground">This code is retired and can no longer be changed.</p>}
-      <FactsPart title="Code" facts={codeFacts} testId="code-part-code" />
+    <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="code-facts">
+      <FactsCard title="Code" facts={facts} testId="code-part-code" />
       {spec.fields.includes('defaults') && <DefaultFacts code={code} />}
-      {spec.fields.includes('valuation') && canViewMoney && <ValuationFacts code={code} />}
-      {spec.hierarchical && <PositionFacts library={library} code={code} />}
+      {spec.fields.includes('valuation') && canViewMoney && (
+        <FactsCard title="Valuation" facts={[{ label: 'Valuation', value: <ValuationLink impactCodeId={code.id} /> }]} testId="code-part-valuation" />
+      )}
     </div>
   );
 }

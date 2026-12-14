@@ -9,8 +9,8 @@ import { DisabledReason } from '../disabled-reason';
 import { FormField } from '../form-field';
 import { Section } from '../page-layout';
 import { SaveFailureAlert } from '../save-result';
-import { useNumberFormat } from '../use-number-format';
-import { csvTemplateText, downloadCsvTemplate, type CsvImporter, type CsvRowProblem } from './csv-import-model';
+import { csvTemplateText, downloadCsvTemplate, type CsvImporter } from './csv-import-model';
+import { CsvProblemList } from './csv-problem-list';
 import { useCsvImport } from './use-csv-import';
 
 export interface CsvImportFormProps {
@@ -42,16 +42,6 @@ const FORMAT_PART: HelpSection = {
 /** The card's one help: the file-format sentence first, then the caller's parts. */
 function columnsHelp(help: CardHelpContent | undefined): CardHelpContent {
   return { eyebrow: help?.eyebrow, title: help?.title ?? 'About expected columns', sections: [FORMAT_PART, ...(help?.sections ?? [])] };
-}
-
-function ProblemList({ problems, label }: { problems: readonly CsvRowProblem[]; label: string }) {
-  const { number } = useNumberFormat();
-  if (problems.length === 0) return null;
-  return (
-    <ul className="list-disc pl-5 text-sm text-destructive" aria-label="Row problems">
-      {problems.map((p) => <li key={`${p.line}-${p.message}`}>{label} {number(p.line)}: {p.message}</li>)}
-    </ul>
-  );
 }
 
 type ExpectedColumnsProps = Pick<CsvImportFormProps, 'id' | 'columns' | 'columnHelp' | 'templateName' | 'help'>;
@@ -90,7 +80,7 @@ export function CsvImportForm({ id, columns, columnHelp, templateName, example, 
         <div className="space-y-3" data-testid={`${id}-import`}>
           <SaveFailureAlert error={form.feedback.failure} title="The rows were refused; nothing was stored" />
           {form.checked && <p className="text-sm" role="status">{form.checked.status}</p>}
-          <ProblemList problems={form.problems} label={label} />
+          <CsvProblemList problems={form.problems} label={label} />
           <FormField id={`${id}-file`} label="CSV file" hint={form.fileName ? `Read from ${form.fileName}; the rows are shown below.` : undefined}>
             <Input id={`${id}-file`} type="file" accept=".csv,text/csv" onChange={(e) => void form.readFile(e.target.files?.[0])} />
           </FormField>

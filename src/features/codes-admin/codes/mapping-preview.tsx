@@ -8,8 +8,8 @@ import { labelOf } from '@/features/ux-kit/labels';
 import { MAPPING_SOURCE_LABELS } from '@/features/ux-kit/labels/codes-finance-labels';
 import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { pluralNoun } from '@/features/ux-kit/format/plural';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Section } from '@/features/ux-kit/page-layout';
 import { eventsByReasonLink } from '@/features/pla-analytics/model/links';
 import { parseScope } from '@/features/pla-analytics/model/analytics-scope';
 
@@ -63,29 +63,40 @@ function columnsOf(data: CodeMappingPreviewView, number: NumberFormat['number'])
   ];
 }
 
+/** "Open events" (small, grey) in the card head: the events behind the count. */
+function EventsButton({ data }: { data: CodeMappingPreviewView | undefined }) {
+  if (!data) return null;
+  return (
+    <Button asChild size="sm" variant="secondary">
+      <Link to={eventsLink(data)} data-testid="mapping-events-link">
+        Open events
+      </Link>
+    </Button>
+  );
+}
+
 /**
- * "Events coded with this reason in the last 30 days would be classified as …" — every count comes from
- * the server (`GET /reason-codes/{id}/mapping-preview`), none is computed here.
+ * The framed "Effect on the last 30 days" card (owner 14 Dec 2026): the events coded with this reason as a label and
+ * value row, then how the default in force now would classify them. Every count comes from the server
+ * (`GET /reason-codes/{id}/mapping-preview`), none is computed here.
  */
 export function MappingPreview({ codeId }: { codeId: string }) {
   const { number } = useNumberFormat();
   const preview = useCodeMappingPreview(codeId, 30);
   const data = preview.data;
   return (
-    <DataState state={dataStateOf(preview)} error={preview.error} onRetry={() => void preview.refetch()}>
-      {data && (
-        <div className="space-y-2 text-sm" data-testid="mapping-preview" data-events={data.events}>
-          <p>
-            <strong>{number(data.events)}</strong> {pluralNoun(data.events, 'event', 'events')} in your units were coded with this reason in the last {number(30)} days.{' '}
-            <Link to={eventsLink(data)} className="font-medium text-primary hover:underline" data-testid="mapping-events-link">
-              Open these events
-              <ExitGlyph />
-            </Link>
-          </p>
-          <DataTable caption="Mapping preview" columns={columnsOf(data, number)} rows={AXES} getRowKey={(row) => row.axis} pager="none" density="compact" />
-          <p className="text-muted-foreground">Stored events keep their classification; defaults apply to new codings.</p>
-        </div>
-      )}
-    </DataState>
+    <Section framed title="Effect on the last 30 days" actions={<EventsButton data={data} />} attributes={{ 'data-testid': 'mapping-preview-card' }}>
+      <DataState state={dataStateOf(preview)} error={preview.error} onRetry={() => void preview.refetch()}>
+        {data && (
+          <div className="space-y-2 text-[13px]" data-testid="mapping-preview" data-events={data.events}>
+            <dl className="flex gap-4">
+              <dt className="text-muted-foreground">Events coded with this reason</dt>
+              <dd>{number(data.events)}</dd>
+            </dl>
+            <DataTable caption="Mapping preview" columns={columnsOf(data, number)} rows={AXES} getRowKey={(row) => row.axis} pager="none" density="compact" />
+          </div>
+        )}
+      </DataState>
+    </Section>
   );
 }

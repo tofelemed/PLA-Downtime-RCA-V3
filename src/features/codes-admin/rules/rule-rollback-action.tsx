@@ -25,7 +25,7 @@ export function RuleRollbackAction({ rule, version }: { rule: RuleView; version:
   const reason = why.trim();
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="rule-rollback">
+      <Button size="sm" variant="secondary" onClick={() => setOpen(true)} data-testid="rule-rollback">
         Restore…
       </Button>
       <ConfirmDialog

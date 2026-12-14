@@ -7,6 +7,7 @@ import { DICTIONARY_KIND_LABELS, type DictionaryKind } from '@/api/v2/types/fail
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { cn } from '@/lib/utils';
 import { GATEWAY_CODE_LABEL, nameWithFollowingCode, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 
 /** Why "Add entry" is disabled while the code or the name is empty (page 50 ruling 31). */
@@ -69,14 +70,14 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
       <div className="sm:col-span-2 empty:hidden">{feedback.alert}</div>
       <div className="space-y-1">
         <Label htmlFor="entry-kind">List</Label>
-        <select id="entry-kind" className={FORM_SELECT_CLASS} value={draft.kind} onChange={(e) => set('kind', e.target.value as DictionaryKind)}>
+        <select id="entry-kind" className={cn(FORM_SELECT_CLASS, 'w-auto')} value={draft.kind} onChange={(e) => set('kind', e.target.value as DictionaryKind)}>
           {KINDS.map((k) => <option key={k} value={k}>{DICTIONARY_KIND_LABELS[k]}</option>)}
         </select>
       </div>
       {CLASS_BOUND.has(draft.kind) && (
         <div className="space-y-1">
           <Label htmlFor="entry-class">Equipment class</Label>
-          <select id="entry-class" className={FORM_SELECT_CLASS} value={draft.equipmentClass} onChange={(e) => set('equipmentClass', e.target.value)}>
+          <select id="entry-class" className={cn(FORM_SELECT_CLASS, 'w-auto')} value={draft.equipmentClass} onChange={(e) => set('equipmentClass', e.target.value)}>
             <option value="">Every class</option>
             {classes.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -94,8 +95,8 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
       </div>
       <div className="space-y-1">
         <Label htmlFor="entry-code">{GATEWAY_CODE_LABEL}</Label>
-        <Input id="entry-code" value={draft.code} maxLength={50} aria-describedby="entry-code-hint" onChange={(e) => set('code', e.target.value)} />
-        <p id="entry-code-hint" className="text-xs text-muted-foreground">{needsTypedCode(draft) ? TYPE_GATEWAY_CODE_HINT : CODE_HINT}</p>
+        {/* owner 14 Dec 2026: no hint under the field, it reads on hover */}
+        <Input id="entry-code" className="w-48 font-mono" value={draft.code} maxLength={50} title={needsTypedCode(draft) ? TYPE_GATEWAY_CODE_HINT : CODE_HINT} onChange={(e) => set('code', e.target.value)} />
       </div>
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" checked={draft.isPending} onChange={(e) => set('isPending', e.target.checked)} />
@@ -103,8 +104,8 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
       </label>
       <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
         <DisabledReason id="entry-add-reason" reason={filled ? null : ADD_REASON} />
-        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
-        {onAdded && <Button type="button" variant="outline" disabled={!ready} aria-describedby={filled ? undefined : 'entry-add-reason'} onClick={() => void submit(true)}>Save and add another</Button>}
+        {onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>}
+        {onAdded && <Button type="button" variant="secondary" disabled={!ready} aria-describedby={filled ? undefined : 'entry-add-reason'} onClick={() => void submit(true)}>Save and add another</Button>}
         <Button type="submit" disabled={!ready} aria-describedby={filled ? undefined : 'entry-add-reason'}>Add entry</Button>
       </div>
     </form>

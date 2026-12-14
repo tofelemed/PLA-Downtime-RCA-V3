@@ -37,7 +37,7 @@ function RetireImpact({ library, code }: CodeRetireActionProps) {
 }
 
 /**
- * Retire with impact (plan 3.8, T18): a confirmation that lists what still points at the code; a code
+ * "Retire code…" (grey, top right of the code's page; the confirmation is the destructive one). Retire with impact (plan 3.8, T18): a confirmation that lists what still points at the code; a code
  * with active sub-codes is refused (409 CODE_HAS_CHILDREN) and the dialog stays open with the reason (red
  * alert with the reference counts). Success is a toast. History and past codings stay.
  */
@@ -51,7 +51,7 @@ export function CodeRetireAction({ library, code }: CodeRetireActionProps) {
   };
   return (
     <>
-      <Button variant="destructive" onClick={() => setOpen(true)} data-testid="code-retire">
+      <Button variant="secondary" onClick={() => setOpen(true)} data-testid="code-retire">
         Retire code…
       </Button>
       <ConfirmDialog

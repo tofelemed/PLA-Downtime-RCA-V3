@@ -8,6 +8,9 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { plural } from '@/features/ux-kit/format/plural';
 import { CostPerHourForm } from './cost-per-hour-form';
 
+/** The two-person rule of a cost per hour, on hover (owner 14 Dec 2026: no explanatory text rows). */
+const RATES_NOTE = 'Cost per hour is a valuation rate of this cost code; each version applies once a second person approves it.';
+
 /** The status badge: valued by valuation rate versions (neutral), or "Not valued" (a warning that stays visible). */
 function ValuationStatus({ impactCodeId }: { impactCodeId: string }) {
   const { number } = useNumberFormat();
@@ -32,9 +35,15 @@ function CostPerHourAction({ impactCodeId }: { impactCodeId: string }) {
   const { canMaintainValuation } = useCapabilities();
   const [open, setOpen] = useState(false);
   if (!canMaintainValuation) return null;
-  if (open) return <CostPerHourForm impactCodeId={impactCodeId} onDone={() => setOpen(false)} />;
+  if (open) {
+    return (
+      <div className="basis-full">
+        <CostPerHourForm impactCodeId={impactCodeId} onDone={() => setOpen(false)} />
+      </div>
+    );
+  }
   return (
-    <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="cost-per-hour-add">
+    <Button size="sm" variant="secondary" onClick={() => setOpen(true)} data-testid="cost-per-hour-add">
       Add cost per hour
     </Button>
   );
@@ -48,13 +57,8 @@ function CostPerHourAction({ impactCodeId }: { impactCodeId: string }) {
  */
 export function ValuationLink({ impactCodeId }: { impactCodeId: string }) {
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <ValuationStatus impactCodeId={impactCodeId} />
-        <p className="text-sm text-muted-foreground" data-testid="valuation-rates-note">
-          Cost per hour is a valuation rate of this cost code; each version applies once a second person approves it.
-        </p>
-      </div>
+    <div className="flex flex-wrap items-center gap-2" title={RATES_NOTE} data-testid="valuation-rates-note">
+      <ValuationStatus impactCodeId={impactCodeId} />
       <CostPerHourAction impactCodeId={impactCodeId} />
     </div>
   );
