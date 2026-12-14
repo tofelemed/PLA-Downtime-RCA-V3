@@ -1,6 +1,6 @@
 import type { TaskFilters } from '@/api/v2/queries/administration-tasks';
 import type { TaskSummaryView } from '@/api/v2/types/administration';
-import { ALL, optionsOf } from '@/features/admin/shared/filter-select';
+import { ALL } from '@/features/admin/shared/filter-select';
 import { labelOf, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/ux-kit/labels';
 
 /** The Tasks page's URL keys and their defaults (a default is left out of the URL). */
@@ -8,20 +8,19 @@ export const TASK_LIST_DEFAULTS = { q: '', status: ALL, priority: ALL, mine: '',
 
 export type TaskListValues = Record<keyof typeof TASK_LIST_DEFAULTS, string>;
 
-/** A count tile of the Tasks page: one per figure of the summary, All tasks first (page 27 rulings 9, 10). */
+/** A KPI card of the Tasks page: one per figure of the summary, All tasks first (page 27 rulings 9, 10). */
 export type TaskTileKey = 'all' | Exclude<keyof TaskSummaryView, 'total' | 'asOf'>;
 
-const ALL_STATUSES = 'All statuses';
-const ALL_PRIORITIES = 'All priorities';
+/** The card-head selects' values, "all" first; each reads its own words (`statusWord`, `priorityWord`, `dueWord`). */
+export const TASK_STATUS_VALUES: readonly string[] = [ALL, ...Object.keys(TASK_STATUS_LABELS)];
+export const TASK_PRIORITY_VALUES: readonly string[] = [ALL, ...Object.keys(TASK_PRIORITY_LABELS)];
+export const TASK_DUE_VALUES: readonly string[] = ['', '1'];
 
-/** The band's selects and its phone summary read the same words, so the two never drift. */
-export const TASK_STATUS_OPTIONS = optionsOf(TASK_STATUS_LABELS, ALL_STATUSES);
-export const TASK_PRIORITY_OPTIONS = optionsOf(TASK_PRIORITY_LABELS, ALL_PRIORITIES);
+export const statusWord = (value: string) => (value === ALL ? 'All statuses' : labelOf(TASK_STATUS_LABELS, value));
+export const priorityWord = (value: string) => (value === ALL ? 'All priorities' : labelOf(TASK_PRIORITY_LABELS, value));
+export const dueWord = (value: string) => (value === '1' ? 'Overdue only' : 'Any due date');
 
-const statusWord = (value: string) => (value === ALL ? ALL_STATUSES : labelOf(TASK_STATUS_LABELS, value));
-const priorityWord = (value: string) => (value === ALL ? ALL_PRIORITIES : labelOf(TASK_PRIORITY_LABELS, value));
-
-/** The status each status tile lists; the Overdue tile lists by Overdue only instead. */
+/** The status each status card lists; the Overdue card lists by Overdue only instead. */
 const TILE_STATUS: Readonly<Record<Exclude<TaskTileKey, 'all' | 'overdue'>, string>> = {
   open: 'Open',
   inProgress: 'In Progress',
@@ -39,43 +38,27 @@ export function toFilters(values: TaskListValues): TaskFilters {
   };
 }
 
-/** "All statuses · All priorities", then "My tasks", "Overdue only" and the search words when set (ruling 2). */
-export function bandSummary(values: TaskListValues): string {
-  const words = [statusWord(values.status), priorityWord(values.priority)];
-  if (values.mine === '1') words.push('My tasks');
-  if (values.overdue === '1') words.push('Overdue only');
-  if (values.q) words.push(`"${values.q}"`);
-  return words.join(' · ');
-}
-
-/** The list filters a tile sets: Status or Overdue only, the other cleared; search, priority and My tasks stay (ruling 9). */
+/** The list filters a card sets: Status or Overdue only, the other cleared; search, priority and the view stay (ruling 9). */
 export function tileFilter(key: TaskTileKey): Pick<TaskListValues, 'status' | 'overdue'> {
   if (key === 'all') return { status: ALL, overdue: '' };
   if (key === 'overdue') return { status: ALL, overdue: '1' };
   return { status: TILE_STATUS[key], overdue: '' };
 }
 
-/** The address query of a tile's drill: the current values with the tile's filters, defaults left out. */
-export function tileSearch(values: TaskListValues, key: TaskTileKey): string {
-  const next: TaskListValues = { ...values, ...tileFilter(key) };
+/** The address query of these values, defaults left out ("" when every value is its default). */
+export function searchOf(values: TaskListValues): string {
   const params = new URLSearchParams();
   for (const name of Object.keys(TASK_LIST_DEFAULTS) as (keyof TaskListValues)[]) {
-    if (next[name] && next[name] !== TASK_LIST_DEFAULTS[name]) params.set(name, next[name]);
+    if (values[name] && values[name] !== TASK_LIST_DEFAULTS[name]) params.set(name, values[name]);
   }
   const query = params.toString();
   return query ? `?${query}` : '';
 }
 
-/** The tile whose list the filters show, All tasks when neither is set; none when Status and Overdue only are both set. */
-export function activeTile(values: TaskListValues): TaskTileKey | null {
-  const overdue = values.overdue === '1';
-  if (values.status === ALL) return overdue ? 'overdue' : 'all';
-  if (overdue) return null;
-  const match = (Object.keys(TILE_STATUS) as (keyof typeof TILE_STATUS)[]).find((key) => TILE_STATUS[key] === values.status);
-  return match ?? null;
-}
+/** The address query of a card's drill: the current values with the card's filters. */
+export const tileSearch = (values: TaskListValues, key: TaskTileKey): string => searchOf({ ...values, ...tileFilter(key) });
 
-/** Whether any band control is away from its default (the empty list then names the filters, ruling 17). */
+/** Whether any filter or the view is away from its default (the empty list then names the filters, ruling 17). */
 export function isFiltered(values: TaskListValues): boolean {
   return (Object.keys(TASK_LIST_DEFAULTS) as (keyof TaskListValues)[]).some((name) => values[name] !== TASK_LIST_DEFAULTS[name]);
 }

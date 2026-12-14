@@ -1,20 +1,22 @@
 import { useEffect, useMemo } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTaskSummary, useTasksPage } from '@/api/v2/queries/administration-tasks';
-import { Button } from '@/features/ux-kit/controls/button';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { useUrlFilters } from '@/features/admin/shared/use-url-filters';
+import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { Page, PageHeader, Section, useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { ActionIcon } from '@/lib/icons';
+import { NewTaskButton } from './components/new-task-button';
 import { taskColumns } from './components/task-columns';
 import { TaskSummary } from './components/task-summary';
-import { TasksFilterBar } from './components/tasks-filter-bar';
+import { TaskViewTabs } from './components/task-view-tabs';
+import { TaskListFilters } from './components/tasks-filter-bar';
 import { useTaskDates } from './model/task-dates';
-import { taskCountsHelp, taskListHelp } from './model/task-help';
+import { taskListHelp } from './model/task-help';
 import { isFiltered, TASK_LIST_DEFAULTS, toFilters } from './model/task-list-filters';
+import { TASKS_EYEBROW } from './model/task-return';
 
 const LIST_ANCHOR = 'task-list';
 
@@ -22,13 +24,13 @@ const LIST_ANCHOR = 'task-list';
 export function TasksPage() {
   const { canViewOperations } = useCapabilities();
   return (
-    <PageGate title="Tasks" allowed={canViewOperations} deniedText="You don't have permission to see tasks.">
+    <PageGate title={pageNameOf('/tasks')} eyebrow={TASKS_EYEBROW} allowed={canViewOperations} deniedText="You don't have permission to see tasks.">
       <TasksScreen />
     </PageGate>
   );
 }
 
-/** A tile's "List ↓" lands on the list card (ruling 9). */
+/** A KPI card lands on the list card (ruling 9). */
 function useScrollToList() {
   const { hash, search } = useLocation();
   useEffect(() => {
@@ -36,27 +38,16 @@ function useScrollToList() {
   }, [hash, search]);
 }
 
-function NewTaskLink() {
-  return (
-    <Button asChild>
-      <Link to="/tasks/new">
-        <ActionIcon.add aria-hidden="true" />
-        New task
-      </Link>
-    </Button>
-  );
-}
-
 /**
- * Page 27: the eyebrow and the title; the band (search, Status, Priority, My tasks, Overdue only) above the cards "Task
- * counts" (six tiles that list their tasks) and "Task list" (New task in its head); one help button per card. A row opens
- * the task with this list's address in `back`, so the task page returns here as left.
+ * `/tasks` (Reliability › Tasks, owner 15 Dec): eyebrow "Reliability" and the title, the views All tasks · My tasks and
+ * "New task" top right; the six KPI cards; the "Tasks" card with its filters in the head and the shared table. A row
+ * opens the task with this list's address in `back`, so the task page returns here as left.
  */
 function TasksScreen() {
   const navigate = useNavigate();
   const here = useCurrentAddress();
   const { canWriteTasks } = useCapabilities();
-  const { dueText, atText } = useTaskDates();
+  const { dueText } = useTaskDates();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const [values, setValues] = useUrlFilters(TASK_LIST_DEFAULTS);
   const filters = toFilters(values);
@@ -65,27 +56,32 @@ function TasksScreen() {
   const columns = useMemo(() => taskColumns({ dueText, canWrite: canWriteTasks, wide, withAssignee: true }), [dueText, canWriteTasks, wide]);
   useScrollToList();
   const emptyText = isFiltered(values) ? 'No task matches the filters.' : 'No tasks in this plant yet.';
+  const actions = (
+    <>
+      <TaskViewTabs values={values} />
+      <NewTaskButton />
+    </>
+  );
   return (
     <Page width="wide">
-      <PageHeader eyebrow="Asset reliability" title="Tasks" />
-      <TasksFilterBar values={values} onChange={setValues} />
-      <Section framed title="Task counts" help={taskCountsHelp({ asOf: summary.data ? atText(summary.data.asOf) : null })}>
-        <TaskSummary summary={summary.data} loading={summary.isLoading} isError={summary.isError} error={summary.error} onRetry={() => void summary.refetch()} values={values} />
-      </Section>
-      <Section framed id={LIST_ANCHOR} title="Task list" actions={canWriteTasks && <NewTaskLink />} help={taskListHelp()}>
-        <DataTable
-          caption="Tasks"
-          columns={columns}
-          rows={tasks.rows}
-          getRowKey={(task) => task.id}
-          pager={tasks.pager}
-          status={tasks.status}
-          density="compact"
-          empty={{ title: 'No tasks', text: emptyText }}
-          onRowClick={(task) => navigate(withReturnTo(`/tasks/${task.id}`, here))}
-          rowLabel={(task) => `Open task ${task.title}`}
-        />
-      </Section>
+      <div className="space-y-4">
+        <PageHeader eyebrow={TASKS_EYEBROW} title={pageNameOf('/tasks')} actions={actions} />
+        <TaskSummary summary={summary.data} isError={summary.isError} error={summary.error} onRetry={() => void summary.refetch()} values={values} />
+        <Section framed id={LIST_ANCHOR} title="Tasks" filters={<TaskListFilters values={values} onChange={setValues} />} help={taskListHelp()}>
+          <DataTable
+            caption="Tasks"
+            columns={columns}
+            rows={tasks.rows}
+            getRowKey={(task) => task.id}
+            pager={tasks.pager}
+            status={tasks.status}
+            density="compact"
+            empty={{ title: 'No tasks', text: emptyText }}
+            onRowClick={(task) => navigate(withReturnTo(`/tasks/${task.id}`, here))}
+            rowLabel={(task) => `Open task ${task.title}`}
+          />
+        </Section>
+      </div>
     </Page>
   );
 }

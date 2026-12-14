@@ -25,26 +25,28 @@ const task: TaskView = {
 };
 
 describe('task form model', () => {
-  it('requires a title and an assignee', () => {
-    expect(validateTaskForm(EMPTY_TASK_FORM)).toEqual({ title: 'Enter a title.', assigneeId: 'Choose who does it.' });
+  it('requires a title, an assignee and a priority (the server requires both)', () => {
+    expect(validateTaskForm(EMPTY_TASK_FORM)).toEqual({ title: 'Enter a title.', assigneeId: 'Choose who does it.', priority: 'Choose a priority.' });
   });
 
-  it('keeps a link only when another screen passed a known type and an id', () => {
-    expect(newTaskForm('u1', 'RCA', 'c9')).toMatchObject({ assigneeId: 'u1', linkType: 'RCA', linkId: 'c9' });
-    expect(newTaskForm('u1', 'Unknown', 'c9')).toMatchObject({ linkType: '', linkId: '' });
+  it('a new task starts empty (absence is not a value), keeping only a link another screen passed', () => {
+    expect(newTaskForm(null, null)).toEqual(EMPTY_TASK_FORM);
+    expect(newTaskForm('RCA', 'c9')).toMatchObject({ assigneeId: '', priority: '', status: '', dueDate: '', linkType: 'RCA', linkId: 'c9' });
+    expect(newTaskForm('Unknown', 'c9')).toMatchObject({ linkType: '', linkId: '' });
   });
 
-  it('creates with the due day turned into the plant instant and without empty fields', () => {
-    const values = { ...newTaskForm('u1', 'RCA', 'c9'), title: ' Check ', dueDate: '2026-10-21' };
+  it('creates with the due day turned into the plant instant and without empty fields; no status means the server\'s Open', () => {
+    const values = { ...newTaskForm('RCA', 'c9'), title: ' Check ', assigneeId: 'u1', priority: 'Low' as const, dueDate: '2026-10-21' };
     expect(toCreateTask(values, dayToInstant)).toEqual({
       title: 'Check',
       assigneeId: 'u1',
-      priority: 'Medium',
-      status: 'Open',
+      priority: 'Low',
       dueDate: '2026-10-21T20:29:00.000Z',
       linkType: 'RCA',
       linkId: 'c9',
     });
+    expect(toCreateTask({ ...values, status: 'In Progress' }, dayToInstant)).toMatchObject({ status: 'In Progress' });
+    expect(() => toCreateTask({ ...values, priority: '' }, dayToInstant)).toThrow('Choose a priority.');
   });
 
   it('updates only what changed and clears with null', () => {

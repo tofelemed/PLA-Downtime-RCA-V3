@@ -1,5 +1,8 @@
 import { useReturnTo } from '@/features/ux-kit/page-layout';
 
+/** The menu section of the task pages (owner 15 Dec: Tasks is a Reliability page). */
+export const TASKS_EYEBROW = 'Reliability';
+
 /** Where a task page may return to: the Tasks list, My work and an investigation (page 28 ruling 12). */
 export const TASK_RETURN_PREFIXES = ['/tasks', '/my-queue', '/rca'] as const;
 
@@ -10,6 +13,8 @@ export interface TaskReturn {
   label: string;
   /** where it leads, for "Back to <place>" lines of shared states */
   place: string;
+  /** the title line's parent "Tasks": the list as left when the task was opened from it, else `/tasks` */
+  parent: { to: string; label: string };
 }
 
 const placeOf = (to: string): string => {
@@ -26,5 +31,6 @@ const placeOf = (to: string): string => {
 export function useTaskReturn(): TaskReturn {
   const to = useReturnTo('/tasks', TASK_RETURN_PREFIXES);
   const place = placeOf(to);
-  return { to, label: `Back to ${place}`, place };
+  const parent = { to: to.startsWith('/tasks') ? to : '/tasks', label: 'Tasks' };
+  return { to, label: `Back to ${place}`, place, parent };
 }

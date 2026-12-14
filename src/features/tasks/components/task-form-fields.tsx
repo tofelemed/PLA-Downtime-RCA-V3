@@ -17,19 +17,24 @@ const triggerAria = (id: string, messages: { error?: string; hint?: string }) =>
 export interface ChoiceFieldProps<T extends string> {
   id: string;
   label: string;
-  value: T;
+  /** '' = nothing chosen yet: the placeholder shows (absence is not a value) */
+  value: T | '';
   options: readonly T[];
   labels: Readonly<Record<string, string>>;
   disabled: boolean;
   onChange: (value: T) => void;
+  placeholder?: string;
+  error?: string;
+  required?: boolean;
 }
 
 export function ChoiceField<T extends string>(props: ChoiceFieldProps<T>) {
+  const isOption = (value: string): value is T => (props.options as readonly string[]).includes(value);
   return (
-    <FormField id={props.id} label={props.label}>
-      <Select value={props.value} onValueChange={(value) => props.onChange(value as T)} disabled={props.disabled}>
-        <SelectTrigger id={props.id} {...triggerAria(props.id, {})}>
-          <SelectValue />
+    <FormField id={props.id} label={props.label} error={props.error} required={props.required}>
+      <Select value={props.value} onValueChange={(value) => (isOption(value) ? props.onChange(value) : undefined)} disabled={props.disabled}>
+        <SelectTrigger id={props.id} {...triggerAria(props.id, { error: props.error })}>
+          <SelectValue placeholder={props.placeholder} />
         </SelectTrigger>
         <SelectContent>
           {props.options.map((option) => (

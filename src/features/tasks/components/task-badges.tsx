@@ -38,3 +38,14 @@ export function DueDate({ task, dueText }: { task: TaskView; dueText: (iso: stri
     </span>
   );
 }
+
+/** The task's label row under its title (as the action page): status, Overdue (a warning) and priority, each once. */
+export function TaskLabels({ task }: { task: TaskView }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-testid="task-labels">
+      <TaskStatusBadge status={task.status} />
+      {task.overdue && <TaskOverdueBadge />}
+      <PriorityBadge priority={task.priority} />
+    </div>
+  );
+}

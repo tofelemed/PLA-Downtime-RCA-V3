@@ -171,7 +171,7 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
     name: 'task create',
     route: '/api/v2/tasks',
     method: 'post',
-    body: () => toCreateTask({ ...EMPTY_TASK_FORM, title: 'Check', description: 'd', assigneeId: ID(1), dueDate: '2026-10-30', linkType: 'RCA', linkId: ID(2) }, (day) => `${day}T20:30:00.000Z`),
+    body: () => toCreateTask({ ...EMPTY_TASK_FORM, title: 'Check', description: 'd', assigneeId: ID(1), priority: 'High', status: 'Open', dueDate: '2026-10-30', linkType: 'RCA', linkId: ID(2) }, (day) => `${day}T20:30:00.000Z`),
   },
   {
     name: 'task change',
