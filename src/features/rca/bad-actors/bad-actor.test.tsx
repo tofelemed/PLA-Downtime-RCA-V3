@@ -102,7 +102,7 @@ describe('CA8 bad-actor review', () => {
     await waitFor(() => expect(urls.some((url) => url.searchParams.get('rankBy') === 'stops')).toBe(true));
   });
 
-  it('cleanup (page 21): the band names its fields by their options; the window and value basis are in the card help', async () => {
+  it('cleanup (page 21): the header names its fields by their options; the window and value basis are in the card help', async () => {
     renderPage();
     await screen.findByTestId('bad-actor-report');
     expect(screen.queryByText(/Monthly review of the assets/)).toBeNull();
@@ -111,7 +111,7 @@ describe('CA8 bad-actor review', () => {
     expect(screen.queryByText(/approved plan lines/)).toBeNull();
     expect(screen.queryByTestId('bad-actor-count')).toBeNull();
     expect(screen.queryByTestId('bad-actor-controls')).toBeNull();
-    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    const band = screen.getByRole('group', { name: 'Bad actor choices' });
     for (const name of ['Review month', 'Group by', 'Top']) expect(within(band).getByRole('combobox', { name })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Approved value (USD)' })).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Top bad actors' });
@@ -122,14 +122,14 @@ describe('CA8 bad-actor review', () => {
   it('says which periods the approved figures leave out, on the card', async () => {
     report = { ...REPORT, valuationStatus: 'provisional', periods: 30, approvedPeriods: 10, uncoveredPeriods: 20 };
     renderPage();
-    expect(await screen.findByTestId('bad-actor-excluded')).toHaveTextContent('Totals are incomplete: 20 periods not included because no approved plan or declared target covers them');
+    expect(await screen.findByTestId('bad-actor-notices')).toHaveAccessibleName('Totals are incomplete: 20 periods not included because no approved plan or declared target covers them.');
   });
 
   it('when every period is excluded, the excluded-periods line shows with the empty message', async () => {
     report = { ...REPORT, items: [], valuationStatus: 'provisional', periods: 30, approvedPeriods: 0, uncoveredPeriods: 30 };
     renderPage();
     expect(await screen.findByText('No approved loss or stops in this window.')).toBeInTheDocument();
-    expect(screen.getByTestId('bad-actor-excluded')).toHaveTextContent('30 periods not included');
+    expect(screen.getByTestId('bad-actor-notices').getAttribute('aria-label')).toContain('30 periods not included');
   });
 
   it('a window without approved loss or stops keeps its own empty message', async () => {

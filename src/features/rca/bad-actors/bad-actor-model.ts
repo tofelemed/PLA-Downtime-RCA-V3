@@ -1,8 +1,9 @@
 import type { BadActorQuery } from '@/api/v2/queries/bad-actors';
 import type { BadActorGroupBy, BadActorItemView, BadActorRankBy, BadActorReportView, BadActorTriggerState, BadActorTriggerView } from '@/api/v2/types/bad-actors';
-import { formatDate, formatShortDateTime, monthNames, parsePlantMonth, toDigits, type CalendarPreference, type DateDisplayOptions } from '@/lib/dates';
+import { formatDate, formatShortDateTime, monthNames, parsePlantMonth, toDigits, type CalendarPreference, type DateDisplayOptions, type DigitSystem } from '@/lib/dates';
 import type { StartRcaContext } from '../model/start-rca';
 import { displayCount, plural } from '@/features/ux-kit/format/plural';
+import { formatDuration } from '@/features/ux-kit/format/duration';
 import { plantDaysText } from '../reliability/window-text';
 
 /** Choices of the CA8 bad-actor review; ranking, window and trigger state are the server's. */
@@ -59,14 +60,24 @@ export function paramsFromFilters(filters: BadActorFilters): URLSearchParams {
   return new URLSearchParams({ month: filters.month, groupBy: filters.groupBy, rankBy: filters.rankBy, limit: String(filters.limit) });
 }
 
-/** The server query; the money column is in USD, the only currency (owner decision 9), so none is sent. */
-export function badActorQuery(filters: BadActorFilters): BadActorQuery {
+/**
+ * The server query; the money column is in USD, the only currency (owner decision 9), so none is sent. The header unit
+ * (owner P03 D3, as RCA analysis) limits it to that unit; none = every unit the caller may read.
+ */
+export function badActorQuery(filters: BadActorFilters, unitId: string | null = null): BadActorQuery {
   return {
     month: filters.month,
     groupBy: filters.groupBy,
     rankBy: filters.rankBy,
     limit: filters.limit,
+    ...(unitId ? { unitIds: [unitId] } : {}),
   };
+}
+
+/** Without money (operators) the ranking by approved value is not offered and reads by quantity (the server refuses it). */
+export function rankOptionsFor(withMoney: boolean): BadActorRankBy[] {
+  const all = Object.keys(RANK_LABELS) as BadActorRankBy[];
+  return withMoney ? all : all.filter((rank) => rank !== 'value');
 }
 
 /** `mode:seal leak` → `seal leak`; a reason-code identity or none says so. */
@@ -83,7 +94,7 @@ export function rcaStateOfTrigger(trigger: Pick<BadActorTriggerView, 'rcaId' | '
   return trigger.outcome === 'recommended' ? 'required' : 'none';
 }
 
-/** "EXT1-Main · Main drive and gearbox": code · name in one cell (ruling S8). */
+/** "EXT1-Main · Main drive and gearbox": code · name on one line (the phone row and the prefilled investigation). */
 export function assetText(item: Pick<BadActorItemView, 'assetCode' | 'assetName'>): string {
   return [item.assetCode, item.assetName].filter(Boolean).join(' · ') || 'Unknown asset';
 }
@@ -114,6 +125,13 @@ export function reviewWindowDates(report: Pick<BadActorReportView, 'from' | 'to'
  */
 export function reviewWindowText(report: Pick<BadActorReportView, 'from' | 'to'>, opts: DateDisplayOptions): string {
   return plantDaysText(report, opts);
+}
+
+/** "5 h 30 min of 4 h same-mode downtime (critical-asset limit)"; null without a rule. The limit as sent, already scaled. */
+export function triggerFigureText(trigger: Pick<BadActorTriggerView, 'seconds' | 'thresholdSeconds' | 'criticalAsset'>, digits?: DigitSystem): string | null {
+  if (trigger.thresholdSeconds === null) return null;
+  const limit = trigger.criticalAsset ? ' (critical-asset limit)' : '';
+  return `${formatDuration(trigger.seconds, 'long', digits)} of ${formatDuration(trigger.thresholdSeconds, 'long', digits)} same-mode downtime${limit}`;
 }
 
 /** When the bad-actor rule fired, "Fired 9 Nov 14:20" on the plant clock (ruling 21.6); null without a firing. */

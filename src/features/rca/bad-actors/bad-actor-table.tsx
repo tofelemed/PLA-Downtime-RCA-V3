@@ -1,10 +1,12 @@
+import { useNavigate } from 'react-router-dom';
 import { useFailureDictionary } from '@/api/v2/queries/failure-dictionary';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import type { BadActorReportView } from '@/api/v2/types/bad-actors';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { humanize } from '@/features/ux-kit/labels';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { failureModeText } from './bad-actor-model';
+import { badActorEventsHref, failureModeText } from './bad-actor-model';
 import { stackedColumns, wideColumns } from './bad-actor-columns';
 
 type ModeName = (identity: string | null) => string;
@@ -23,15 +25,24 @@ function useFailureModeName(enabled: boolean): ModeName {
   };
 }
 
+export interface BadActorTableProps {
+  report: BadActorReportView;
+  /** `canViewMoney`: the value column only for money roles (default true) */
+  withMoney?: boolean;
+}
+
 /**
- * The server's ranked items as they come (rank order is the server's); nothing is summed or re-sorted. From 640 px a
- * table that scrolls inside its own box when wider than the card; below it one stacked cell per row (ruling 21.13).
+ * The server's ranked items as they come (rank order is the server's); nothing is summed or re-sorted. The shared table
+ * (owner 14 Dec 2026): the whole row opens the asset's unplanned stops of the review window, the asset's name being the
+ * keyboard path; from 640 px a table that scrolls inside its own box, below it one stacked cell per row (ruling 21.13).
  */
-export function BadActorTable({ report }: { report: BadActorReportView }) {
+export function BadActorTable({ report, withMoney = true }: BadActorTableProps) {
   const { number } = useNumberFormat();
+  const navigate = useNavigate();
   const modeName = useFailureModeName(report.groupBy === 'failure_mode');
   const wide = useMediaQuery('(min-width: 640px)', true);
-  const context = { report, number, modeName };
+  const { canWriteRca } = useCapabilities();
+  const context = { report, number, modeName, withMoney, withStart: canWriteRca };
   return (
     <DataTable
       caption="Bad actors"
@@ -41,6 +52,8 @@ export function BadActorTable({ report }: { report: BadActorReportView }) {
       getRowKey={(item) => item.key}
       empty={{ text: 'No approved loss or stops in this window.' }}
       density="compact"
+      onRowClick={(item) => navigate(badActorEventsHref(item, report))}
+      rowsHaveLink
     />
   );
 }

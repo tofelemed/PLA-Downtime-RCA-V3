@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { BadActorItemView, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { actAs } from '@/test/acting-user';
 import { errorBody, jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 import { hdpeClockView } from '@/test/plant-clock-view';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
-vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+const plant = vi.hoisted(() => ({ selection: null as null | { unit?: { id: string } } }));
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: plant.selection }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'plant', loading: false }) }));
 
 const { BadActorPage } = await import('./bad-actor-page');
@@ -44,11 +45,14 @@ let report: BadActorReportView;
 let reply: (call: V2Call) => Response | undefined;
 let calls: V2Call[];
 
-const renderPage = () =>
+const renderPage = (path = '/reliability/bad-actors?month=2027-03') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/reliability/bad-actors?month=2027-03']}>
-        <BadActorPage />
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/reliability/bad-actors" element={<BadActorPage />} />
+          <Route path="/events" element={<p data-testid="event-hub">Event Hub</p>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -63,41 +67,41 @@ const narrow = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: 
 
 beforeEach(() => {
   actAs('SuperAdmin', 'u-1');
+  plant.selection = null;
   report = REPORT;
   reply = (call) => (call.url.pathname.endsWith('/reports/bad-actors') ? jsonResponse(200, envelope(report)) : undefined);
   calls = stubV2Fetch((call) => reply(call), { plantClock: hdpeClockView() });
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('page 21: band and rank toggle (rulings 21.1, 21.2, S3, S5)', () => {
-  it('band (screenshot check F1): one line — the review month, "Group by" and "Top", named by their options', async () => {
+describe('page 21: header choices and rank toggle (owner 14 Dec 2026; rulings 21.1, 21.2, S5)', () => {
+  it('header: eyebrow "Reliability", the title, the month, "Group by" and "Top" top right named by their options; no band, no tab row', async () => {
     await loaded();
-    const band = screen.getByRole('group', { name: 'Reliability scope' });
-    expect(within(band).queryByRole('group', { name: 'Filters' })).toBeNull();
-    expect(band.querySelector('[data-band-line]')).toBeNull();
-    const month = within(band).getByRole('combobox', { name: 'Review month' });
-    const group = within(band).getByRole('combobox', { name: 'Group by' }) as HTMLSelectElement;
-    const top = within(band).getByRole('combobox', { name: 'Top' }) as HTMLSelectElement;
-    // one band row: each field sits directly in the band's single wrapping row, in this order
-    const fields = [month, group, top].map((control) => control.parentElement);
-    for (const field of fields) expect(field?.parentElement).toBe(band);
-    expect(Array.from(band.children).filter((child) => fields.includes(child as HTMLElement))).toEqual(fields);
-    expect(band).toHaveClass('flex', 'flex-wrap');
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('Reliability')).toBeInTheDocument();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Bad actors' })).toBeInTheDocument();
+    const choices = within(header).getByRole('group', { name: 'Bad actor choices' });
+    const month = within(choices).getByRole('combobox', { name: 'Review month' }) as HTMLSelectElement;
+    const group = within(choices).getByRole('combobox', { name: 'Group by' }) as HTMLSelectElement;
+    const top = within(choices).getByRole('combobox', { name: 'Top' }) as HTMLSelectElement;
     expect(month).toHaveValue('2027-03');
+    expect(month.selectedOptions[0].textContent).toBe('March 2027');
+    expect(within(choices).queryAllByRole('button')).toHaveLength(0);
     expect(Array.from(group.options).map((option) => option.textContent)).toEqual(['By asset', 'By asset and failure mode']);
     expect(Array.from(top.options).map((option) => option.textContent)).toEqual(['Top 5', 'Top 10', 'Top 20']);
-    for (const label of Array.from(band.querySelectorAll('label'))) expect(label).toHaveClass('sr-only');
-    expect(screen.queryByTestId('bad-actor-controls')).toBeNull();
+    for (const label of Array.from(choices.querySelectorAll('label'))) expect(label).toHaveClass('sr-only');
+    expect(screen.queryByTestId('reliability-band')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Reliability analysis pages' })).toBeNull();
     fireEvent.change(group, { target: { value: 'failure_mode' } });
     await waitFor(() => expect(calls.some((call) => call.url.searchParams.get('groupBy') === 'failure_mode')).toBe(true));
   });
 
   it('filter race: the grouping and Top chosen before the router shows the first (a transition) both reach the request', async () => {
     await loaded();
-    const band = screen.getByTestId('reliability-band');
+    const choices = screen.getByTestId('bad-actor-filters');
     act(() => {
-      fireEvent.change(within(band).getByRole('combobox', { name: 'Group by' }), { target: { value: 'failure_mode' } });
-      fireEvent.change(within(band).getByRole('combobox', { name: 'Top' }), { target: { value: '10' } });
+      fireEvent.change(within(choices).getByRole('combobox', { name: 'Group by' }), { target: { value: 'failure_mode' } });
+      fireEvent.change(within(choices).getByRole('combobox', { name: 'Top' }), { target: { value: '10' } });
     });
     const both = (call: V2Call) => call.url.searchParams.get('groupBy') === 'failure_mode' && call.url.searchParams.get('limit') === '10';
     await waitFor(() => expect(calls.some(both)).toBe(true));
@@ -105,10 +109,10 @@ describe('page 21: band and rank toggle (rulings 21.1, 21.2, S3, S5)', () => {
 
   it('filter race review: Top 10 and back to Top 5 after a grouping, in one transition, asks for Top 5', async () => {
     await loaded();
-    const band = screen.getByTestId('reliability-band');
-    const top = within(band).getByRole('combobox', { name: 'Top' });
+    const choices = screen.getByTestId('bad-actor-filters');
+    const top = within(choices).getByRole('combobox', { name: 'Top' });
     act(() => {
-      fireEvent.change(within(band).getByRole('combobox', { name: 'Group by' }), { target: { value: 'failure_mode' } });
+      fireEvent.change(within(choices).getByRole('combobox', { name: 'Group by' }), { target: { value: 'failure_mode' } });
       fireEvent.change(top, { target: { value: '10' } });
       fireEvent.change(top, { target: { value: '5' } });
     });
@@ -116,12 +120,26 @@ describe('page 21: band and rank toggle (rulings 21.1, 21.2, S3, S5)', () => {
     await waitFor(() => expect(calls.some(back)).toBe(true));
   });
 
-  it('band below 640 px: one summary button "Review month · grouping · top"; the three fields open in its sheet', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  it('the header unit drives the request (owner P03 D3); without one every unit the caller may read', async () => {
+    const view = renderPage();
+    await screen.findByTestId('bad-actor-report');
+    expect(calls.find((call) => call.url.pathname.endsWith('/reports/bad-actors'))?.url.searchParams.has('unitIds')).toBe(false);
+    view.unmount();
+    plant.selection = { unit: { id: 'u-ext' } };
     await loaded();
-    const band = screen.getByTestId('reliability-band');
-    expect(within(band).getAllByRole('button')).toHaveLength(1);
-    expect(within(band).getByRole('button', { name: /March 2027 · window 1 Jan – 31 Mar 2027 · By asset · Top 5/ })).toBeInTheDocument();
+    expect(calls.some((call) => call.url.pathname.endsWith('/reports/bad-actors') && call.url.searchParams.getAll('unitIds').join() === 'u-ext')).toBe(true);
+  });
+
+  it('without money (operator): no value ranking, no value column; a value ranking in the address asks by quantity', async () => {
+    actAs('operator');
+    renderPage('/reliability/bad-actors?month=2027-03&rankBy=value');
+    await screen.findByTestId('bad-actor-report');
+    const requests = calls.filter((call) => call.url.pathname.endsWith('/reports/bad-actors'));
+    expect(requests.every((call) => call.url.searchParams.get('rankBy') === 'quantity')).toBe(true);
+    const toggle = within(card()).getByRole('group', { name: 'Rank by' });
+    expect(within(toggle).getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Approved lost quantity', 'Incidents']);
+    expect(screen.queryByRole('columnheader', { name: 'Approved value (USD)' })).toBeNull();
+    expect(screen.queryByTestId('bad-actor-value')).toBeNull();
   });
 
   it('rank toggle in the card head: "Incidents" asks for rankBy=stops; no "Rank by" select', async () => {
@@ -135,7 +153,7 @@ describe('page 21: band and rank toggle (rulings 21.1, 21.2, S3, S5)', () => {
   });
 });
 
-describe('page 21: one card, one help, the warning note (rulings 21.3, 21.4, S6, S14)', () => {
+describe('page 21: one card, one "?", one "!" (owner P01 D4; rulings 21.3, 21.4, S14)', () => {
   it('heading for screen readers, one help button, no count pill, no ⓘ; the help holds the old ⓘ words', async () => {
     await loaded();
     expect(within(card()).getByRole('heading', { level: 2, name: 'Top bad actors' })).toHaveClass('sr-only');
@@ -145,62 +163,70 @@ describe('page 21: one card, one help, the warning note (rulings 21.3, 21.4, S6,
     expect(screen.queryByRole('button', { name: 'About Top bad actors' })).toBeNull();
     fireEvent.click(helps[0]);
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'About top bad actors' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'About bad actors' })).toBeInTheDocument();
     expect(within(dialog).getByTestId('bad-actor-window')).toHaveTextContent('Rolling 90 days: 1 Jan – 31 Mar 2027 (both included).');
     expect(dialog).toHaveTextContent('Value basis: Economic impact (lost sales + incremental costs) (the view frozen when the periods were approved)');
     expect(within(dialog).getByTestId('bad-actor-basis')).toHaveTextContent('attributed to the asset (and failure mode) of their cause stop.');
   });
 
-  it('periods left out: one warning note "Totals are incomplete:" in words without a second colon', async () => {
+  it('periods left out: one "!" at the end of the card head, "Totals are incomplete: …" on its hover, no text row', async () => {
     report = { ...REPORT, valuationStatus: 'provisional', periods: 30, approvedPeriods: 10, uncoveredPeriods: 20 };
     await loaded();
-    const note = screen.getByTestId('bad-actor-excluded');
-    expect(note).toHaveAttribute('role', 'status');
-    expect(note.textContent?.startsWith('Totals are incomplete:')).toBe(true);
-    expect(note).toHaveTextContent('20 periods not included because no approved plan or declared target covers them');
-    expect(note).not.toHaveTextContent('included: No approved');
+    const glyph = screen.getByTestId('bad-actor-notices');
+    expect(glyph.closest('[data-testid="card-head-end"]')).not.toBeNull();
+    expect(glyph).toHaveAccessibleName('Totals are incomplete: 20 periods not included because no approved plan or declared target covers them.');
+    expect(screen.queryByTestId('bad-actor-excluded')).toBeNull();
   });
 
-  it('every period left out and no rows: the note and the empty text both show; approved periods only: no note', async () => {
+  it('every period left out and no rows: the "!" and the empty text both show; approved periods only: no "!"', async () => {
     report = { ...REPORT, items: [], valuationStatus: 'provisional', periods: 30, approvedPeriods: 0, uncoveredPeriods: 30 };
     const view = renderPage();
     expect(await screen.findByText('No approved loss or stops in this window.')).toBeInTheDocument();
-    expect(screen.getByTestId('bad-actor-excluded')).toHaveTextContent('30 periods not included');
+    expect(screen.getByTestId('bad-actor-notices').getAttribute('aria-label')).toContain('30 periods not included');
     view.unmount();
     report = REPORT;
     await loaded();
-    expect(screen.queryByTestId('bad-actor-excluded')).toBeNull();
+    expect(screen.queryByTestId('bad-actor-notices')).toBeNull();
   });
 });
 
-describe('page 21: the table (rulings S7, S8, 21.5–21.7)', () => {
-  it('headings carry the unit and the currency; cells print bare figures and keep their hints', async () => {
+describe('page 21: the table (owner 14 Dec 2026 shared table; rulings S7, 21.5–21.7)', () => {
+  it('headings carry the unit and the currency; code and name in their own cells; cells print bare figures and keep their hints', async () => {
     await loaded();
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
-      '#', 'Asset', 'Approved lost quantity (t)', 'Approved value (USD)', 'Incidents', 'Unplanned downtime', 'Bad-actor trigger', 'Investigation',
+      '#', 'Code', 'Asset', 'Approved lost quantity (t)', 'Approved value (USD)', 'Incidents', 'Unplanned downtime', 'Bad-actor trigger', 'Investigation', 'Investigate',
     ]);
     const value = screen.getAllByTestId('bad-actor-value')[0];
     expect(value.textContent?.startsWith('30,000')).toBe(true);
     expect(value).not.toHaveTextContent('USD');
     expect(value).not.toHaveTextContent(/exchange rate/);
     const firstRow = within(bodyRows()[0]).getAllByRole('cell');
-    expect(firstRow[2].textContent).toBe('100');
+    expect(firstRow[1].textContent).toBe('EXT-1');
+    expect(firstRow[2].textContent).toBe('Extruder');
+    expect(firstRow[3].textContent).toBe('100');
     expect(screen.getAllByTestId('bad-actor-value')[1]).toHaveTextContent('Not valued');
     expect(screen.getAllByTestId('bad-actor-value')[2]).toHaveTextContent('(partly valued)');
     expect(within(bodyRows()[2]).getByText('No approved value')).toBeInTheDocument();
   });
 
-  it('asset: "CODE · Name" with the exit glyph, the link to its unplanned stops of the window, its name kept', async () => {
+  it('asset: its name is the keyboard path to its unplanned stops of the window; the whole row opens them', async () => {
     await loaded();
     const asset = screen.getAllByTestId('bad-actor-asset')[0];
-    expect(asset.textContent).toBe('EXT-1 · Extruder');
-    expect(asset.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(asset.textContent).toBe('Extruder');
     expect(asset.getAttribute('href')).toContain('assets=a1');
     expect(asset.getAttribute('href')).toContain('classes=unplanned');
     expect(asset).toHaveAccessibleName('EXT-1 · Extruder: open its unplanned stops of the review window');
+    fireEvent.click(within(bodyRows()[0]).getAllByRole('cell')[4]);
+    expect(await screen.findByTestId('event-hub')).toBeInTheDocument();
   });
 
-  it('trigger: status badges from one tone map (warning, never red), the figure line and when it fired', async () => {
+  it('a click on the row’s investigation chip opens the investigation, not the stops', async () => {
+    await loaded();
+    fireEvent.click(within(bodyRows()[1]).getByTestId('event-rca-chip'));
+    expect(screen.queryByTestId('event-hub')).toBeNull();
+  });
+
+  it('trigger: status badges from one tone map (warning, never red); the figure and when it fired on hover', async () => {
     const { container } = renderPage();
     await screen.findByTestId('bad-actor-report');
     const cells = screen.getAllByTestId('bad-actor-trigger');
@@ -210,13 +236,13 @@ describe('page 21: the table (rulings S7, S8, 21.5–21.7)', () => {
     expect(badges.map((badge) => badge.dataset.tone)).toEqual(['warning', 'warning', 'neutral', 'neutral']);
     expect(badges.map((badge) => badge.querySelector('svg') !== null)).toEqual([true, true, false, false]);
     expect(container.querySelector('[class*="destructive"]')).toBeNull();
-    expect(cells[1]).toHaveTextContent('5 h 30 min of 4 h same-mode downtime (critical-asset limit)');
+    expect(cells[1]).toHaveAttribute('title', '5 h 30 min of 4 h same-mode downtime (critical-asset limit) · Fired 21 Mar 16:30');
+    expect(cells[1]).toHaveTextContent('5 h 30 min of 4 h same-mode downtime (critical-asset limit) · Fired 21 Mar 16:30');
     expect(cells[1]).not.toHaveTextContent('halved');
-    expect(cells[1]).toHaveTextContent('Fired 21 Mar 16:30');
     expect(cells[3].textContent).toBe('Trigger off');
   });
 
-  it('investigation: its own column; a linked case opens it; an open recommendation opens RCA analysis › Recommended', async () => {
+  it('investigation: its own column; a linked case opens it; an open recommendation opens RCA analysis › Recommended; Start investigation a grey row button', async () => {
     await loaded();
     const rows = bodyRows();
     expect(within(rows[1]).getByTestId('event-rca-chip')).toHaveAttribute('href', '/rca/c9');
@@ -224,8 +250,11 @@ describe('page 21: the table (rulings S7, S8, 21.5–21.7)', () => {
     const chip = within(rows[2]).getByRole('link', { name: 'Investigation recommended: open the recommendations' });
     expect(chip).toHaveAttribute('href', '/rca?tab=recommended');
     const cell = chip.closest('td') as HTMLElement;
-    expect(within(cell).getByTestId('start-rca')).toBeInTheDocument();
-    expect(within(within(rows[2]).getByTestId('bad-actor-trigger')).queryByTestId('start-rca')).toBeNull();
+    expect(within(cell).queryByTestId('start-rca')).toBeNull();
+    const start = within(rows[2]).getByTestId('start-rca');
+    expect(start).toHaveClass('h-6', 'bg-surface-raised');
+    expect(start.getAttribute('href')).toMatch(/^\/rca\/new\?/);
+    expect(within(rows[0]).getAllByRole('cell')[8]).toHaveTextContent('—');
   });
 
   it('roles: Start investigation for investigation writers only; the recommendation link for every reader', async () => {
@@ -233,6 +262,7 @@ describe('page 21: the table (rulings S7, S8, 21.5–21.7)', () => {
     const view = renderPage();
     await screen.findByTestId('bad-actor-report');
     expect(screen.queryByTestId('start-rca')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Investigate' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Investigation recommended: open the recommendations' })).toBeInTheDocument();
     view.unmount();
     actAs('reliability_engineer');
@@ -254,14 +284,14 @@ describe('page 21: phones, foot strip and states (rulings 21.13–21.15, S13)', 
     expect(rows[2]).toHaveTextContent('No approved loss');
   });
 
-  it('no foot strip: the window once in the short form beside the month, no "Next" link (owner 9 Dec 2026)', async () => {
+  it('no foot strip: the window once in the short form in the card head, no "Next" link (owner 9 Dec 2026)', async () => {
     await loaded();
     expect(screen.queryByTestId('reliability-foot-strip')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     const window = screen.getByTestId('bad-actor-review-window');
     expect(window).toHaveTextContent('Window 1 Jan – 31 Mar 2027');
-    expect(window).toHaveClass('text-sm', 'text-muted-foreground');
-    expect(within(screen.getByRole('group', { name: 'Reliability scope' })).getByTestId('bad-actor-review-window')).toBe(window);
+    expect(within(card()).getByTestId('card-head')).toContainElement(window);
+    expect(screen.getAllByText(/1 Jan – 31 Mar 2027/)).toHaveLength(1);
   });
 
   it('error: the message and Retry, never the empty text', async () => {
@@ -271,13 +301,12 @@ describe('page 21: phones, foot strip and states (rulings 21.13–21.15, S13)', 
     expect(screen.queryByText('No approved loss or stops in this window.')).toBeNull();
   });
 
-  it('loading: a skeleton with the header, the tab row and the band kept', async () => {
+  it('loading: a skeleton with the header and its choices kept', async () => {
     reply = (call) => (call.url.pathname.endsWith('/reports/bad-actors') ? (new Promise<Response>(() => undefined) as unknown as Response) : undefined);
     renderPage();
     // the band appears once the plant clock has answered (the month it offers); the report stays loading
-    expect(await screen.findByRole('group', { name: 'Reliability scope' })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Bad actor choices' })).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Reliability analysis pages' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Bad actors' })).toBeInTheDocument();
   });
 });
