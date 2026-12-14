@@ -1,29 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import { useFailureDictionary } from '@/api/v2/queries/failure-dictionary';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import type { BadActorReportView } from '@/api/v2/types/bad-actors';
 import { DataTable } from '@/features/ux-kit/data-table';
-import { humanize } from '@/features/ux-kit/labels';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { badActorEventsHref, failureModeText } from './bad-actor-model';
+import { badActorEventsHref } from './bad-actor-model';
 import { stackedColumns, wideColumns } from './bad-actor-columns';
-
-type ModeName = (identity: string | null) => string;
-
-/**
- * The failure mode in words (QA PLA M5): the dictionary name of a `mode:<code>` identity (codes are matched
- * case-insensitively, as the server normalizes them), else the humanized text; never the raw key.
- */
-function useFailureModeName(enabled: boolean): ModeName {
-  const { entries } = useFailureDictionary(enabled);
-  return (identity) => {
-    if (!identity?.startsWith('mode:')) return failureModeText(identity);
-    const code = failureModeText(identity);
-    const entry = entries.find((e) => e.kind === 'failure_mode' && e.code.trim().toLowerCase() === code);
-    return entry?.name ?? humanize(code);
-  };
-}
+import { useFailureModeName } from './use-failure-mode-name';
 
 export interface BadActorTableProps {
   report: BadActorReportView;

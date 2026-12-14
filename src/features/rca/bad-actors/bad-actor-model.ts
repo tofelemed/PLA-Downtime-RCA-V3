@@ -4,6 +4,9 @@ import { formatDate, formatShortDateTime, monthNames, parsePlantMonth, toDigits,
 import type { StartRcaContext } from '../model/start-rca';
 import { displayCount, plural } from '@/features/ux-kit/format/plural';
 import { formatDuration } from '@/features/ux-kit/format/duration';
+import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
+import type { NumberFormat } from '@/features/ux-kit/use-number-format';
 import { plantDaysText } from '../reliability/window-text';
 
 /** Choices of the CA8 bad-actor review; ranking, window and trigger state are the server's. */
@@ -171,4 +174,26 @@ export function excludedPeriodsNote(report: Pick<BadActorReportView, 'valuationS
 export function badActorEventsHref(item: Pick<BadActorItemView, 'assetId'>, report: Pick<BadActorReportView, 'from' | 'to'>): string {
   const params = new URLSearchParams({ from: report.from, to: report.to, assets: item.assetId, classes: 'unplanned' });
   return `/events?${params.toString()}`;
+}
+
+/** The asset's name as its row names it, with the failure mode in the asset + failure-mode view (a bar's label). */
+export function barName(item: Pick<BadActorItemView, 'assetCode' | 'assetName'>, mode: string | null): string {
+  const asset = item.assetName ?? item.assetCode ?? 'Unknown asset';
+  return mode === null ? asset : `${asset} · ${mode}`;
+}
+
+/** A bar's length: the server's figure of the chosen ranking, for drawing only (never printed); none draws no bar. */
+export function rankFigure(item: Pick<BadActorItemView, 'quantity' | 'value' | 'stops'>, rankBy: BadActorRankBy): number {
+  const figure = rankBy === 'stops' ? item.stops : Number(rankBy === 'value' ? item.value?.amount ?? 0 : item.quantity ?? 0);
+  return Number.isFinite(figure) ? figure : 0;
+}
+
+/** The ranking's figure in the table's words: the bare quantity or value, "—", "Not valued", "No approved value", the count. */
+export function rankFigureText(item: Pick<BadActorItemView, 'quantity' | 'value' | 'stops'>, rankBy: BadActorRankBy, format: Pick<NumberFormat, 'decimal' | 'number'>): string {
+  if (rankBy === 'stops') return format.number(item.stops);
+  if (rankBy === 'quantity') return item.quantity === null ? '—' : format.decimal(item.quantity, QUANTITY_DIGITS);
+  const { value } = item;
+  if (!value) return 'No approved value';
+  const amount = value.amount === null ? 'Not valued' : format.decimal(value.amount, USD_DIGITS);
+  return value.status === 'mixed' ? `${amount} (partly valued)` : amount;
 }
