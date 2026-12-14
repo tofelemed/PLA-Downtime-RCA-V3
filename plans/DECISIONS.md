@@ -2225,3 +2225,11 @@ Owner, approved 14 Dec 2026: every control is sized by where it sits, the way bu
 - **"?" and "!"**: a 16 px icon with a 24 px hit area (a pseudo-element 4 px around it, so the line height does not change), no box or square border.
 - Set once: `ControlPlaceProvider` / `useControlPlace` (`src/features/ux-kit/controls/control-place.ts`), provided by `PageHeader` actions, the PLA and Downtime filter bars, the shared card heads and every `DataTable` cell. The kit `Button` (`icon` is a square of its place), `Input`, `SelectTrigger`, `ToggleGroupItem` (`ux-kit/controls/toggle-group`), native filter selects (`useNativeSelectClass`, `BandSelect`, `NativeSelect` band size), `ObjectSearchSelect`, `DatePickerField`, `PageDatesChip`, header tabs and `ViewRow` read it as their default size; an explicit `size` still wins. Outside any place (forms, page bodies) the kit keeps its 32 px default; kit dialogs, sheets and popovers reset the place so a dialog opened from a card head or a row keeps form sizes.
 - Per-page `size="sm"` that fought the rule is gone from header workflow actions (period Submit / Recompute / Reopen / Reject / Approve / More) and from row actions (Event Hub Code / Close stop, readiness, month-close exceptions, recommendations, user access, adjustments, dispositions, crew rotations).
+
+## 2026-12-14 — Administration section reshape (owner)
+
+The owner approved the Administration pages (Connectivity, User management with Approval delegations, Admin panel, Audit log) on the CPA standard, and four points raised in review:
+1. The connection page has no connection picker; the "Connectivity ›" parent link replaces "All connections".
+2. Saving a connection ends on a success screen (Open connection / Connectivity) instead of jumping to the connection.
+3. The connections list drops Settings version and Credential; both stay on the connection page.
+4. The Audit log user filter is a picker of plant users, fed by the existing `GET /users/directory`; no server change.
