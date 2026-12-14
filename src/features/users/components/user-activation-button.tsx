@@ -13,7 +13,7 @@ export function UserActivationButton({ user }: { user: UserView }) {
     feedback(() => update.submit({ id: user.id, body: { isActive } }), isActive ? 'User activated' : 'User deactivated');
   if (!user.isActive) {
     return (
-      <Button variant="outline" onClick={() => void setActive(true).catch(() => undefined)} disabled={update.isPending}>
+      <Button variant="secondary" onClick={() => void setActive(true).catch(() => undefined)} disabled={update.isPending}>
         Activate user
       </Button>
     );
@@ -21,7 +21,7 @@ export function UserActivationButton({ user }: { user: UserView }) {
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline">
+        <Button variant="secondary">
           <StatusIcon.locked aria-hidden="true" />
           Deactivate user
         </Button>

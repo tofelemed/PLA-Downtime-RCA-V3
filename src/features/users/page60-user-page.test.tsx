@@ -39,19 +39,35 @@ async function chooseSignInType(label: string) {
   await waitFor(() => expect(trigger).toHaveTextContent(label));
 }
 
-describe('page 60: the user page', () => {
-  it('header and band: eyebrow, the name, no breadcrumb or roles line; the user band with its exit', async () => {
+const next = () => fireEvent.click(screen.getByTestId('user-form-next'));
+const openEdit = async () => fireEvent.click(await screen.findByTestId('user-edit'));
+const patches = () => calls.filter((call) => call.method === 'PATCH');
+
+describe('page 60: the user page (owner 14 Dec 2026)', () => {
+  it('header: "User management › Reza", the parent the list as it was left; status badge; grey Deactivate / Delete then Edit (primary); no band', async () => {
     show();
     const header = (await screen.findByRole('heading', { level: 1, name: 'Reza' })).closest('header') as HTMLElement;
-    expect(within(header).getByText('Administration')).toBeInTheDocument();
-    expect(within(header).queryByRole('navigation')).toBeNull();
-    expect(screen.queryByText('Manager (approver) · HDPE plant')).toBeNull();
-    const band = screen.getByRole('group', { name: 'User' });
-    expect(within(band).getByRole('combobox', { name: 'Choose a user' })).toHaveAttribute('placeholder', 'Reza');
-    expect(within(band).getByText('Active')).toBeInTheDocument();
-    const exit = within(band).getByRole('link', { name: /User management/ });
-    expect(exit).toHaveAttribute('href', '/users?status=all');
-    expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(header).getByTestId('page-parent')).toHaveAttribute('href', '/users?status=all');
+    expect(within(header).getByTestId('page-parent')).toHaveTextContent('User management');
+    expect(within(header).getByText('Active')).toBeInTheDocument();
+    const buttons = within(header).getAllByRole('button').map((button) => button.textContent?.trim());
+    expect(buttons).toEqual(['Deactivate user', 'Delete user', 'Edit']);
+    expect(within(header).getByRole('button', { name: 'Deactivate user' })).not.toHaveClass('bg-primary');
+    expect(within(header).getByRole('button', { name: 'Delete user' })).not.toHaveClass('bg-destructive');
+    expect(within(header).getByRole('button', { name: 'Edit' })).toHaveClass('bg-primary');
+    expect(screen.queryByRole('group', { name: 'User' })).toBeNull();
+  });
+
+  it('account: label + value rows, no inputs and no "?"', async () => {
+    show();
+    const account = await card('Account');
+    const facts = within(account).getByTestId('user-account-facts');
+    expect(facts).toHaveTextContent('NameReza');
+    expect(facts).toHaveTextContent('E-mailreza@hdpe-train.mpc');
+    expect(facts).toHaveTextContent('Sign-in typeManager');
+    expect(facts).toHaveTextContent('Home plantHDPE plant');
+    expect(within(account).queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
   // a site grant covers the units stored on that site only (hide-site review, item 1)
@@ -59,65 +75,98 @@ describe('page 60: the user page', () => {
     const [, viewer] = REZA_GRANTS;
     calls = stubUsers({ grants: [{ ...viewer, scopeKind: 'site', scopeId: 's1', scopeName: 'HDPE plant' }, { ...viewer, id: 'g-x', scopeKind: 'site', scopeId: 's2', scopeName: null, role: 'operator' }] });
     show();
-    const access = await card('Access in this plant');
+    const access = await card('Plant access');
     expect(await within(access).findByText('Site: HDPE plant')).toBeInTheDocument();
     expect(within(access).getByText('Site')).toBeInTheDocument();
     expect(within(access).queryByText(/All units|Whole plant/)).toBeNull();
   });
 
-  it('details: titled parts Profile and Sign-in at 40 px, one primary Save, the full hint in the help', async () => {
+  it('Edit: the step form Account → Roles → Review in place of the cards, fields sized to content, hints on hover', async () => {
     show();
-    const details = await card('Details');
-    expect(within(details).getByRole('group', { name: 'Profile' })).toBeInTheDocument();
-    expect(within(details).getByRole('group', { name: 'Sign-in' })).toBeInTheDocument();
-    within(details).getAllByRole('textbox').forEach((input) => expect(input).toHaveClass('h-8'));
-    expect(within(details).getByRole('combobox', { name: /Sign-in type/ })).toHaveClass('h-8');
-    expect(within(details).getByLabelText('New password')).toHaveClass('h-8');
-    expect(within(details).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
-    expect(within(details).getByText('How the user signs in, not what they may do: plant roles are under Access.')).toBeInTheDocument();
-    fireEvent.click(within(details).getByRole('button', { name: 'About this card: Details' }));
-    expect(await screen.findByRole('dialog', { name: 'About the details' })).toHaveTextContent('Changing it also changes the plant role it gave there');
+    await openEdit();
+    const form = screen.getByTestId('user-form');
+    expect(form).toHaveTextContent(/Account.*Roles.*Review/);
+    expect(form).not.toHaveTextContent('Plant access');
+    expect(screen.queryByRole('heading', { name: 'Account' })).toBeNull();
+    expect(screen.queryByTestId('user-edit')).toBeNull();
+    expect(within(form).getByLabelText(/^Name/)).toHaveValue('Reza');
+    expect(within(form).getByLabelText('New password')).toHaveAttribute('title', 'Leave empty to keep the current password.');
+    expect(within(form).getByLabelText('New password')).toHaveAttribute('type', 'password');
+    next();
+    expect(await screen.findByRole('combobox', { name: /Sign-in type/ })).toHaveAttribute('title', 'How the user signs in, not what they may do: plant roles are under Access.');
+    expect(screen.queryByText('How the user signs in, not what they may do: plant roles are under Access.')).toBeNull();
   });
 
-  it('a new sign-in type asks first; Cancel sends nothing, Confirm sends the role only', async () => {
+  it('an unchanged form cannot be saved: the Review step says why on hover', async () => {
     show();
+    await openEdit();
+    next();
+    next();
+    const save = screen.getByTestId('user-form-submit');
+    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute('title', 'Nothing changed.');
+  });
+
+  it('a new sign-in type asks first; Cancel sends nothing, Confirm sends the role only and shows the success screen', async () => {
+    show();
+    await openEdit();
+    next();
     await chooseSignInType('Analyst');
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    next();
+    expect(screen.getByTestId('user-review')).toHaveTextContent('Sign-in typeAnalyst');
+    fireEvent.click(screen.getByTestId('user-form-submit'));
     const confirm = await screen.findByRole('alertdialog', { name: 'Change the sign-in type of Reza?' });
     expect(confirm).toHaveTextContent('It also replaces the plant role it gave in HDPE plant.');
     expect(confirm).toHaveTextContent('The change is recorded in the audit log.');
     fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(calls.some((call) => call.method === 'PATCH')).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(patches()).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('user-form-submit'));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Change sign-in type' }));
-    await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(1));
-    expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ role: 'Analyst' });
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    expect(patches()[0]?.body).toEqual({ role: 'Analyst' });
+    expect(await screen.findByTestId('step-result-success')).toHaveTextContent('User updated');
   });
 
   it('a name change saves without asking', async () => {
     show();
-    const name = await screen.findByLabelText(/^Name/);
-    fireEvent.change(name, { target: { value: 'Reza K.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ name: 'Reza K.' }));
+    await openEdit();
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Reza K.' } });
+    next();
+    next();
+    fireEvent.click(screen.getByTestId('user-form-submit'));
+    await waitFor(() => expect(patches()[0]?.body).toEqual({ name: 'Reza K.' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('access: short plant dates, "Not recorded", the sign-in type lock in short words', async () => {
+  it('a refused save shows the failure screen and leads back to the form', async () => {
+    calls = stubUsers({ refusePatch: true });
     show();
-    const access = await card('Access in this plant');
+    await openEdit();
+    fireEvent.change(screen.getByLabelText(/^E-mail/), { target: { value: 'sara@hdpe-train.mpc' } });
+    next();
+    next();
+    fireEvent.click(screen.getByTestId('user-form-submit'));
+    expect(await screen.findByTestId('step-result-error')).toHaveTextContent('The user was not updated');
+    fireEvent.click(screen.getByTestId('edit-refused-back'));
+    expect(await screen.findByLabelText(/^E-mail/)).toHaveValue('sara@hdpe-train.mpc');
+  });
+
+  it('access: short plant dates, "Not recorded", the sign-in type lock in short words; Grant access grey and small', async () => {
+    show();
+    const access = await card('Plant access');
     expect(await within(access).findByText('18 Oct 15:59')).toBeInTheDocument();
     expect(within(access).getByText('Not recorded')).toBeInTheDocument();
     const lock = within(access).getByText('Given by the sign-in type');
     expect(lock).toHaveAttribute('title', 'Comes from the user’s role; change the role instead');
     expect(within(access).getByRole('button', { name: 'Remove Viewer access' })).toBeInTheDocument();
+    expect(within(access).getByRole('button', { name: 'Grant access' })).toHaveClass('h-7');
   });
 
   it('access on a phone: stacked grant rows with a Remove button where removable', async () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     show();
-    const access = await card('Access in this plant');
+    const access = await card('Plant access');
     const rows = await within(access).findAllByTestId('grant-stacked-row');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Granted by HDPE-TRAIN administrator');
@@ -126,38 +175,38 @@ describe('page 60: the user page', () => {
     expect(within(rows[1]).getByRole('button', { name: /Remove/ })).toBeInTheDocument();
   });
 
-  it('pages reached: read-only, the sections as one row each, no save and no "Open user and access"', async () => {
+  it('pages reached: the shared table, one row per menu section, read-only', async () => {
     show();
     const pages = await card('Pages reached');
-    expect(within(pages).getByText(/^Administration:/).closest('li')).toHaveTextContent(/Administration: .*Approval delegations/);
-    expect(within(pages).getByText('Approval delegations')).toHaveClass('whitespace-nowrap');
+    expect(within(pages).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Menu section', 'Pages']);
+    const row = within(pages).getByRole('row', { name: /Administration/ });
+    expect(within(row).getByText('Approval delegations')).toHaveClass('whitespace-nowrap');
     expect(within(pages).queryByRole('button', { name: /Save/ })).toBeNull();
     expect(within(pages).queryByRole('switch')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open user and access' })).toBeNull();
   });
 
-  it('status: Deactivate first, Delete last; the delete confirm warns about the audit log', async () => {
+  it('Delete: the confirmation is destructive and warns about the audit log', async () => {
     show();
-    const status = await card('Status');
-    const buttons = within(status).getAllByRole('button').filter((button) => button.textContent);
-    expect(buttons[0]).toHaveTextContent('Deactivate user');
-    expect(buttons.at(-1)).toHaveTextContent('Delete user');
-    fireEvent.click(buttons.at(-1) as HTMLElement);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete user' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Delete Reza?' });
     expect(confirm).toHaveTextContent('Their entries in the audit log will then read “Unknown user”.');
   });
 
-  it('read-only: Grace keeps the note, her profile as text, no Status card', async () => {
+  it('read-only: Grace has Edit closed with the reason on hover, her account as text, no Deactivate or Delete', async () => {
     show('/users/grace');
-    expect(await screen.findByText(/Home plant: Demo Plant 2\./)).toBeInTheDocument();
-    expect(screen.getByTestId('user-details-read-only')).toHaveTextContent('grace@hdpe-train.mpc');
-    expect(screen.queryByRole('heading', { name: 'Status' })).toBeNull();
-    expect(await screen.findByRole('heading', { name: 'Access in this plant' })).toBeInTheDocument();
+    const edit = await screen.findByRole('button', { name: 'Edit' });
+    expect(edit).toBeDisabled();
+    expect(screen.getByText(/Home plant: Demo Plant 2\./)).toBeInTheDocument();
+    expect(screen.getByTestId('user-account-facts')).toHaveTextContent('grace@hdpe-train.mpc');
+    expect(screen.queryByRole('button', { name: /Deactivate user|Delete user/ })).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Plant access' })).toBeInTheDocument();
   });
 
-  it('Cancel returns to the list as it was left', async () => {
+  it('Cancel in the edit form returns to the cards', async () => {
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(where.current).toBe('/users?status=all'));
+    await openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument();
+    expect(where.current).toBe(BACK);
   });
 });

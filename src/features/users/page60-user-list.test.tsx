@@ -11,7 +11,6 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 vi.mock('@/features/delegations/delegations-page', () => ({ DelegationsPage: () => <p>Delegation content</p> }));
 
-const USERS_INFO = 'Members of the selected plant. A user granted access from another plant shows a "From <home plant>" badge.';
 const show = (entry = '/users') => renderAt(<UserManagementPage />, entry, '/users');
 
 beforeEach(() => {
@@ -24,58 +23,58 @@ afterEach(() => {
 });
 
 describe('page 60: User management list', () => {
-  it('header: eyebrow "Administration" above the h1, no button in the header', async () => {
+  it('header: eyebrow "Administration" above the h1, the tabs Users · Delegations top right in it, no Permissions, no "Next" strip', async () => {
     show();
     const header = (await screen.findByRole('heading', { level: 1, name: 'User management' })).closest('header') as HTMLElement;
     expect(within(header).getByText('Administration')).toBeInTheDocument();
+    const tabs = within(header).getByRole('navigation', { name: 'User management' });
+    expect(within(tabs).getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Delegations' })).toHaveAttribute('href', '/users?tab=delegations');
     expect(within(header).queryByRole('button')).toBeNull();
-  });
-
-  it('route tabs Users · Delegations, no Permissions; no foot strip "Next" link', async () => {
-    show();
-    const users = await screen.findByRole('link', { name: 'Users' });
-    expect(users).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Delegations' })).toHaveAttribute('href', '/users?tab=delegations');
     expect(screen.queryByRole('link', { name: 'Permissions' })).toBeNull();
     expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
-  it('the band comes first: search, Role and Status with no visible labels', async () => {
+  it('the users card: search, role and status in its head after the title (no visible labels), no band and no "?"', async () => {
     show();
-    const band = await screen.findByRole('group', { name: 'Users scope' });
-    const list = await screen.findByRole('heading', { name: 'User list' });
-    expect(band.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(band).getByRole('searchbox', { name: 'Search users by name or e-mail' })).toHaveAttribute('placeholder', 'Search name or e-mail');
-    expect(within(band).getByRole('combobox', { name: 'Role' })).toHaveTextContent('All plant roles');
-    expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveTextContent('Active users');
-    expect(screen.queryByText('Role', { selector: 'label' })).toBeNull();
-    expect(screen.queryByText('Status', { selector: 'label' })).toBeNull();
+    const card = (await screen.findByRole('heading', { name: 'Users', level: 2 })).closest('section') as HTMLElement;
+    const filters = within(card).getByTestId('section-filters');
+    const search = within(filters).getByRole('searchbox', { name: 'Search users by name or e-mail' });
+    const role = within(filters).getByRole('combobox', { name: 'Role' });
+    const status = within(filters).getByRole('combobox', { name: 'Status' });
+    expect(search).toHaveAttribute('placeholder', 'Search name or e-mail');
+    expect(search.compareDocumentPosition(role) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(role.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(role).toHaveDisplayValue('All plant roles');
+    expect(status).toHaveDisplayValue('Active users');
+    expect(screen.queryByRole('group', { name: 'Users scope' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
-  it('phone: the band is one button reading what it is set to', async () => {
-    vi.stubGlobal('matchMedia', viewportMatcher(390));
-    show('/users?q=ar');
-    expect(await screen.findByRole('button', { name: /All plant roles · Active users · “ar”/ })).toBeInTheDocument();
-  });
-
-  it('the list card: "User list", Add user (primary), Grant access… (owner D29: shorter words at 390), its help at the head’s right end with the old ⓘ text', async () => {
+  it('the card head ends with Grant access… (grey) and New user (primary), both small', async () => {
     show();
-    const card = (await screen.findByRole('heading', { name: 'User list' })).closest('section') as HTMLElement;
-    expect(within(card).getByRole('link', { name: /Add user/ })).toHaveAttribute('href', '/users/new');
-    expect(within(card).getByRole('button', { name: 'Grant access…' })).toBeInTheDocument();
-    const head = within(card).getByTestId('section-head');
-    const buttons = within(head).getAllByRole('button');
-    expect(buttons[0]).toHaveAccessibleName('About this card: User list');
-    expect(within(head).getByTestId('section-head-end')).toContainElement(buttons[0]);
-    fireEvent.click(buttons[0]);
-    expect(await screen.findByRole('dialog', { name: 'About the user list' })).toHaveTextContent(USERS_INFO);
+    const card = (await screen.findByRole('heading', { name: 'Users', level: 2 })).closest('section') as HTMLElement;
+    const end = within(card).getByTestId('section-head-end');
+    const grant = within(end).getByRole('button', { name: 'Grant access…' });
+    const create = within(end).getByRole('link', { name: /New user/ });
+    expect(create).toHaveAttribute('href', '/users/new');
+    expect(grant.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(grant).toHaveClass('h-7');
+    expect(create).toHaveClass('h-7', 'bg-primary');
   });
 
-  it('wide rows: Name · Plant roles · Status; plant roles, the "From" badge and the info-tone Active badge', async () => {
+  it('a changed filter is kept in the URL', async () => {
+    show();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Status' }), { target: { value: 'all' } });
+    await waitFor(() => expect(where.current).toBe('/users?status=all'));
+  });
+
+  it('wide rows: Name · E-mail · Plant roles · Status, one value per cell; plant roles, the "From" badge and the info-tone Active badge', async () => {
     show('/users?status=all');
     const reza = await screen.findByRole('row', { name: /Reza/ });
-    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Plant roles', 'Status', 'Open']);
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'E-mail', 'Plant roles', 'Status']);
+    expect(within(reza).getByRole('cell', { name: 'reza@hdpe-train.mpc' })).toBeInTheDocument();
     expect(within(reza).getByText('Manager (approver)')).toBeInTheDocument();
     expect(within(screen.getByRole('row', { name: /Grace/ })).getByText('From Demo Plant 2')).toBeInTheDocument();
     const active = within(reza).getByText('Active').closest('[data-tone]') as HTMLElement;
@@ -85,10 +84,10 @@ describe('page 60: User management list', () => {
     expect(within(kamran).getByText('Deactivated').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
   });
 
-  it('wide rows under "Active users": no Status column, the band states it once (UI review 60.2)', async () => {
+  it('wide rows under "Active users": no Status column, the filter states it once (UI review 60.2)', async () => {
     show();
     const reza = await screen.findByRole('row', { name: /Reza/ });
-    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Plant roles', 'Open']);
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'E-mail', 'Plant roles']);
     expect(within(reza).queryByText('Active')).toBeNull();
   });
 
@@ -126,7 +125,7 @@ describe('page 60: User management list', () => {
   it('an old permission link without a user opens the list', async () => {
     show('/users?tab=permissions');
     await waitFor(() => expect(where.current).toBe('/users'));
-    expect(await screen.findByRole('heading', { name: 'User list' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Users', level: 2 })).toBeInTheDocument();
   });
 
   it('the role filter asks for plant roles', async () => {

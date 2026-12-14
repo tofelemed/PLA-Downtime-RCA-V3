@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { useGrantScope } from '@/api/v2/queries/administration-users';
 import { Button } from '@/features/ux-kit/controls/button';
-import { AdminDialog } from '@/features/admin/shared/admin-dialog';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
-import { ActionIcon, StatusIcon } from '@/lib/icons';
+import { ActionIcon } from '@/lib/icons';
 import { EMPTY_SCOPE_CHOICE, scopeOf } from '../model/scope-choice';
+import { GrantFooter } from './grant-footer';
 import { GrantScopeFields } from './grant-scope-fields';
 
-const INFO = 'The role applies in this plant, or only in one of its units. The change is recorded in the audit log.';
-
-/** Grant a scope role (viewer, reliability engineer, …) in the whole plant or one unit: two fields. */
+/** Grant a scope role (viewer, reliability engineer, …) in the whole plant or one unit: two fields on the shared dialog shell. */
 export function GrantScopeDialog({ userId, userName }: { userId: string; userName: string }) {
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState(EMPTY_SCOPE_CHOICE);
@@ -28,34 +27,25 @@ export function GrantScopeDialog({ userId, userName }: { userId: string; userNam
       // the toast explains the refusal; the dialog stays open
     }
   };
-  const footer = (
-    <>
-      <Button variant="outline" onClick={() => close(false)} disabled={grant.isPending}>
-        Cancel
-      </Button>
-      <Button onClick={() => void submit()} disabled={!choice.role || grant.isPending} aria-busy={grant.isPending || undefined}>
-        {grant.isPending && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
-        Grant access
-      </Button>
-    </>
-  );
+  const footer = <GrantFooter onCancel={() => close(false)} onGrant={() => void submit()} pending={grant.isPending} blocked={choice.role ? null : 'Choose a role.'} />;
 
   return (
-    <AdminDialog
+    <DialogShell
       open={open}
       onOpenChange={close}
       trigger={
-        <Button variant="outline">
+        <Button variant="secondary" size="sm">
           <ActionIcon.add aria-hidden="true" />
           Grant access
         </Button>
       }
       title={`Grant access to ${userName}`}
-      info={INFO}
       footer={footer}
       testId="grant-scope-dialog"
     >
-      <GrantScopeFields value={choice} onChange={setChoice} />
-    </AdminDialog>
+      <div className="space-y-4">
+        <GrantScopeFields value={choice} onChange={setChoice} />
+      </div>
+    </DialogShell>
   );
 }

@@ -37,13 +37,13 @@ afterEach(() => {
 });
 
 describe('page 61: the New delegation form', () => {
-  it('titled parts Who · What · When · Why, 40 px controls and plant-format date-time fields', async () => {
+  it('titled parts Who · What · When · Why, 32 px controls, plant-format date-time fields, no "?" (owner 14 Dec 2026)', async () => {
     const dialog = await openForm('manager_approver', 'reza');
     for (const part of ['Who', 'What', 'When', 'Why']) expect(within(dialog).getByRole('group', { name: part })).toBeInTheDocument();
     for (const id of ['delegation-delegate', 'delegation-role', 'delegation-unit', 'delegation-reason']) expect(within(dialog).getByTestId(id)).toHaveClass('h-8');
     expect(within(dialog).getByTestId('field-delegation-from')).toBeInTheDocument();
     expect(within(dialog).getByTestId('field-delegation-until')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'About this card: New delegation' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
   it('a production accountant is offered only their own role, chosen at the start', async () => {

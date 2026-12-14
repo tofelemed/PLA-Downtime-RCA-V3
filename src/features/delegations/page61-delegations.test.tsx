@@ -42,49 +42,52 @@ describe('page 61: Approval delegations', () => {
 
   it('embedded as the Delegations tab it has no header of its own', async () => {
     show('/delegations', true);
-    expect(await screen.findByRole('heading', { name: 'Delegation list' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Delegations', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 
-  it('band: "Show" is a segmented control In force · All kept in the URL', async () => {
+  it('filter: "Show" (In force · All delegations) in the card head after the title, kept in the URL; no band', async () => {
     show();
-    const band = await screen.findByRole('group', { name: 'Delegations scope' });
-    const segments = within(band).getByRole('group', { name: 'Show' });
-    expect(within(segments).getByRole('button', { name: 'In force' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(band).queryByText('Show')).toBeNull();
-    fireEvent.click(within(segments).getByRole('button', { name: 'All' }));
+    const card = (await screen.findByRole('heading', { name: 'Delegations', level: 2 })).closest('section') as HTMLElement;
+    const filter = within(within(card).getByTestId('section-filters')).getByRole('combobox', { name: 'Show' });
+    expect(filter).toHaveDisplayValue('In force');
+    expect(screen.queryByRole('group', { name: 'Delegations scope' })).toBeNull();
+    fireEvent.change(filter, { target: { value: 'all' } });
     await waitFor(() => expect(where.current).toBe('/delegations?show=all'));
     await waitFor(() => expect(listCalls().at(-1)?.url.searchParams.get('state')).toBe('all'));
   });
 
   it('opening ?show=all asks for every delegation', async () => {
     show('/delegations?show=all');
-    await screen.findByRole('heading', { name: 'Delegation list' });
+    await screen.findByRole('heading', { name: 'Delegations', level: 2 });
     await waitFor(() => expect(listCalls()[0]?.url.searchParams.get('state')).toBe('all'));
     expect(listCalls()[0]?.url.searchParams.get('limit')).toBe('20');
   });
 
-  it('card: "Delegation list", no count, New delegation and the help with the rules', async () => {
+  it('card: "Delegations", no count, New delegation (small, primary) and the "?" with the hard rules only', async () => {
     show();
-    const card = (await screen.findByRole('heading', { name: 'Delegation list' })).closest('section') as HTMLElement;
+    const card = (await screen.findByRole('heading', { name: 'Delegations', level: 2 })).closest('section') as HTMLElement;
     const create = within(card).getByTestId('delegation-new');
     expect(create).toHaveAccessibleName('New delegation');
+    expect(create).toHaveClass('h-7', 'bg-primary');
     // the add glyph, as on the section's other create buttons (UI review 61.3)
     expect(create.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     const help = within(within(card).getByTestId('section-head-end')).getByRole('button', { name: /^About this card/ });
-    expect(help).toHaveAccessibleName('About this card: Delegation list');
+    expect(help).toHaveAccessibleName('About this card: Delegations');
     fireEvent.click(help);
     const dialog = await screen.findByRole('dialog', { name: 'About approval delegations' });
-    expect(dialog).toHaveTextContent(delegationsDescription(false));
+    expect(dialog).toHaveTextContent('At most 90 days');
+    expect(dialog).toHaveTextContent('cannot be passed on');
+    expect(dialog).toHaveTextContent('Separation of duties applies to the delegate');
     expect(dialog).toHaveTextContent('as delegate of');
-    expect(dialog).toHaveTextContent('keep reasons short and factual');
+    expect(dialog).not.toHaveTextContent(delegationsDescription(false));
     expect(dialog).not.toHaveTextContent('As SuperAdmin');
   });
 
   it('a SuperAdmin reads the SuperAdmin sentence in the help', async () => {
     actAs('SuperAdmin', 'user-1');
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'About this card: Delegation list' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'About this card: Delegations' }));
     expect(await screen.findByRole('dialog', { name: 'About approval delegations' })).toHaveTextContent('As SuperAdmin you may complete every stage personally.');
   });
 
@@ -100,9 +103,11 @@ describe('page 61: Approval delegations', () => {
     }
   });
 
-  it('who recorded it, and who revoked it, when and why (Ask 61.1)', async () => {
+  it('who recorded it, and who revoked it, when and why (Ask 61.1): on the reason\'s hover, one value per cell', async () => {
     show('/delegations?show=all');
     expect(await rowOf(IN_FORCE.reason)).toHaveTextContent(/Recorded by Jonas Weber · 11 Nov 09:12/);
+    // the plant date form may use no-break spaces
+    expect((await screen.findByText(IN_FORCE.reason)).getAttribute('title')?.replace(/\s+/g, ' ')).toMatch(/^Recorded by Jonas Weber · 11 Nov 09:12/);
     const revoked = await rowOf('Conference');
     await waitFor(() => expect(revoked).toHaveTextContent(/Revoked by Reza · 13 Nov 10:42: Back early/));
   });

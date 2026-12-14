@@ -34,17 +34,17 @@ const toOf = (d: RoleDelegationView) => resolvedActorText(d.delegateId, d.delega
 const when = (d: RoleDelegationView, ctx: DelegationCellContext) => <PlantTimeRange short from={d.validFrom} to={d.validUntil} tz={ctx.timezone} />;
 const revokeOf = (d: RoleDelegationView, ctx: DelegationCellContext) => (ctx.mayRevoke(d) ? <RevokeButton delegation={d} /> : null);
 
-/** The reason, then who recorded it and, once revoked, who revoked it, when and why (Ask 61.1), muted. */
+/**
+ * The reason (one value per cell, owner 14 Dec 2026); who recorded it and, once revoked, who revoked it, when and why
+ * (Ask 61.1) on hover and for screen readers.
+ */
 function reasonCell(d: RoleDelegationView, ctx: DelegationCellContext) {
+  const lines = recordLines(d, ctx.personName, ctx.shortDateTime);
   return (
-    <div className="space-y-0.5">
-      <p>{d.reason}</p>
-      {recordLines(d, ctx.personName, ctx.shortDateTime).map((line) => (
-        <p key={line} className="text-xs text-muted-foreground">
-          {line}
-        </p>
-      ))}
-    </div>
+    <span title={lines.join('\n')}>
+      {d.reason}
+      <span className="sr-only">{` (${lines.join('; ')})`}</span>
+    </span>
   );
 }
 

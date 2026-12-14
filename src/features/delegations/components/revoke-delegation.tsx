@@ -18,7 +18,7 @@ export function RevokeButton({ delegation }: { delegation: RoleDelegationView })
   return (
     <ConfirmDialog
       trigger={
-        <Button size="sm" variant="outline" className="whitespace-nowrap" data-testid="delegation-revoke">
+        <Button size="sm" variant="secondary" className="whitespace-nowrap" data-testid="delegation-revoke">
           Revoke…
         </Button>
       }

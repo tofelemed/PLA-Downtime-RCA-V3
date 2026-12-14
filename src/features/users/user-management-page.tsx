@@ -1,11 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
-import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
+import { AreaTabs, Page, PageHeader, type AreaTab } from '@/features/ux-kit/page-layout';
 import { USER_MANAGEMENT_REFUSAL } from './model/user-help';
 import { UsersPage } from './users-page';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
@@ -13,28 +11,10 @@ import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-param
 const Delegations = lazy(() => import('@/features/delegations/delegations-page').then((m) => ({ default: m.DelegationsPage })));
 
 type UsersTab = 'users' | 'delegations';
-const TABS: readonly { key: UsersTab; label: string; to: string }[] = [
+const TABS: readonly AreaTab[] = [
   { key: 'users', label: 'Users', to: '/users' },
   { key: 'delegations', label: 'Delegations', to: '/users?tab=delegations' },
 ];
-
-/** User management's tabs as links in the shared tab look (page 60 ruling 2): Users (no key), Delegations. */
-function UsersTabRow({ current }: { current: UsersTab }) {
-  const ref = useSelectedInView<HTMLElement>(current);
-  return (
-    <nav ref={ref} aria-label="User management" className={TAB_ROW_CLASSES.nav}>
-      <ul className={TAB_ROW_CLASSES.list}>
-        {TABS.map(({ key, label, to }) => (
-          <li key={key} className={TAB_ROW_CLASSES.item}>
-            <Link to={to} aria-current={key === current ? 'page' : undefined} className={tabLinkClass(key === current)}>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
 
 /** Ask 60.1: the Permissions tab is gone; an old link opens the user it named, or the list without one. */
 function permissionsRedirect(params: URLSearchParams): string {
@@ -42,7 +22,10 @@ function permissionsRedirect(params: URLSearchParams): string {
   return user ? `/users/${encodeURIComponent(user)}` : '/users';
 }
 
-/** One workspace for membership and temporary approval-role access (page 60): Users · Delegations. */
+/**
+ * Administration › User management (owner 14 Dec 2026): the eyebrow and the title, the tabs Users · Delegations top
+ * right in the header; each tab is one card whose filters and actions sit in its head.
+ */
 export function UserManagementPage() {
   const { canUseUserManagement, canDelegateApprovals } = useCapabilities();
   const [params] = useLatestSearchParams();
@@ -53,11 +36,8 @@ export function UserManagementPage() {
   return (
     <PageGate title="User management" allowed={canUseUserManagement} deniedText={USER_MANAGEMENT_REFUSAL} eyebrow="Administration">
       <Page width="wide">
-        <PageHeader eyebrow="Administration" title="User management" />
-        <UsersTabRow current={current} />
-        <Suspense fallback={<DataState state="loading" />}>
-          {current === 'users' ? <UsersPage embedded /> : <Delegations embedded />}
-        </Suspense>
+        <PageHeader eyebrow="Administration" title="User management" breadcrumbs={false} actions={<AreaTabs tabs={TABS} current={current} inHeader label="User management" />} />
+        <Suspense fallback={<DataState state="loading" />}>{current === 'users' ? <UsersPage embedded /> : <Delegations embedded />}</Suspense>
       </Page>
     </PageGate>
   );

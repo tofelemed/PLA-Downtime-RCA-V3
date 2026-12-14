@@ -11,7 +11,6 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ActionIcon } from '@/lib/icons';
-import { accessHelp } from '../model/user-help';
 import { GrantScopeDialog } from './grant-scope-dialog';
 
 interface GrantProps {
@@ -51,7 +50,7 @@ function ChangeCell({ scope, userName, canWrite, stacked = false }: GrantProps) 
   if (!canWrite) return null;
   const label = `Remove ${roleLabel(scope.role)} access`;
   const trigger = stacked ? (
-    <Button variant="outline" aria-label={label}>
+    <Button variant="secondary" aria-label={label}>
       Remove
     </Button>
   ) : (
@@ -105,8 +104,9 @@ function useColumns(userName: string, canWrite: boolean, wide: boolean): Readonl
 }
 
 /**
- * The user's roles in this plant (persona gap "no scope-grant screen", page 60 ruling 14): the role its sign-in type
- * gives and the extra grants. One framed card; on a phone each grant stacks with its facts and Remove.
+ * The user's roles in this plant (persona gap "no scope-grant screen", page 60 ruling 14; owner 14 Dec 2026 "Plant
+ * access"): the role its sign-in type gives and the extra grants, Grant access (grey) at the head's right end. One framed
+ * card on the shared table; on a phone each grant stacks with its facts and Remove.
  */
 export function UserAccessSection({ userId, userName, canWrite }: { userId: string; userName: string; canWrite: boolean }) {
   const scopes = useUserScopes(userId);
@@ -115,9 +115,8 @@ export function UserAccessSection({ userId, userName, canWrite }: { userId: stri
   return (
     <Section
       framed
-      title="Access in this plant"
+      title="Plant access"
       actions={canWrite ? <GrantScopeDialog userId={userId} userName={userName} /> : undefined}
-      help={accessHelp(userName)}
       attributes={{ 'data-testid': 'user-access' }}
     >
       <DataTable

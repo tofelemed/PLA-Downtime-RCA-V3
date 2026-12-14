@@ -10,7 +10,6 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 
-const NEW_USER_INFO = 'The user signs in with this e-mail and password. Their plant roles, given under Access, decide what they see.';
 const show = () => renderAt(<UserFormPage />, '/users/new?back=%2Fusers%3Fq%3Dar', '/users/new');
 let calls: V2Call[];
 
@@ -24,37 +23,45 @@ afterEach(() => {
   actAs('SuperAdmin');
 });
 
-describe('page 60: Add user', () => {
-  it('eyebrow and title, no ⓘ in the header; the Details help holds the old ⓘ text', async () => {
+describe('page 60: New user (owner 14 Dec 2026)', () => {
+  it('"User management › New user", the parent the list as it was left, no "?"; the steps Account · Roles · Plant access · Review', async () => {
     show();
-    const header = (await screen.findByRole('heading', { level: 1, name: 'Add user' })).closest('header') as HTMLElement;
-    expect(within(header).getByText('Administration')).toBeInTheDocument();
+    const header = (await screen.findByRole('heading', { level: 1, name: 'New user' })).closest('header') as HTMLElement;
+    expect(within(header).getByTestId('page-parent')).toHaveAttribute('href', '/users?q=ar');
     expect(within(header).queryByRole('button')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Details' }));
-    expect(await screen.findByRole('dialog', { name: 'About adding a user' })).toHaveTextContent(NEW_USER_INFO);
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(screen.getByTestId('user-form')).toHaveTextContent(/Account.*Roles.*Plant access.*Review/);
   });
 
-  it('parts Profile and Sign-in; the Plant field for a super administrator only', async () => {
+  it('Account: name, e-mail, password (hidden, its rule on hover) and the home plant for a super administrator', async () => {
     show();
-    expect(await screen.findByRole('group', { name: 'Profile' })).toBeInTheDocument();
-    const signIn = screen.getByRole('group', { name: 'Sign-in' });
-    expect(within(signIn).getByRole('combobox', { name: /Plant/ })).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^Name/)).toHaveClass('h-8');
+    const password = screen.getByLabelText(/^Password/);
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveAttribute('title', 'At least 8 characters.');
+    expect(screen.queryByText('At least 8 characters.')).toBeNull();
+    expect(screen.getByRole('combobox', { name: /Home plant/ })).toBeInTheDocument();
   });
 
-  it('a plant administrator gets no Plant field', async () => {
+  it('a plant administrator gets no Home plant field', async () => {
     actAs('TenantAdmin');
     show();
-    const signIn = await screen.findByRole('group', { name: 'Sign-in' });
-    expect(within(signIn).queryByRole('combobox', { name: /Plant/ })).toBeNull();
+    await screen.findByLabelText(/^Name/);
+    expect(screen.queryByRole('combobox', { name: /Home plant/ })).toBeNull();
   });
 
-  it('an empty submit shows the four messages with the danger border and sends nothing', async () => {
+  it('an empty step keeps Next closed with the first missing value on hover and sends nothing', async () => {
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Create user' }));
-    for (const message of ['Enter the user’s name.', 'Enter a valid e-mail address.', 'Choose a sign-in type.', 'Enter a first password.']) {
-      expect(await screen.findByText(message)).toBeInTheDocument();
-    }
-    expect(screen.getByLabelText(/^Name/)).toHaveAttribute('aria-invalid', 'true');
+    await screen.findByLabelText(/^Name/);
+    const next = screen.getByTestId('user-form-next');
+    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute('title', 'Enter the user’s name.');
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Nima' } });
+    fireEvent.change(screen.getByLabelText(/^E-mail/), { target: { value: 'nima@x' } });
+    expect(next).toHaveAttribute('title', 'Enter a valid e-mail address.');
+    fireEvent.change(screen.getByLabelText(/^E-mail/), { target: { value: 'nima@x.io' } });
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'short' } });
+    expect(next).toHaveAttribute('title', 'Use at least 8 characters.');
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(false));
   });
 });

@@ -64,18 +64,17 @@ afterEach(() => {
 });
 
 describe('User management cleanup (25 Oct 2026)', () => {
-  it('has no page description or tab paragraph; the user list card has its help, actions and the band filters (page 60)', async () => {
+  it('has no page description or tab paragraph; the users card holds the filters and actions in its head, no "?" (owner 14 Dec 2026)', async () => {
     wrap(<UserManagementPage />, '/users');
     expect(await screen.findByText('Anna Keller')).toBeTruthy();
     expect(screen.queryByText(/Manage plant members, their permissions/)).toBeNull();
     expect(screen.queryByText(/Members of the selected plant: their role/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Members' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'User list', level: 2 })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'About this card: User list' })).toBeTruthy();
-    ['Search users by name or e-mail', 'Role', 'Status'].forEach((name) => expect(screen.queryByText(name, { selector: 'label' })).toBeNull());
-    expect(within(screen.getByRole('group', { name: 'Users scope' })).getByRole('searchbox', { name: 'Search users by name or e-mail' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Grant access…' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Add user/ })).toHaveAttribute('href', '/users/new');
+    const card = screen.getByRole('heading', { name: 'Users', level: 2 }).closest('section') as HTMLElement;
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(within(within(card).getByTestId('section-filters')).getByRole('searchbox', { name: 'Search users by name or e-mail' })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Grant access…' })).toBeTruthy();
+    expect(within(card).getByRole('link', { name: /New user/ })).toHaveAttribute('href', '/users/new');
   });
 
   it('drops the plant column (the same plant on every row); a user from another plant keeps the "From" badge', async () => {
@@ -94,12 +93,13 @@ describe('User management cleanup (25 Oct 2026)', () => {
     expect(within(screen.getByRole('row', { name: /Anna Keller/ })).queryByText(/^From |All plants|Demo Org/)).toBeNull();
   });
 
-  it('Grant access…: titled dialog, ⓘ instead of a paragraph, e-mail focused, Cancel before Grant access, Esc closes', async () => {
+  it('Grant access…: the shared dialog shell, no paragraph and no ⓘ, e-mail focused, Cancel before Grant access, Esc closes', async () => {
     wrap(<UsersPage embedded />, '/users');
     fireEvent.click(await screen.findByRole('button', { name: 'Grant access…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Grant access to a user of another plant' });
     expect(within(dialog).queryByText(/Find a user of your organization/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About Grant access to a user of another plant' })).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: /^About/ })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Grant access' })).toHaveAttribute('title', 'Find the user by e-mail first.');
     await waitFor(() => expect(within(dialog).getByLabelText('E-mail')).toHaveFocus());
     const names = within(dialog).getAllByRole('button').map((button) => button.textContent?.trim());
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Grant access'));
@@ -107,9 +107,9 @@ describe('User management cleanup (25 Oct 2026)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('user page: cards with their help; the Grant access dialog, Remove access, Deactivate and Delete confirms open and close', async () => {
+  it('user page: the cards; the Grant access dialog, Remove access, Deactivate and Delete confirms open and close', async () => {
     wrap(<UserFormPage />, '/users/u-2', '/users/:userId');
-    expect(await screen.findByRole('heading', { name: 'Access in this plant' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Plant access' })).toBeTruthy();
     expect(screen.queryByText(/Roles the user holds here, for the whole plant/)).toBeNull();
     expect(screen.queryByText(/Deactivated users cannot sign in; their history/)).toBeNull();
     expect(await screen.findByText('Viewer')).toBeTruthy();
@@ -131,7 +131,7 @@ describe('User management cleanup (25 Oct 2026)', () => {
 
   it('a profile the administrator may not change shows its values as text, not disabled inputs', async () => {
     wrap(<UserFormPage />, '/users/u-3', '/users/:userId');
-    const details = await screen.findByTestId('user-details-read-only');
+    const details = await screen.findByTestId('user-account-facts');
     expect(within(details).getByText('grace@demo.test')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /Name/ })).toBeNull();
     expect(screen.queryByLabelText(/password/i)).toBeNull();
