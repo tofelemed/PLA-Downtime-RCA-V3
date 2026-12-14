@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ToggleGroup, ToggleGroupItem } from '@/features/ux-kit/controls/toggle-group';
 import { useWaterfall } from '@/api/v2/queries/period-overview';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { LedgerKind, PeriodAccountingView, RevisionSelector, WaterfallView } from '@/api/v2/types/period-overview';

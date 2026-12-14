@@ -10,6 +10,7 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { plantToday } from '@/lib/dates/zoned-time';
 import { CalendarMonthGrid } from './calendar-month-grid';
 import { type CalendarMonth, firstDayOf, monthOfDate, monthTitle, shiftMonth } from './calendar-month-model';
+import { ControlPlaceProvider } from '../controls/control-place';
 
 /** Props of {@link CalendarPopover}. Dates are ISO `YYYY-MM-DD` whatever calendar is shown. */
 export interface CalendarPopoverProps {
@@ -55,7 +56,9 @@ export function CalendarPopover({ label, value, onSelect, weekStart, fallbackDat
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-3" onOpenAutoFocus={(event) => event.preventDefault()}>
-        <CalendarPanelFor {...panel} opening={opening} />
+        <ControlPlaceProvider place={null}>
+          <CalendarPanelFor {...panel} opening={opening} />
+        </ControlPlaceProvider>
       </PopoverContent>
     </Popover>
   );

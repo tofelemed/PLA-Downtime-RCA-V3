@@ -1,4 +1,6 @@
 import { ActionIcon } from '@/lib/icons';
+import { cn } from '@/lib/utils';
+import { boxSizeClass, useControlPlace } from '../controls/control-place';
 
 export interface PageDatesChipProps {
   /** drops the URL's dates: the header window applies again */
@@ -9,13 +11,15 @@ export interface PageDatesChipProps {
 /**
  * "Clear dates ×" (owner 13 Dec 2026, round 3): shown only while a link's exact dates (a drill, "View accounting", a
  * shift) override the header window on this page. Dates are picked in the header's "Custom range", never here.
+ * As tall as the buttons of its place (owner 14 Dec 2026).
  */
 export function PageDatesChip({ onClear, testId }: PageDatesChipProps) {
+  const sizeClass = boxSizeClass(useControlPlace());
   return (
     <button
       type="button"
       onClick={onClear}
-      className="inline-flex h-7 items-center gap-1 rounded-full border bg-muted px-2.5 text-xs font-medium hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn('inline-flex items-center gap-1 rounded-full border bg-muted font-medium hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', sizeClass)}
       aria-label="Clear dates: use the header window"
       title="This page shows the dates of the link that opened it"
       data-testid={testId}

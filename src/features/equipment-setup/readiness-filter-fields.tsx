@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
-import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
+import { useSelectClass } from '@/features/pla-analytics/components/filter-classes';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import type { ReadinessFilters } from './readiness-model';
 import { ReadinessWindowField } from './readiness-window-field';
@@ -19,13 +19,14 @@ export interface ReadinessFilterFieldsProps {
 type FieldProps = Pick<ReadinessFilterFieldsProps, 'filters' | 'onChange'>;
 
 function ProductField({ filters, onChange }: FieldProps) {
+  const selectClass = useSelectClass();
   const products = useProductOptions();
   const selectedUnavailable = filters.productId && !products.items.some((product) => product.id === filters.productId);
   return (
     <>
       <select
         aria-label="Product grade"
-        className={`${SELECT_CLASS} w-auto max-w-[16rem]`}
+        className={`${selectClass} w-auto max-w-[16rem]`}
         value={filters.productId}
         disabled={products.isLoading}
         onChange={(event) => onChange({ ...filters, productId: event.target.value })}

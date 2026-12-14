@@ -7,6 +7,7 @@ import { StatusIcon, UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { type PickableCode, type ReasonTreeRow, reasonCodeLabel, reasonTreeRows } from './reason-code-options';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { ControlPlaceProvider } from '../controls/control-place';
 
 /** Rows rendered at once; the search narrows a bigger library (the whole library stays searchable). */
 export const PICKER_ROW_LIMIT = 200;
@@ -130,10 +131,12 @@ export function ReasonCodePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[18rem] p-0" align="start">
-          <Command shouldFilter={false} label="Search reason codes">
-            <CommandInput value={query} onValueChange={setQuery} placeholder="Search code or name…" />
-            <ReasonTreeList listId={`${id}-list`} rows={rows} value={value} query={query} emptyLabel={emptyLabel} onPick={pick} />
-          </Command>
+          <ControlPlaceProvider place={null}>
+            <Command shouldFilter={false} label="Search reason codes">
+              <CommandInput value={query} onValueChange={setQuery} placeholder="Search code or name…" />
+              <ReasonTreeList listId={`${id}-list`} rows={rows} value={value} query={query} emptyLabel={emptyLabel} onPick={pick} />
+            </Command>
+          </ControlPlaceProvider>
         </PopoverContent>
       </Popover>
       {error && (

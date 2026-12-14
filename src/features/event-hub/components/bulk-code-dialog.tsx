@@ -20,6 +20,7 @@ import { ReasonCodeSelect } from './reason-code-select';
 import { ReasonSplitSection } from './reason-split-section';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { plural } from '@/features/ux-kit/format/plural';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface BulkCodeDialogProps {
   events: readonly BulkTarget[];
@@ -104,24 +105,26 @@ export function BulkCodeDialog({ events: chosen, onClose, onApplied }: BulkCodeD
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" data-testid="bulk-code-dialog">
-        <DialogHeader>
-          <DialogTitle>Code {plural(events.length, 'event', 'events', number)}</DialogTitle>
-          <DialogDescription>Preview first: nothing changes until you apply. More than 500 events run as a job.</DialogDescription>
-        </DialogHeader>
-        {!done && <BulkCodeFields events={events} flow={flow} />}
-        {step.kind === 'preview' && (
-          <BulkPreviewTable preview={step.preview} events={events} show={{ asset: Boolean(flow.codes.assetId), investigation: flow.codes.investigationPending !== 'unchanged' }} />
-        )}
-        {step.kind === 'applied' && <p className="text-sm" data-testid="bulk-applied">{plural(step.applied.applied, 'event', 'events')} coded.</p>}
-        {step.kind === 'job' && <BulkJobProgress jobId={step.jobId} />}
-        <CommandError error={flow.error} />
-        <BulkReferenceError error={flow.error} events={events} />
-        {!done && <DisabledReason id="bulk-blocked" reason={flow.previewBlocked} />}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{done ? 'Close' : 'Cancel'}</Button>
-          {!done && <Button variant="secondary" disabled={!flow.canPreview} aria-describedby={flow.previewBlocked ? 'bulk-blocked' : undefined} onClick={() => void flow.preview()}>Preview</Button>}
-          {step.kind === 'preview' && <ApplyButton preview={step.preview} atomic={events.length <= ATOMIC_BULK_LIMIT} flow={flow} />}
-        </DialogFooter>
+        <ControlPlaceProvider place={null}>
+          <DialogHeader>
+            <DialogTitle>Code {plural(events.length, 'event', 'events', number)}</DialogTitle>
+            <DialogDescription>Preview first: nothing changes until you apply. More than 500 events run as a job.</DialogDescription>
+          </DialogHeader>
+          {!done && <BulkCodeFields events={events} flow={flow} />}
+          {step.kind === 'preview' && (
+            <BulkPreviewTable preview={step.preview} events={events} show={{ asset: Boolean(flow.codes.assetId), investigation: flow.codes.investigationPending !== 'unchanged' }} />
+          )}
+          {step.kind === 'applied' && <p className="text-sm" data-testid="bulk-applied">{plural(step.applied.applied, 'event', 'events')} coded.</p>}
+          {step.kind === 'job' && <BulkJobProgress jobId={step.jobId} />}
+          <CommandError error={flow.error} />
+          <BulkReferenceError error={flow.error} events={events} />
+          {!done && <DisabledReason id="bulk-blocked" reason={flow.previewBlocked} />}
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>{done ? 'Close' : 'Cancel'}</Button>
+            {!done && <Button variant="secondary" disabled={!flow.canPreview} aria-describedby={flow.previewBlocked ? 'bulk-blocked' : undefined} onClick={() => void flow.preview()}>Preview</Button>}
+            {step.kind === 'preview' && <ApplyButton preview={step.preview} atomic={events.length <= ATOMIC_BULK_LIMIT} flow={flow} />}
+          </DialogFooter>
+        </ControlPlaceProvider>
       </DialogContent>
     </Dialog>
   );

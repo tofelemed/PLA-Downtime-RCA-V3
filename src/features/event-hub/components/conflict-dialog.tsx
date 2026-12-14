@@ -11,6 +11,7 @@ import { changedFields, type EventDraft } from '../model/event-draft';
 import { formValuesOf, type EventFormValues } from '../model/event-form';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { HEAD_BAND } from '@/features/ux-kit/data-table';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface ConflictDialogProps {
   open: boolean;
@@ -83,36 +84,38 @@ export function ConflictDialog({ open, eventId, draft, onApplyMine, onDiscardMin
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" data-testid="conflict-dialog">
-        <DialogHeader>
-          <DialogTitle>Someone changed this {eventNoun(draft.initial.physicalType)}</DialogTitle>
-          <DialogDescription>
-            You started from revision {draft.baseRevision}; it is now at revision {latest.data?.rowVersion ?? '…'}. Review before saving.
-          </DialogDescription>
-        </DialogHeader>
-        <DataState state={dataStateOf(latest)} error={latest.error}>
-          <Table>
-            <TableHeader className={HEAD_BAND}>
-              <TableRow>
-                <TableHead>Field</TableHead>
-                <TableHead>Stored now</TableHead>
-                <TableHead>Yours</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {fields.map((field) => (
-                <TableRow key={field}>
-                  <TableCell>{FIELD_LABEL[field]}</TableCell>
-                  <TableCell>{server ? show(field, server[field]) : '…'}</TableCell>
-                  <TableCell>{show(field, draft.values[field])}</TableCell>
+        <ControlPlaceProvider place={null}>
+          <DialogHeader>
+            <DialogTitle>Someone changed this {eventNoun(draft.initial.physicalType)}</DialogTitle>
+            <DialogDescription>
+              You started from revision {draft.baseRevision}; it is now at revision {latest.data?.rowVersion ?? '…'}. Review before saving.
+            </DialogDescription>
+          </DialogHeader>
+          <DataState state={dataStateOf(latest)} error={latest.error}>
+            <Table>
+              <TableHeader className={HEAD_BAND}>
+                <TableRow>
+                  <TableHead>Field</TableHead>
+                  <TableHead>Stored now</TableHead>
+                  <TableHead>Yours</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </DataState>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onDiscardMine}>Discard my changes</Button>
-          <Button disabled={!latest.data} onClick={() => latest.data && onApplyMine(latest.data)}>Apply my changes to the latest</Button>
-        </DialogFooter>
+              </TableHeader>
+              <TableBody>
+                {fields.map((field) => (
+                  <TableRow key={field}>
+                    <TableCell>{FIELD_LABEL[field]}</TableCell>
+                    <TableCell>{server ? show(field, server[field]) : '…'}</TableCell>
+                    <TableCell>{show(field, draft.values[field])}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </DataState>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={onDiscardMine}>Discard my changes</Button>
+            <Button disabled={!latest.data} onClick={() => latest.data && onApplyMine(latest.data)}>Apply my changes to the latest</Button>
+          </DialogFooter>
+        </ControlPlaceProvider>
       </DialogContent>
     </Dialog>
   );

@@ -1,4 +1,4 @@
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ToggleGroup, ToggleGroupItem } from '@/features/ux-kit/controls/toggle-group';
 import type { DowntimeMetric } from '../model/downtime-filters';
 
 export interface MetricToggleProps {

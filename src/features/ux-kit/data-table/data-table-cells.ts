@@ -1,5 +1,6 @@
 import { createElement, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { assertNoRawId } from '@/features/ux-kit/labels/assert-no-raw-id';
+import { ControlPlaceProvider } from '../controls/control-place';
 import { NumberText } from '../number-text';
 import type { DataTableColumn, DataTableDensity } from './data-table-types';
 
@@ -49,7 +50,9 @@ export function headClass<T>(column: DataTableColumn<T>, density: DataTableDensi
 export function renderCellValue<T>(column: DataTableColumn<T>, row: T, index: number, caption: string): ReactNode {
   const value = column.cell(row, index);
   if (typeof value === 'string' || typeof value === 'number') assertNoRawId(value, `${caption} › ${column.id}`);
-  return typeof value === 'number' ? createElement(NumberText, { value }) : value;
+  if (typeof value === 'number') return createElement(NumberText, { value });
+  // a cell's own controls (row actions, inline selects) take the table-row size (owner 14 Dec 2026: 24 px, 12 px text)
+  return value !== null && typeof value === 'object' ? createElement(ControlPlaceProvider, { place: 'row', children: value }) : value;
 }
 
 const INTERACTIVE = 'a,button,input,select,textarea,label,[role="button"],[role="menuitem"],[role="checkbox"]';

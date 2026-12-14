@@ -4,6 +4,7 @@ import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { StatusIcon } from '@/lib/icons';
 import { saveResultActions, type SaveAction, type SaveResult } from './save-result';
+import { ControlPlaceProvider } from '../controls/control-place';
 
 export interface SaveResultDialogProps {
   /** what was saved; null = closed */
@@ -70,25 +71,27 @@ export function SaveResultDialog({ result, onClose }: SaveResultDialogProps) {
           }}
           {...(described ? {} : { 'aria-describedby': undefined })}
         >
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <StatusIcon.success className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-              {result.title}
-            </DialogTitle>
-            {described && (
-              <DialogDescription asChild>
-                <div className="space-y-1">
-                  {result.recordLabel && <p className="font-medium text-foreground">{result.recordLabel}</p>}
-                  {result.message && <p>{result.message}</p>}
-                </div>
-              </DialogDescription>
-            )}
-          </DialogHeader>
-          <DialogFooter className="flex-wrap gap-2 sm:space-x-0">
-            {saveResultActions(result, `${location.pathname}${location.search}`).map((action) => (
-              <ActionButton key={action.id} action={action} onClose={onClose} primaryRef={primaryRef} />
-            ))}
-          </DialogFooter>
+          <ControlPlaceProvider place={null}>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <StatusIcon.success className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+                {result.title}
+              </DialogTitle>
+              {described && (
+                <DialogDescription asChild>
+                  <div className="space-y-1">
+                    {result.recordLabel && <p className="font-medium text-foreground">{result.recordLabel}</p>}
+                    {result.message && <p>{result.message}</p>}
+                  </div>
+                </DialogDescription>
+              )}
+            </DialogHeader>
+            <DialogFooter className="flex-wrap gap-2 sm:space-x-0">
+              {saveResultActions(result, `${location.pathname}${location.search}`).map((action) => (
+                <ActionButton key={action.id} action={action} onClose={onClose} primaryRef={primaryRef} />
+              ))}
+            </DialogFooter>
+          </ControlPlaceProvider>
         </DialogContent>
       )}
     </Dialog>

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
+import { useSelectClass } from '@/features/pla-analytics/components/filter-classes';
 import { shiftLabel as shiftWord } from '@/features/plan-dashboard/model/period-title';
 import type { ShiftInstanceView } from '@/api/v2/types/units';
 import { formatShortDate, formatTime, useCalendarPreference } from '@/lib/dates';
@@ -40,6 +40,7 @@ const CURRENT_SHIFT = 'current-shift';
  * "12 Nov · Shift A · 06:00" (ruling 20). Instants are taken when the user picks, never during render.
  */
 export function WindowSelect({ unitIds, label, bounds, onChange }: WindowSelectProps) {
+  const selectClass = useSelectClass();
   const { timezone } = usePlantFormat();
   const preference = useCalendarPreference();
   const hintId = useId();
@@ -69,7 +70,7 @@ export function WindowSelect({ unitIds, label, bounds, onChange }: WindowSelectP
         aria-label="Window"
         aria-describedby={hint ? hintId : undefined}
         title={hint ?? undefined}
-        className={cn(SELECT_CLASS, 'w-44')}
+        className={cn(selectClass, 'w-44')}
         value={selected}
         onChange={(event) => choose(event.target.value)}
       >

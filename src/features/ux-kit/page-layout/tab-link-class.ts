@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { boxSizeClass, type ControlPlace } from '../controls/control-place';
 
 /**
  * One tab look app-wide (design system §13 rule 7, the PLA / Downtime page nav), shared by the production period
@@ -27,10 +28,15 @@ export const TAB_ROW_EDGE_CLASSES = {
   item: 'snap-start',
 } as const;
 
-/** The class of one tab link: the current one is the selected surface with primary text (§13 rule 7). */
-export function tabLinkClass(current: boolean): string {
+/**
+ * The class of one tab link: the current one is the selected surface with primary text (§13 rule 7). In a page header
+ * (`place`) the tab is the place's control size (owner 14 Dec 2026: 32 px, 13 px text); under the header it keeps the
+ * tab-row look.
+ */
+export function tabLinkClass(current: boolean, place: ControlPlace | null = null): string {
   return cn(
-    'inline-block whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'whitespace-nowrap rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    place ? cn('inline-flex items-center', boxSizeClass(place)) : 'inline-block px-3 py-2 text-sm',
     current ? 'bg-surface-selected font-semibold text-action-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
   );
 }

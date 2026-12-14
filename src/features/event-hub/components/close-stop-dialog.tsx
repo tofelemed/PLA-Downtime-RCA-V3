@@ -10,6 +10,7 @@ import { usePlantFormat } from '../hooks/use-plant-format';
 import { AuditReasonField } from './audit-reason-field';
 import { CommandError } from './command-error';
 import { ReasonCodeSelect } from './reason-code-select';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface CloseStopDialogProps {
   event: ProductionEventView;
@@ -36,23 +37,25 @@ export function CloseStopDialog({ event, onClose, onDone }: CloseStopDialogProps
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto" data-testid="close-dialog">
-        <DialogHeader>
-          <DialogTitle>Close stop</DialogTitle>
-          <DialogDescription>Ongoing since {dateTime(event.startTime)}. Closing is not approving.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <DateTimeInput label={`End (plant time, ${timezone})`} value={endTime} timeZone={timezone} calendar={preference.calendar} onChange={setEndTime} required />
-          <ReasonCodeSelect id="close-reason-code" value={reasonCodeId} onChange={setReasonCodeId} allowEmpty={!event.reasonCodeId} usableAt={event.startTime} />
-          <AuditReasonField id="close-reason" value={reason} onChange={setReason} maxLength={1000} />
-        </div>
-        <CommandError error={close.error} />
-        <DisabledReason id="close-blocked" reason={blocked} />
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={blocked !== null || close.pending} aria-describedby={blocked ? 'close-blocked' : undefined} onClick={() => void submit()}>
-            {reasonCodeId && reasonCodeId !== event.reasonCodeId ? 'Code and close' : 'Close stop'}
-          </Button>
-        </DialogFooter>
+        <ControlPlaceProvider place={null}>
+          <DialogHeader>
+            <DialogTitle>Close stop</DialogTitle>
+            <DialogDescription>Ongoing since {dateTime(event.startTime)}. Closing is not approving.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <DateTimeInput label={`End (plant time, ${timezone})`} value={endTime} timeZone={timezone} calendar={preference.calendar} onChange={setEndTime} required />
+            <ReasonCodeSelect id="close-reason-code" value={reasonCodeId} onChange={setReasonCodeId} allowEmpty={!event.reasonCodeId} usableAt={event.startTime} />
+            <AuditReasonField id="close-reason" value={reason} onChange={setReason} maxLength={1000} />
+          </div>
+          <CommandError error={close.error} />
+          <DisabledReason id="close-blocked" reason={blocked} />
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+            <Button disabled={blocked !== null || close.pending} aria-describedby={blocked ? 'close-blocked' : undefined} onClick={() => void submit()}>
+              {reasonCodeId && reasonCodeId !== event.reasonCodeId ? 'Code and close' : 'Close stop'}
+            </Button>
+          </DialogFooter>
+        </ControlPlaceProvider>
       </DialogContent>
     </Dialog>
   );

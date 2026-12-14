@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ControlPlaceProvider } from '../controls/control-place';
 import { HeaderTrail } from './header-trail';
 import type { Crumb } from './route-trail';
 import { useDocumentTitle } from './use-document-title';
@@ -13,7 +14,10 @@ export interface PageHeaderProps {
    */
   eyebrow?: string;
   description?: ReactNode;
-  /** primary actions, right-aligned (one primary button, the rest outline / icon buttons) */
+  /**
+   * primary actions, right-aligned (one primary button, the rest outline / icon buttons); every control here takes the
+   * page-header size (owner 14 Dec 2026: 32 px, 13 px text)
+   */
   actions?: ReactNode;
   /** opt-in: a small status (e.g. a Provisional badge) on the title's line, after the h1 */
   titleAside?: ReactNode;
@@ -82,7 +86,11 @@ export function PageHeader({ title, eyebrow, description, actions, meta, titleAs
           <TitleLine title={title} titleAside={titleAside} parent={parent} />
           {description && <div className="text-sm text-muted-foreground">{description}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ControlPlaceProvider place="header">{actions}</ControlPlaceProvider>
+          </div>
+        )}
       </div>
       {meta && <div className="text-sm text-muted-foreground">{meta}</div>}
     </header>
@@ -110,7 +118,7 @@ function HiddenTitleHeader({ title, actions }: Pick<PageHeaderProps, 'title' | '
   return (
     <header className={actions ? 'flex flex-wrap items-center justify-end gap-2' : 'sr-only'}>
       <h1 className="sr-only">{title}</h1>
-      {actions}
+      <ControlPlaceProvider place="header">{actions}</ControlPlaceProvider>
     </header>
   );
 }

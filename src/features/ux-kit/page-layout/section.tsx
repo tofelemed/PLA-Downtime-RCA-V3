@@ -3,6 +3,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { CardHelp, type CardHelpContent } from '../card-help';
+import { ControlPlaceProvider } from '../controls/control-place';
 import { ReportLookContext, type ReportLook } from '../report-look/use-report-look';
 
 export interface SectionProps {
@@ -113,10 +114,11 @@ function TitleRow({ props, headingId, open }: SectionHeadProps) {
   return (
     <div className={cn('flex min-w-0 flex-wrap items-center', props.framed || filters ? 'gap-2' : 'gap-1.5', hasCardHead(props) && 'min-h-8')}>
       {heading}
-      {titleAside}
+      {/* a card still passing its filters with its badges gets card-head controls too */}
+      <ControlPlaceProvider place="card">{titleAside}</ControlPlaceProvider>
       {filters && (
         <div className="flex flex-wrap items-center gap-2" data-testid="section-filters">
-          {filters}
+          <ControlPlaceProvider place="card">{filters}</ControlPlaceProvider>
         </div>
       )}
     </div>
@@ -146,7 +148,7 @@ function HeadEnd({ props }: { props: SectionProps }) {
           {notices}
         </span>
       )}
-      {actions}
+      <ControlPlaceProvider place="card">{actions}</ControlPlaceProvider>
     </div>
   );
 }

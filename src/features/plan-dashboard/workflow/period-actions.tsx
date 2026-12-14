@@ -77,7 +77,7 @@ function SubmitAction({ view, actions, busy, unsavedLines }: CommandProps & { un
   const reason = submitBlockers(view, unsavedLines).map((blocker) => blocker.text).join(' ');
   return (
     <>
-      <Button size="sm" data-testid="wf-submit" disabled={busy || reason !== ''} aria-describedby={reason ? reasonId : undefined} onClick={() => void actions.submit()}>
+      <Button data-testid="wf-submit" disabled={busy || reason !== ''} aria-describedby={reason ? reasonId : undefined} onClick={() => void actions.submit()}>
         Submit for approval
       </Button>
       <DisabledReason id={reasonId} reason={reason} />
@@ -88,7 +88,7 @@ function SubmitAction({ view, actions, busy, unsavedLines }: CommandProps & { un
 /** Reopen for revision…, primary on an approved revision while the month allows a direct correction (UX D-7). */
 function ReopenAction({ actions, busy, onShowCurrent }: Omit<CommandProps, 'view'> & { onShowCurrent: () => void }) {
   return (
-    <ReasonConfirm trigger="Reopen…" triggerTestId="wf-revise" triggerVariant="default" triggerSize="sm" disabled={busy} title="Reopen this approved period?" description="A new draft revision is created for the engineer; the approved figures stay in force until the new revision is approved." confirmLabel="Reopen for revision" onConfirm={(reason) => orKeepOpen(actions.revise(reason)).then(onShowCurrent)}>
+    <ReasonConfirm trigger="Reopen…" triggerTestId="wf-revise" triggerVariant="default" disabled={busy} title="Reopen this approved period?" description="A new draft revision is created for the engineer; the approved figures stay in force until the new revision is approved." confirmLabel="Reopen for revision" onConfirm={(reason) => orKeepOpen(actions.revise(reason)).then(onShowCurrent)}>
       {actions.problem && <EditorProblem problem={actions.problem} />}
     </ReasonConfirm>
   );
@@ -111,7 +111,7 @@ export function PeriodActions({ view, actions, shown, onShowCurrent, unsavedLine
     <>
       {has(commands, 'reject') && <RejectAction {...props} />}
       {has(commands, 'recompute') && (
-        <Button variant="secondary" size="sm" data-testid="wf-recompute" disabled={busy} onClick={() => void actions.recompute()}>
+        <Button variant="secondary" data-testid="wf-recompute" disabled={busy} onClick={() => void actions.recompute()}>
           Recompute
         </Button>
       )}

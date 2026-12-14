@@ -1,6 +1,7 @@
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import type { ViewSlots } from '@/features/pla-analytics/components/view-slots-context';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 import { PageDatesChip } from '@/features/ux-kit/global-window';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import type { DowntimeFilterScope } from '../model/page-settings';
@@ -59,19 +60,21 @@ export function DowntimeFiltersBar(props: DowntimeFiltersBarProps) {
   const shown = shownFilters(props);
   return (
     <div role="group" aria-label="Downtime scope" data-testid="downtime-filters" {...placeOf(topRight)}>
-      <UnitsField filters={filters} onChange={onChange} />
-      {shown.period && <PeriodSelectionFilters filters={filters} onChange={onChange} />}
-      {onClearDates && <PageDatesChip onClear={onClearDates} testId="downtime-dates-clear" />}
-      {shown.revision && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
-      {shown.schedule && <ScheduleSelect value={filters.scheduleClass} onChange={onChange} />}
-      {shown.trend && <TrendSelect value={filters.trendBy} onChange={onChange} />}
-      {shown.micro && <MicroStopsToggle checked={filters.includeMicroStops} onChange={onChange} />}
-      {row && (
-        <>
-          <span ref={row.fieldsRef} className="contents" data-testid="view-fields" />
-          <span ref={row.actionRef} className="ms-auto flex items-center empty:hidden" data-testid="view-action" />
-        </>
-      )}
+      <ControlPlaceProvider place="header">
+        <UnitsField filters={filters} onChange={onChange} />
+        {shown.period && <PeriodSelectionFilters filters={filters} onChange={onChange} />}
+        {onClearDates && <PageDatesChip onClear={onClearDates} testId="downtime-dates-clear" />}
+        {shown.revision && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
+        {shown.schedule && <ScheduleSelect value={filters.scheduleClass} onChange={onChange} />}
+        {shown.trend && <TrendSelect value={filters.trendBy} onChange={onChange} />}
+        {shown.micro && <MicroStopsToggle checked={filters.includeMicroStops} onChange={onChange} />}
+        {row && (
+          <>
+            <span ref={row.fieldsRef} className="contents" data-testid="view-fields" />
+            <span ref={row.actionRef} className="ms-auto flex items-center empty:hidden" data-testid="view-action" />
+          </>
+        )}
+      </ControlPlaceProvider>
     </div>
   );
 }

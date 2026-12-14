@@ -48,7 +48,7 @@ describe('plant hierarchy page', () => {
     expect(card).toContainElement(tree);
     expect(within(card).queryByRole('button', { name: /About this card/ })).toBeNull();
     expect(within(screen.getByRole('banner')).queryByRole('searchbox')).toBeNull();
-    expect(within(card).getByRole('searchbox', { name: 'Search units and assets' })).toHaveClass('h-8');
+    expect(within(card).getByRole('searchbox', { name: 'Search units and assets' })).toHaveClass('h-7');
   });
 
   // page 48 ruling 5: the name is the link ("Open" goes), the other actions stay; the code has its own column (14 Dec 2026)

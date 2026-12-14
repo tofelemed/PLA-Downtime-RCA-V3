@@ -5,6 +5,7 @@ import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { useCalendarPreference } from '@/lib/dates';
 import { customRangeProblem, ORDER_MESSAGE, type InstantBounds } from '../model/custom-range';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface CustomRangePopoverProps {
   /** the list's current bounds, the starting point of the custom range */
@@ -40,20 +41,22 @@ export function CustomRangePopover({ value, timeZone, onApply }: CustomRangePopo
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 space-y-3" align="start">
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium leading-none">Custom range (plant time)</legend>
-          <DateTimeInput label="From" value={range.from} onChange={(from) => setRange((current) => ({ ...current, from }))} {...common} />
-          <DateTimeInput label="To" value={range.to} error={problem === ORDER_MESSAGE ? problem : null} onChange={(to) => setRange((current) => ({ ...current, to }))} {...common} />
-        </fieldset>
-        {problem !== ORDER_MESSAGE && <DisabledReason id="custom-range-blocked" reason={problem} />}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button type="button" size="sm" disabled={problem !== null} aria-describedby={problem && problem !== ORDER_MESSAGE ? 'custom-range-blocked' : undefined} onClick={apply} data-testid="event-window-custom-apply">
-            Apply range
-          </Button>
-        </div>
+        <ControlPlaceProvider place={null}>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium leading-none">Custom range (plant time)</legend>
+            <DateTimeInput label="From" value={range.from} onChange={(from) => setRange((current) => ({ ...current, from }))} {...common} />
+            <DateTimeInput label="To" value={range.to} error={problem === ORDER_MESSAGE ? problem : null} onChange={(to) => setRange((current) => ({ ...current, to }))} {...common} />
+          </fieldset>
+          {problem !== ORDER_MESSAGE && <DisabledReason id="custom-range-blocked" reason={problem} />}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" size="sm" disabled={problem !== null} aria-describedby={problem && problem !== ORDER_MESSAGE ? 'custom-range-blocked' : undefined} onClick={apply} data-testid="event-window-custom-apply">
+              Apply range
+            </Button>
+          </div>
+        </ControlPlaceProvider>
       </PopoverContent>
     </Popover>
   );

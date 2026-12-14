@@ -50,8 +50,9 @@ describe('automatic equipment readiness', () => {
     expect(screen.getByText(/^As of /)).not.toHaveTextContent('Asia/Dubai');
     expect(screen.queryByText(/Updates on return and every minute/)).toBeNull();
     expect(screen.queryByText(/Must match the production profile/)).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Product grade' })).toHaveClass('h-8');
-    expect(screen.getByLabelText('Operating mode')).toHaveClass('h-8');
+    // card-head filters are 28 px (owner 14 Dec 2026)
+    expect(screen.getByRole('combobox', { name: 'Product grade' })).toHaveClass('h-7');
+    expect(screen.getByLabelText('Operating mode')).toHaveClass('h-7');
     expect(screen.getByTestId('readiness-filters')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /To approve/ })).toBeNull();
     expect(within(screen.getByRole('table', { name: 'Equipment readiness checks' })).getAllByRole('link', { name: `Go to ${setupStep('profiles').page}` })[0]).toHaveAttribute('href', '/setup/profiles');

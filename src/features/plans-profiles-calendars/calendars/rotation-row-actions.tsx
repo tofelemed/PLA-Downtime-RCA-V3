@@ -24,11 +24,11 @@ export function RotationRowActions({ rotation, timezone }: RotationRowActionsPro
   const confirmDelete = () => feedback.run(() => remove.submit({ id: rotation.id }), 'Rotation deleted');
   return (
     <div className="flex justify-end gap-2" data-testid="rotation-actions">
-      <Button type="button" size="sm" variant="outline" className="whitespace-nowrap" onClick={() => setEditing(true)} data-testid="rotation-edit">
+      <Button type="button" variant="outline" className="whitespace-nowrap" onClick={() => setEditing(true)} data-testid="rotation-edit">
         {rotation.started ? 'Change end date' : 'Edit'}
       </Button>
       {!rotation.started && (
-        <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(true)} data-testid="rotation-delete">
+        <Button type="button" variant="ghost" onClick={() => setConfirming(true)} data-testid="rotation-delete">
           Delete
         </Button>
       )}

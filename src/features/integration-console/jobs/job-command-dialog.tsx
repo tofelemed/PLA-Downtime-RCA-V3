@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { Field } from '../components/field';
 import { ACTION_TEXT } from '../model/job-states';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface JobCommandDialogProps {
   job: IngestionJobView;
@@ -35,22 +36,24 @@ export function JobCommandDialog({ job, action, texts = ACTION_TEXT, onClose }: 
   return (
     <Dialog open={action !== null} onOpenChange={(next) => !next && close()}>
       <DialogContent className="sm:max-w-[560px]" data-testid="job-command-dialog">
-        <DialogHeader>
-          <DialogTitle>{text?.label} job</DialogTitle>
-          <DialogDescription>{text?.confirm}</DialogDescription>
-        </DialogHeader>
-        <Field id="job-reason" label="Reason (audited)">
-          <Textarea id="job-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} />
-        </Field>
-        <ConsoleRefusal error={command.error} />
-        <DialogFooter>
-          <Button variant="outline" onClick={close}>
-            Cancel
-          </Button>
-          <Button variant={text?.destructive ? 'destructive' : 'default'} disabled={command.isPending} onClick={() => void confirm()} data-testid="job-command-confirm">
-            {text?.label}
-          </Button>
-        </DialogFooter>
+        <ControlPlaceProvider place={null}>
+          <DialogHeader>
+            <DialogTitle>{text?.label} job</DialogTitle>
+            <DialogDescription>{text?.confirm}</DialogDescription>
+          </DialogHeader>
+          <Field id="job-reason" label="Reason (audited)">
+            <Textarea id="job-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} />
+          </Field>
+          <ConsoleRefusal error={command.error} />
+          <DialogFooter>
+            <Button variant="outline" onClick={close}>
+              Cancel
+            </Button>
+            <Button variant={text?.destructive ? 'destructive' : 'default'} disabled={command.isPending} onClick={() => void confirm()} data-testid="job-command-confirm">
+              {text?.label}
+            </Button>
+          </DialogFooter>
+        </ControlPlaceProvider>
       </DialogContent>
     </Dialog>
   );

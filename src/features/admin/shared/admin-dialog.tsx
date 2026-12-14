@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { CardHelp, type CardHelpContent } from '@/features/ux-kit/card-help';
 import { cn } from '@/lib/utils';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 /** Dialog widths: md 560 px for short forms, lg 720 px for multi-field forms. */
 const SIZE_CLASS = { md: 'sm:max-w-[560px]', lg: 'sm:max-w-[720px]' } as const;
@@ -46,17 +47,19 @@ export function AdminDialog({ open, onOpenChange, trigger, title, info, help, si
           first.focus();
         }}
       >
-        <DialogHeader>
-          <div className="flex items-center gap-1.5">
-            <DialogTitle>{title}</DialogTitle>
-            {info && <KpiInfo label={title} text={info} />}
-            {help && <CardHelp cardTitle={title} content={help} />}
+        <ControlPlaceProvider place={null}>
+          <DialogHeader>
+            <div className="flex items-center gap-1.5">
+              <DialogTitle>{title}</DialogTitle>
+              {info && <KpiInfo label={title} text={info} />}
+              {help && <CardHelp cardTitle={title} content={help} />}
+            </div>
+          </DialogHeader>
+          <div ref={body} className="space-y-4">
+            {children}
           </div>
-        </DialogHeader>
-        <div ref={body} className="space-y-4">
-          {children}
-        </div>
-        <DialogFooter>{footer}</DialogFooter>
+          <DialogFooter>{footer}</DialogFooter>
+        </ControlPlaceProvider>
       </DialogContent>
     </Dialog>
   );

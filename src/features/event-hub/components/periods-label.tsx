@@ -7,6 +7,7 @@ import { EntityIcon } from '@/lib/icons';
 import { periodsText } from '../model/event-header';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { ImpactedPeriodsList } from './impacted-periods-preview';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 const TITLE = 'Periods this event touches';
 
@@ -46,8 +47,10 @@ export function PeriodsLabel({ event, defaultOpen = false }: PeriodsLabelProps) 
         </button>
       </PopoverTrigger>
       <PopoverContent id="periods" role="dialog" aria-label={TITLE} align="start" className="w-auto min-w-[18rem] max-w-[calc(100vw-16px)] space-y-2 p-3" data-testid="impacted-periods">
-        <h2 className="text-sm font-semibold">{TITLE}</h2>
-        <ImpactedPeriodsList unitId={event.unitId} from={from} to={to} />
+        <ControlPlaceProvider place={null}>
+          <h2 className="text-sm font-semibold">{TITLE}</h2>
+          <ImpactedPeriodsList unitId={event.unitId} from={from} to={to} />
+        </ControlPlaceProvider>
       </PopoverContent>
     </Popover>
   );

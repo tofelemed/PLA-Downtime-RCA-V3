@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { eventRowLabel, type EventColumnContext } from './event-columns';
 import { AssetCell, OngoingText, StopReasonCell, StopRowActions } from './stop-list-cells';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 const stop = (coding: 'uncoded' | 'coded' | 'reviewed'): ProductionEventView =>
   ({
@@ -57,16 +58,16 @@ describe('stop-list cells (rulings 11–13)', () => {
     expect(screen.getByText('Reviewed')).toBeInTheDocument();
   });
 
-  it('row actions (owner 13 Dec 2026): Code on an uncoded stop, Close stop on an ongoing one, grey sm buttons that never open the row', () => {
+  it('row actions (owner 13 Dec 2026): Code on an uncoded stop, Close stop on an ongoing one, grey row-sized buttons (24 px in a table row, owner 14 Dec 2026) that never open the row', () => {
     const onCode = vi.fn();
     const onClose = vi.fn();
     const onRow = vi.fn();
     const ongoing = { ...stop('uncoded'), isOpen: true, states: { physical: 'open', coding: 'uncoded', rca: 'none' } } as ProductionEventView;
-    const { unmount } = render(<div onClick={onRow}><StopRowActions event={ongoing} label={label} onCode={onCode} onClose={onClose} /></div>);
+    const { unmount } = render(<ControlPlaceProvider place="row"><div onClick={onRow}><StopRowActions event={ongoing} label={label} onCode={onCode} onClose={onClose} /></div></ControlPlaceProvider>);
     const code = screen.getByRole('button', { name: 'Code stop on HDPE Extruder 1, starting 28 Oct 19:18' });
     const close = screen.getByRole('button', { name: 'Close stop on HDPE Extruder 1, starting 28 Oct 19:18' });
     expect(close).toHaveTextContent(/^Close stop$/);
-    for (const button of [code, close]) expect(button).toHaveClass('h-7', 'bg-surface-raised');
+    for (const button of [code, close]) expect(button).toHaveClass('h-6', 'bg-surface-raised');
     fireEvent.click(code);
     fireEvent.click(close);
     expect(onCode).toHaveBeenCalledWith(ongoing);

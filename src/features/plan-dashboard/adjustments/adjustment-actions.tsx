@@ -17,12 +17,11 @@ export function AdjustmentActions({ adjustment }: { adjustment: PeriodAdjustment
   return (
     <div className="space-y-1">
       <div className="flex flex-nowrap items-center gap-1">
-        <ApproveButton access={access} size="sm" disabled={busy} data-testid="adjustment-approve" onClick={() => void approve.submit({ id: adjustment.id }).catch(() => undefined)}>
+        <ApproveButton access={access} disabled={busy} data-testid="adjustment-approve" onClick={() => void approve.submit({ id: adjustment.id }).catch(() => undefined)}>
           Approve
         </ApproveButton>
         <ReasonConfirm
           trigger="Reject…"
-          triggerSize="sm"
           triggerTestId="adjustment-reject"
           disabled={busy || access !== 'allowed'}
           title="Reject this adjustment?"

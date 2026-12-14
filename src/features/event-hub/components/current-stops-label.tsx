@@ -5,6 +5,7 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { StatusIcon } from '@/lib/icons';
 import { useCurrentStops } from '../hooks/use-current-stops';
 import { CurrentStop } from './current-stops-panel';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface CurrentStopsLabelProps {
   unitIds: readonly string[];
@@ -43,11 +44,13 @@ export function CurrentStopsLabel({ unitIds, onClose, onCode }: CurrentStopsLabe
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="max-h-96 w-80 overflow-y-auto p-2">
-        <ul aria-label="Current stops" className="grid gap-2">
-          {stops.map((stop) => (
-            <CurrentStop key={stop.id} stop={stop} onClose={onClose} onCode={onCode} />
-          ))}
-        </ul>
+        <ControlPlaceProvider place={null}>
+          <ul aria-label="Current stops" className="grid gap-2">
+            {stops.map((stop) => (
+              <CurrentStop key={stop.id} stop={stop} onClose={onClose} onCode={onCode} />
+            ))}
+          </ul>
+        </ControlPlaceProvider>
       </PopoverContent>
     </Popover>
   );

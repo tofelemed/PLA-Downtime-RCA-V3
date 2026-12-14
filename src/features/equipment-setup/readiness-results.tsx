@@ -48,7 +48,7 @@ function CheckPage({ check, unitId }: { check: ReadinessCheckView; unitId: strin
   return (
     <StepRecord step={step} unitId={unitId} enabled>
       {(selection) => (
-        <Button asChild size="sm" variant="secondary">
+        <Button asChild variant="secondary">
           <Link to={step.to(selection)} aria-label={`Go to ${step.page}`}>
             {step.page}
           </Link>

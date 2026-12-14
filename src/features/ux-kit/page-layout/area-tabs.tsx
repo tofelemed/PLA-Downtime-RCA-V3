@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { useControlPlace } from '../controls/control-place';
 import { useOverflowEdges, type OverflowEdges } from '../data-table/use-overflow-edges';
 import { useSelectedInView } from '../use-selected-in-view';
 import { TAB_ROW_CLASSES, TAB_ROW_EDGE_CLASSES, tabLinkClass } from './tab-link-class';
@@ -51,6 +52,8 @@ function edgeAttributes(edges: OverflowEdges) {
 export function AreaTabs({ tabs, current, end, showSingle = false, label = 'Pages of this setup area', inHeader = false }: AreaTabsProps) {
   const ref = useSelectedInView<HTMLElement>(current ?? '');
   const edges = useOverflowEdges(ref);
+  const contextPlace = useControlPlace();
+  const place = inHeader ? 'header' : contextPlace;
   if (tabs.length < (showSingle ? 1 : 2)) return null;
   const nav = (
     <nav
@@ -64,7 +67,7 @@ export function AreaTabs({ tabs, current, end, showSingle = false, label = 'Page
           const active = tab.key === current;
           return (
             <li key={tab.key} className={cn(TAB_ROW_CLASSES.item, TAB_ROW_EDGE_CLASSES.item)}>
-              <Link to={tab.to} aria-current={active ? 'page' : undefined} className={tabLinkClass(active)} data-testid={tab.testId}>
+              <Link to={tab.to} aria-current={active ? 'page' : undefined} className={tabLinkClass(active, place)} data-testid={tab.testId}>
                 {tab.label}
               </Link>
             </li>

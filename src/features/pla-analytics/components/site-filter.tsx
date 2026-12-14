@@ -3,7 +3,7 @@ import { Label } from '@/components/ui/label';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { siteOfSelection, unitsOfSite } from '../model/site-units';
-import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
+import { FIELD_CLASS, useSelectClass } from './filter-classes';
 
 
 /**
@@ -11,6 +11,7 @@ import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
  * units, so the server scope and the shared URL stay the unit list). Hidden for a single-site plant.
  */
 export function SiteFilter({ unitIds, onChange }: { unitIds: readonly string[]; onChange: (unitIds: string[]) => void }) {
+  const selectClass = useSelectClass();
   const env = useEventHubEnv();
   const showsSites = useShowsSites();
   const sites = useSites().data?.items ?? [];
@@ -20,7 +21,7 @@ export function SiteFilter({ unitIds, onChange }: { unitIds: readonly string[]; 
   return (
     <div className={FIELD_CLASS}>
       <Label htmlFor="pla-site" className="sr-only">Site</Label>
-      <select id="pla-site" data-testid="pla-site" className={SELECT_CLASS} value={current} onChange={(event) => choose(event.target.value)}>
+      <select id="pla-site" data-testid="pla-site" className={selectClass} value={current} onChange={(event) => choose(event.target.value)}>
         <option value="">{unitIds.length > 0 && !current ? 'Chosen units' : 'All sites'}</option>
         {sites.map((site) => (
           <option key={site.id} value={site.id}>
