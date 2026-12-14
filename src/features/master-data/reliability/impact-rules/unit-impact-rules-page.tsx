@@ -1,90 +1,102 @@
-import { Button } from '@/features/ux-kit/controls/button';
+import { useMemo, useState } from 'react';
 import { useUnitImpactRules } from '@/api/v2/queries/unit-impact-rules';
-import type { UnitImpactRuleView } from '@/api/v2/types/unit-impact';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DataTable } from '@/features/ux-kit/data-table';
-import { useUserNames } from '@/features/ux-kit/labels/use-user-names';
-import { Section } from '@/features/ux-kit/page-layout';
-import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { ActionIcon } from '@/lib/icons';
 import { usePlanningRefs } from '@/features/plans-profiles-calendars/hooks/use-planning-refs';
 import { useUnitParam } from '@/features/plans-profiles-calendars/hooks/use-unit-param';
-import { MasterDataLayout } from '../../components/master-data-layout';
-import { UnitBandField } from '../../components/unit-band-field';
+import { Button } from '@/features/ux-kit/controls/button';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { FocusedListNotice } from '@/features/ux-kit/focused-list-notice';
+import { useUserNames } from '@/features/ux-kit/labels/use-user-names';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { infiniteListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
+import { ActionIcon } from '@/lib/icons';
+import { UnitScopeField } from '../../components/unit-scope-field';
+import { CardHeadEnd } from '../shared/card-head-end';
+import { ProductionRulesPage } from '../shared/production-rules-layout';
 import { useAssetLookup } from '../shared/use-asset-lookup';
 import { useReliabilityFormat } from '../shared/use-reliability-format';
-import { impactRuleColumns } from './impact-rule-columns';
-import { ImpactRuleForm } from './impact-rule-form';
-import { impactRuleSaveResult } from './impact-rule-save-result';
+import { impactRuleColumns, type ImpactRuleColumnContext } from './impact-rule-columns';
+import { ImpactRuleDialog } from './impact-rule-dialog';
 import { impactRulesHelp } from './impact-rules-help';
-import { AddDialog, useAddDialog } from '@/features/ux-kit/add-dialog';
-import { FocusedListNotice } from '@/features/ux-kit/focused-list-notice';
-import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
-import { infiniteListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
+
+const TITLE = 'Rules';
+const ADD_REASON_ID = 'impact-rule-new-reason';
 
 /** 50 → "50 %", 12.5 → "12.5 %" in the plant's digits. */
-const shareText = (value: number, percent: (v: number, digits?: number) => string) =>
-  percent(value, Number.isInteger(value) ? 0 : 1);
+const shareText = (value: number, percent: (v: number, digits?: number) => string) => percent(value, Number.isInteger(value) ? 0 : 1);
+
+/** "Add rule" (primary, sm) at the right end of the Rules head; the dialog converts plant-local times, so it waits for the plant zone. */
+function AddRule({ loading, onOpen }: { loading: boolean; onOpen: () => void }) {
+  return (
+    <>
+      <DisabledReason id={ADD_REASON_ID} reason={loading ? 'Loading the plant time zone…' : null} />
+      <Button size="sm" onClick={onOpen} disabled={loading} aria-describedby={loading ? ADD_REASON_ID : undefined} data-testid="impact-rule-new">
+        <ActionIcon.add aria-hidden="true" />
+        Add rule
+      </Button>
+    </>
+  );
+}
+
+/** The asset's code and name apart (one value per cell), from the plant's active assets. */
+function useAssetParts() {
+  const { assets, labelOf } = useAssetLookup();
+  return useMemo(() => {
+    const byId = new Map(assets.map((asset) => [asset.id, asset]));
+    const assetCode = (id: string | null) => (id ? (byId.get(id)?.code ?? 'Not in the active list') : '—');
+    const assetName = (id: string | null) => (id ? (byId.get(id)?.name ?? '—') : '—');
+    return { assetCode, assetName, labelOf };
+  }, [assets, labelOf]);
+}
 
 /**
- * `/master-data/unit-impact-rules` (plan 1.10, SME Q5 + D9): how a stop of one asset affects its unit —
- * full stop, a share of the rate, or none — and the installed standby whose start holds the output. Drafts
- * are approved by another manager; the server then re-resolves the asset's stops. A stop whose impact a
- * person stated keeps it. Page 51: the unit in the band, "Add rule" in the Rules card head, who drafted and approved each
- * rule under its state (Ask 51.3), every analysis role reads (Ask 51.2), Actions for approvers only.
+ * `/master-data/unit-impact-rules` (plan 1.10, SME Q5 + D9; Configuration › Production rules › Unit impact rules, owner
+ * 14 Dec 2026): how a stop of one asset affects its unit — full stop, a share of the rate, or none — and the standby whose
+ * start holds the output. One card: the unit filter left in its head, "?" and "Add rule" at its right end. Drafts are
+ * approved by another manager approver (Actions for approvers only); every analysis role reads (Ask 51.2).
  */
 export function UnitImpactRulesPage() {
-  const capabilities = useCapabilities();
-  const { canWriteUnitImpactRules, canApproveProfiles, canViewAnalysis } = capabilities;
+  const { canWriteUnitImpactRules, canApproveProfiles, canViewAnalysis } = useCapabilities();
   const refs = usePlanningRefs();
   const anchor = useAnchorFocus('unit-impact-rule-');
   const [unitId, setUnitId] = useUnitParam();
   const rules = useUnitImpactRules({ unitId, focus: anchor.focus });
   useSeekAnchor(anchor, infiniteListState(rules.query));
-  const { labelOf } = useAssetLookup();
+  const assets = useAssetParts();
   const { percent } = useNumberFormat();
   const format = useReliabilityFormat();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const names = useUserNames(rules.rows.flatMap((rule) => [rule.createdBy, rule.approvedBy]));
-  const add = useAddDialog();
-  const columns = impactRuleColumns(
-    {
-      unitName: refs.unitName,
-      assetLabel: labelOf,
-      share: (fraction) => shareText(Number(fraction) * 100, percent),
-      shortDateTime: format.shortDateTime,
-      timezone: refs.timezone,
-      names,
-      withUnit: !unitId,
-      approver: canApproveProfiles,
-    },
-    wide,
-  );
-  // "Add another" reopens the dialog (`useAddDialog().saved`) with an empty form
-  const resultOf = (rule: UnitImpactRuleView) =>
-    impactRuleSaveResult({ rule, recordLabel: `${labelOf(rule.assetId)} on ${refs.unitName(rule.unitId)}`, onAddAnother: () => undefined, capabilities });
+  const [adding, setAdding] = useState(false);
+  const context: ImpactRuleColumnContext = {
+    unitName: refs.unitName,
+    assetCode: assets.assetCode,
+    assetName: assets.assetName,
+    share: (fraction) => shareText(Number(fraction) * 100, percent),
+    shortDateTime: format.shortDateTime,
+    timezone: refs.timezone,
+    names,
+    withUnit: !unitId,
+    approver: canApproveProfiles,
+  };
+  const add = canWriteUnitImpactRules ? <AddRule loading={refs.loading} onOpen={() => setAdding(true)} /> : null;
   return (
-    <MasterDataLayout title="Unit impact rules" eyebrow="Configuration" alsoAllowed={canWriteUnitImpactRules || canApproveProfiles || canViewAnalysis}>
-      <UnitBandField bandLabel="Rules scope" label="Unit" allLabel="All units" value={unitId} onChange={setUnitId} testId="impact-rules-filters" />
+    <ProductionRulesPage alsoAllowed={canWriteUnitImpactRules || canApproveProfiles || canViewAnalysis} readOnly={!canWriteUnitImpactRules && !canApproveProfiles}>
       <Section
         framed
-        title="Rules"
-        help={impactRulesHelp()}
-        actions={
-          canWriteUnitImpactRules ? (
-            <Button onClick={add.open} disabled={refs.loading} data-testid="impact-rule-new">
-              <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
-              Add rule
-            </Button>
-          ) : undefined
-        }
+        title={TITLE}
+        titleAside={<UnitScopeField unitId={unitId} onChange={setUnitId} />}
+        actions={<CardHeadEnd title={TITLE} help={impactRulesHelp()}>{add}</CardHeadEnd>}
         attributes={{ 'data-testid': 'impact-rules-card' }}
       >
         <FocusedListNotice anchor={anchor} what="rules" />
         <DataTable
           caption="Unit impact rules"
-          columns={columns}
+          columns={impactRuleColumns(context, wide)}
           rows={rules.rows}
           getRowKey={(r) => r.id}
           getRowAnchor={(r) => `unit-impact-rule-${r.id}`}
@@ -99,16 +111,18 @@ export function UnitImpactRulesPage() {
           }}
         />
       </Section>
-      <AddDialog
-        open={add.isOpen}
-        onOpenChange={add.setOpen}
-        title="Add unit impact rule"
-        wide
-        testId="impact-rule-dialog"
-      >
-        <ImpactRuleForm initialUnitId={unitId} unitOptions={refs.unitOptions} timezone={refs.timezone} resultOf={resultOf} onSaved={add.saved} onCancel={add.close} />
-      </AddDialog>
-      {add.resultElement}
-    </MasterDataLayout>
+      {adding && (
+        <ImpactRuleDialog
+          unitOptions={refs.unitOptions}
+          initialUnitId={unitId}
+          timezone={refs.timezone}
+          unitName={refs.unitName}
+          assetLabel={assets.labelOf}
+          share={(typed) => shareText(Number(typed), percent)}
+          shortDateTime={format.shortDateTime}
+          onClose={() => setAdding(false)}
+        />
+      )}
+    </ProductionRulesPage>
   );
 }

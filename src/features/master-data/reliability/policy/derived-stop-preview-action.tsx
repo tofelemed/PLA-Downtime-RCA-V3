@@ -1,29 +1,30 @@
 import { useState } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { EditorSheet } from '@/features/ux-kit/editor-sheet';
-import { ActionIcon } from '@/lib/icons';
 import { DerivedStopPreview } from './derived-stop-preview';
 
 const NO_UNIT = 'Choose a unit first.';
+/** The dialog's object line: what the preview does (it writes nothing). */
+const PREVIEW_LINE = 'The settings in force on stored state samples, at most 7 days; nothing is written';
 
 /**
- * "Preview derived stops" in the Stop detection head (page 51 ruling 11): the derived-stop preview folds into the card
- * whose settings it tries; disabled on the whole plant with the reason beside it; the side panel has no title ⓘ
- * (its sentence is in the card help). It writes nothing.
+ * "Preview" in the Stop detection head (page 51 ruling 11; owner 14 Dec 2026: small and grey, before "Propose"): the
+ * derived-stop preview opens in a dialog; closed on the whole plant with the reason on hover.
  */
 export function DerivedStopPreviewAction({ unitId, timezone }: { unitId: string; timezone: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <>
       <DisabledReason id="preview-no-unit" reason={unitId ? null : NO_UNIT} />
-      <Button type="button" variant="outline" disabled={!unitId} aria-describedby={unitId ? undefined : 'preview-no-unit'} onClick={() => setOpen(true)} data-testid="preview-derived-stops">
-        <ActionIcon.view className="h-4 w-4" aria-hidden="true" />
+      <Button type="button" size="sm" variant="secondary" disabled={!unitId} aria-describedby={unitId ? undefined : 'preview-no-unit'} onClick={() => setOpen(true)} data-testid="preview-derived-stops">
         Preview derived stops
       </Button>
-      <EditorSheet open={open} onOpenChange={setOpen} title="Preview derived stops">
-        <DerivedStopPreview unitId={unitId} timezone={timezone} />
-      </EditorSheet>
-    </span>
+      {open && (
+        <DialogShell open onOpenChange={setOpen} size="lg" title="Preview derived stops" subtitle={PREVIEW_LINE} testId="derived-stop-preview-dialog">
+          <DerivedStopPreview unitId={unitId} timezone={timezone} />
+        </DialogShell>
+      )}
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { StandbyEquipmentView, StandbyMetricsView, StandbyRecordView } from '@/api/v2/types/reliability';
 import { actAs } from '@/test/acting-user';
 import { hdpeClockView } from '@/test/plant-clock-view';
@@ -58,23 +58,29 @@ function viewport(width: number) {
 
 function Where() {
   const location = useLocation();
-  return <p data-testid="where">{location.search}</p>;
+  return (
+    <>
+      <p data-testid="where">{location.search}</p>
+      <p data-testid="path">{location.pathname}</p>
+    </>
+  );
 }
 
 const show = (path = '/master-data/standby-equipment') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
-        <StandbyEquipmentPage />
-        <Where />
+        <Routes>
+          <Route path="*" element={<><StandbyEquipmentPage /><Where /></>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 
 const card = (title: string) => screen.getByRole('heading', { level: 2, name: title }).closest('section') as HTMLElement;
-const MEASURES = '/master-data/standby-equipment?view=measures';
+const headOf = (title: string) => within(card(title)).getByTestId('section-head');
 
-// Page 47 (owner D24): eyebrow header, two views, framed cards with their actions, short dates, the drills of Ask 47.3
+// Page 47 on the CPA standard (owner 14 Dec 2026): Production rules title and tabs, three cards stacked, the header window
 describe('page 47 · Standby equipment', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
@@ -84,100 +90,105 @@ describe('page 47 · Standby equipment', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and the title, no header buttons', async () => {
+  it('header: "Configuration", the entry title "Production rules" and its tabs; no buttons; no view row or band', async () => {
     show();
     await screen.findByText('In duty');
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Configuration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Standby equipment' })).toBeInTheDocument();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Production rules' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Standby equipment' })).toHaveAttribute('aria-current', 'page');
     expect(within(header).queryAllByRole('button')).toHaveLength(0);
-    expect(within(header).queryByRole('link', { name: 'Import log CSV' })).toBeNull();
-  });
-
-  it('views: Registrations (current) and Measures; no foot strip (owner 9 Dec 2026)', async () => {
-    show();
-    const views = screen.getByRole('navigation', { name: 'Standby views' });
-    expect(within(views).getByRole('link', { name: 'Registrations' })).toHaveAttribute('aria-current', 'page');
-    expect(within(views).getByRole('link', { name: 'Measures' })).toHaveAttribute('href', MEASURES);
+    expect(screen.queryByRole('navigation', { name: 'Standby views' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Standby window' })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
-  it('registrations: a framed card with Register standby and one help; short dates; an accessible Retire', async () => {
+  it('three framed cards one under another: Registrations, Measures, Log entries', async () => {
+    show();
+    await screen.findByText('In duty');
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    expect(titles).toEqual(['Registrations', 'Measures', 'Log entries']);
+    for (const title of titles) expect(card(title as string)).toHaveClass('rounded-xl', 'border', 'bg-card');
+  });
+
+  it('registrations: Register standby (small, primary) at the head end, no "?"; code and name apart; short dates; Retire', async () => {
     show();
     await screen.findByText('In duty');
     const registrations = card('Registrations');
-    expect(registrations).toHaveClass('rounded-xl', 'border', 'bg-card');
-    // UI review 47.5: the view row names the view; the card's heading is for screen readers only, the region keeps its name
-    expect(within(registrations).getByRole('heading', { level: 2, name: 'Registrations' })).toHaveClass('sr-only');
-    expect(screen.getByRole('region', { name: 'Registrations' })).toBe(registrations);
-    expect(within(registrations).getByRole('button', { name: 'Register standby' })).toBeInTheDocument();
-    expect(within(registrations).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
-    expect(within(registrations).getByText('12 Oct 06:30')).toBeInTheDocument();
-    expect(within(registrations).getByRole('button', { name: 'Retire standby duty of Standby feed pump · P-101B' })).toHaveTextContent('Retire');
+    expect(within(headOf('Registrations')).getByRole('button', { name: 'Register standby' })).toHaveClass('h-7');
+    expect(within(registrations).queryByRole('button', { name: /^About this card:/ })).toBeNull();
+    const table = within(registrations).getByRole('table', { name: 'Standby registrations' });
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent).slice(0, 5)).toEqual(['Asset', 'Name', 'Evaluated', 'Standby from', 'Until']);
+    expect(within(table).getByText('P-101B')).toBeInTheDocument();
+    expect(within(table).getByText('Standby feed pump')).toBeInTheDocument();
+    expect(within(table).getByText('12 Oct 06:30')).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: 'Retire standby duty of Standby feed pump · P-101B' })).toHaveTextContent('Retire');
   });
 
-  it('measures band: the window with From and To (inclusive); a window in the address is the one asked for', async () => {
+  it('measures: the header window (no date fields); a link\'s own dates apply until "Clear dates" drops them', async () => {
     const from = `${year}-10-16T00:00:00.000Z`;
     const to = `${year}-11-15T00:00:00.000Z`;
-    show(`${MEASURES}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
-    const band = await screen.findByRole('group', { name: 'Standby window' });
-    expect(band).toHaveAttribute('data-testid', 'standby-window');
-    expect(within(band).getByLabelText('From')).toBeInTheDocument();
-    expect(within(band).getByLabelText('To (inclusive)')).toBeInTheDocument();
+    show(`/master-data/standby-equipment?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
     await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/metrics') && call.url.searchParams.get('from') === from && call.url.searchParams.get('to') === to)).toBe(true));
+    fireEvent.click(within(headOf('Measures')).getByTestId('standby-dates-chip'));
+    await waitFor(() => expect(screen.getByTestId('where')).not.toHaveTextContent('from='));
+    await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/metrics') && call.url.searchParams.get('from') !== from)).toBe(true));
+    expect(screen.queryByTestId('standby-dates-chip')).toBeNull();
   });
 
-  it('measures: the columns, the server fractions, "No failures in the window" and the running time in its own column', async () => {
-    show(MEASURES);
+  it('measures: the columns, the server fractions, "No failures in the window" and the running time in its own column; "?" holds the formulas', async () => {
+    show();
     const table = await screen.findByRole('table', { name: 'Standby measures per asset' });
     await waitFor(() => expect(within(table).getByText(/^5 ?% \(1 of 20\)$/)).toBeInTheDocument());
     const heads = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(heads.slice(0, 7)).toEqual(['Asset', 'Evaluated', 'Failure on demand', 'Test failures', 'Operating MTBF', 'Running time', 'Time on standby']);
+    expect(heads).toEqual(['Asset', 'Name', 'Evaluated', 'Failure on demand', 'Test failures', 'Operating MTBF', 'Running time', 'Time on standby']);
     expect(within(table).getByText('No failures in the window')).toBeInTheDocument();
     expect(within(table).queryByText(/infinit|∞|exposure/i)).toBeNull();
     expect(within(table).getByTitle('180000 s')).toBeInTheDocument();
+    fireEvent.click(within(headOf('Measures')).getByRole('button', { name: 'About this card: Measures' }));
+    expect(within(screen.getByRole('dialog')).getByText('Failure on demand = failed starts ÷ start demands')).toBeInTheDocument();
   });
 
-  it('drill (Ask 47.3): "Log ↓" filters the log to the asset; the head says so; "Show every asset" clears it', async () => {
-    show(MEASURES);
-    fireEvent.click(await screen.findByRole('button', { name: 'Show the log of P-101B' }));
+  it('drill (Ask 47.3): a measures row filters the log to its asset; the chip says so and clears it', async () => {
+    show();
+    const table = await screen.findByRole('table', { name: 'Standby measures per asset' });
+    fireEvent.click(await within(table).findByText('P-101B'));
+    expect(within(table).getByText(/Show the log of P-101B/)).toHaveClass('sr-only');
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('assetId=a-p101b'));
     await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/standby-records') && call.url.searchParams.get('assetIds') === 'a-p101b')).toBe(true));
-    const log = card('Log entries');
-    expect(within(log).getByText('Standby feed pump · P-101B only')).toBeInTheDocument();
-    fireEvent.click(within(log).getByRole('button', { name: 'Show every asset' }));
+    const chip = within(headOf('Log entries')).getByTestId('standby-log-asset');
+    expect(chip).toHaveTextContent('P-101B only');
+    fireEvent.click(chip);
     await waitFor(() => expect(screen.getByTestId('where')).not.toHaveTextContent('assetId'));
-    expect(within(card('Log entries')).queryByText(/only$/)).toBeNull();
+    expect(screen.queryByTestId('standby-log-asset')).toBeNull();
   });
 
-  it('log: Import log CSV in its head; Still running; outcome badges; the Stop column; "Not recorded"', async () => {
-    show(MEASURES);
+  it('log: Import (small, grey) at the head end; code and name apart; Still running; outcome badges; a linked row opens its stop', async () => {
+    show();
     const table = await screen.findByRole('table', { name: 'Standby log entries' });
     await waitFor(() => expect(within(table).getByText('Still running')).toBeInTheDocument());
-    const log = card('Log entries');
-    expect(within(log).getByRole('link', { name: 'Import log CSV' })).toHaveAttribute('href', '/master-data/standby-equipment/import');
+    const imports = within(headOf('Log entries')).getByRole('link', { name: 'Import' });
+    expect(imports).toHaveAttribute('href', '/master-data/standby-equipment/import');
+    expect(imports).toHaveClass('h-7', 'bg-surface-raised');
     const failed = within(table).getByText('Failed to start');
     expect(failed).toHaveAttribute('data-tone', 'danger');
     expect(failed.querySelector('svg')).not.toBeNull();
     expect(within(table).getAllByText('Success')[0]).toHaveAttribute('data-tone', 'success');
-    expect(within(table).getByRole('link', { name: 'Open the stop' })).toHaveAttribute('href', '/events/e1');
+    expect(within(table).getByText('Linked')).toBeInTheDocument();
     expect(within(table).getAllByText('Not linked')).toHaveLength(2);
     expect(within(table).getByText('Not recorded')).toBeInTheDocument();
-    expect(within(table).queryByText('—')).toBeNull();
+    expect(within(table).queryByRole('link')).toBeNull();
+    fireEvent.click(within(table).getByText('Linked'));
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/events/e1'));
   });
 
-  it('phone: registrations, measures and log stack; the Measures band is one button reading the window', async () => {
+  it('phone: registrations, measures and log stack in one column each', async () => {
     viewport(390);
-    const { unmount } = show();
-    const registrations = await screen.findByRole('table', { name: 'Standby registrations' });
-    await waitFor(() => expect(within(registrations).getAllByRole('columnheader')).toHaveLength(1));
-    unmount();
-    show(MEASURES);
-    for (const name of ['Standby measures per asset', 'Standby log entries']) {
+    show();
+    for (const name of ['Standby registrations', 'Standby measures per asset', 'Standby log entries']) {
       const table = await screen.findByRole('table', { name });
       await waitFor(() => expect(within(table).getAllByRole('columnheader')).toHaveLength(1));
     }
-    expect(screen.getByRole('button', { name: /^Standby window: \d+ \w+ – \d+ \w+/ })).toBeInTheDocument();
   });
 
   it('roles: operators register; master-data administrators read; production accountants are refused', async () => {
@@ -190,15 +201,13 @@ describe('page 47 · Standby equipment', () => {
     const second = show();
     expect(await screen.findByText(/Reliability engineers register them/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Register standby' })).toBeNull();
+    await screen.findByRole('table', { name: 'Standby log entries' });
+    expect(screen.queryByRole('link', { name: 'Import' })).toBeNull();
     second.unmount();
     state.noRegistrations = false;
-    const third = show(MEASURES);
-    await screen.findByRole('table', { name: 'Standby log entries' });
-    expect(screen.queryByRole('link', { name: 'Import log CSV' })).toBeNull();
-    third.unmount();
     actAs('production_accountant');
     show();
-    expect(screen.getByText('Your roles in this plant do not include Standby equipment.')).toBeInTheDocument();
+    expect(screen.getByText(/^Your roles in this plant do not include/)).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
   });
 });

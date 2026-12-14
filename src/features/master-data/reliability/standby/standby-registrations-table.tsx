@@ -5,11 +5,11 @@ import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { useAssetLookup } from '../shared/use-asset-lookup';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
 import { useOperationTimes } from '../work-orders/work-order-times';
 import { registrationColumns } from './standby-columns';
 import { standbyEmptyText } from './standby-empty-text';
+import { useStandbyAssets } from './use-standby-assets';
 
 interface RetireDialogProps {
   row: StandbyEquipmentView | null;
@@ -44,11 +44,12 @@ function RetireStandbyDialog({ row, assetLabel, onClose }: RetireDialogProps) {
 
 /**
  * Standby registrations of the caller's scope, dates in the short plant form (page 47 ruling 20); retiring (after
- * confirmation) ends the duty now and keeps its log. Below 640 px each registration stacks.
+ * confirmation) ends the duty now and keeps its log. The asset's code and name in their own columns; below 640 px each
+ * registration stacks.
  */
 export function StandbyRegistrationsTable({ format, canWrite }: { format: ReliabilityFormat; canWrite: boolean }) {
   const page = useStandbyEquipmentPage();
-  const { labelOf } = useAssetLookup();
+  const assets = useStandbyAssets();
   const times = useOperationTimes(format.timezone);
   const wide = useMediaQuery('(min-width: 640px)', true);
   const [retiring, setRetiring] = useState<StandbyEquipmentView | null>(null);
@@ -56,14 +57,14 @@ export function StandbyRegistrationsTable({ format, canWrite }: { format: Reliab
     <>
       <DataTable
         caption="Standby registrations"
-        columns={registrationColumns({ times, assetLabel: labelOf, onRetire: canWrite ? setRetiring : null }, wide)}
+        columns={registrationColumns({ times, assets, onRetire: canWrite ? setRetiring : null }, wide)}
         rows={page.rows}
         pager={page.pager}
         getRowKey={(r) => r.id}
         status={page.status}
         empty={{ title: 'No standby equipment', text: standbyEmptyText(canWrite) }}
       />
-      <RetireStandbyDialog row={retiring} assetLabel={labelOf} onClose={() => setRetiring(null)} />
+      <RetireStandbyDialog row={retiring} assetLabel={assets.labelOf} onClose={() => setRetiring(null)} />
     </>
   );
 }

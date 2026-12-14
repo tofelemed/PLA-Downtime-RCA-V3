@@ -1,44 +1,44 @@
+import { useNavigate } from 'react-router-dom';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { CsvImportForm } from '@/features/ux-kit/csv-import';
+import { CsvImportSteps } from '@/features/ux-kit/csv-import';
 import { DataState } from '@/features/ux-kit/data-state';
-import { MasterDataLayout } from '../../components/master-data-layout';
-import { importColumnsHelp } from './standby-help';
+import { ProductionRulesSubPage } from '../shared/production-rules-layout';
 import { STANDBY_CSV_COLUMNS, STANDBY_CSV_HEADER, STANDBY_CSV_SAMPLE, STANDBY_PATH } from './standby-import-model';
 import { useStandbyImporter } from './use-standby-importer';
 
 const COLUMNS = STANDBY_CSV_HEADER.split(',');
 
-function StandbyImportForm() {
+/** The columns in plain words, behind the expected columns' "?" (the file format is a hard rule). */
+const COLUMN_HELP = `${STANDBY_CSV_COLUMNS}. The asset may be named by assetId instead of assetCode. A row whose external reference is already stored replaces that entry. A JSON list of rows with the same names also works in the paste box.`;
+
+function StandbyImportSteps() {
   const importer = useStandbyImporter();
-  const help = (
-    <p>
-      Columns: {STANDBY_CSV_COLUMNS}. The asset may be named by assetId instead of assetCode. An entry whose external
-      reference is already stored is replaced. A JSON list of rows with the same names also works in the paste box.
-    </p>
-  );
+  const navigate = useNavigate();
   return (
-    <CsvImportForm
+    <CsvImportSteps
       id="standby-log"
       columns={COLUMNS}
-      columnHelp={help}
-      help={importColumnsHelp()}
+      columnHelp={COLUMN_HELP}
       templateName="standby-log-template.csv"
       example={STANDBY_CSV_SAMPLE}
       importer={importer}
       listPath={STANDBY_PATH}
+      listLabel="Standby equipment"
+      onCancel={() => navigate(STANDBY_PATH)}
     />
   );
 }
 
 /**
- * `/master-data/standby-equipment/import`: the demand / test / running log of standby equipment as CSV (page 47 ruling
- * 25): the eyebrow and the title, the tab row with Standby equipment highlighted, no back button (Cancel returns).
+ * `/master-data/standby-equipment/import` (owner 14 Dec 2026): "Production rules › Import standby log", the demand / test /
+ * running log of standby equipment as CSV in steps (file → check → confirm → result); standby writers import, every other
+ * reader gets the refusal.
  */
 export function StandbyImportPage() {
   const { canWriteStandby } = useCapabilities();
   return (
-    <MasterDataLayout title="Import standby log" eyebrow="Configuration" alsoAllowed={canWriteStandby}>
-      {canWriteStandby ? <StandbyImportForm /> : <DataState state="no-permission" detail="Your role does not record the standby log." />}
-    </MasterDataLayout>
+    <ProductionRulesSubPage parentTo={STANDBY_PATH} title="Import standby log" alsoAllowed={canWriteStandby}>
+      {canWriteStandby ? <StandbyImportSteps /> : <DataState state="no-permission" detail="Your role does not record the standby log." />}
+    </ProductionRulesSubPage>
   );
 }

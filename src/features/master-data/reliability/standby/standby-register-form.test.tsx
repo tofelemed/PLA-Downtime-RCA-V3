@@ -3,13 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
-import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { StandbyRegisterForm } = await import('./standby-register-form');
+const { StandbyRegisterDialog } = await import('./standby-register-form');
 
 const ASSET = { id: 'a1', code: 'P-101B', name: 'Standby feed pump', unitId: 'u1', retiredAt: null, rowVersion: 1 };
 const year = new Date().getUTCFullYear();
@@ -21,59 +21,89 @@ const FORMAT: ReliabilityFormat = {
   percent: (value, digits) => `${value.toFixed(digits)} %`,
   duration: (seconds) => `${seconds} s`,
 };
+const SAVED = { id: 's1', assetId: 'a1', unitId: 'u1', evaluation: 'running', notes: null, effectiveFrom: `${year}-11-14T10:20:00.000Z`, effectiveTo: null, rowVersion: 1 };
+
+const state = vi.hoisted(() => ({ refuse: false }));
 
 function reply(call: V2Call) {
   if (call.url.pathname.endsWith('/assets')) return jsonResponse(200, listPage([ASSET]));
   if (call.url.pathname.endsWith('/standby-equipment') && call.method === 'POST') {
-    return jsonResponse(201, { id: 's1', assetId: 'a1', unitId: 'u1', evaluation: 'demand', notes: null, effectiveFrom: `${year}-11-14T10:20:00.000Z`, effectiveTo: null, rowVersion: 1 });
+    return state.refuse ? jsonResponse(409, errorBody('STANDBY_OVERLAP', 'The asset is already on standby duty')) : jsonResponse(201, SAVED);
   }
   return undefined;
 }
 
+const onClose = vi.fn();
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
       <MemoryRouter>
-        <StandbyRegisterForm format={FORMAT} />
+        <StandbyRegisterDialog format={FORMAT} onClose={onClose} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 
-// Page 47 ruling 24: 40 px fields, "Standby from" with its hint, Register says why it is disabled, the short date in the result
-describe('page 47 · Register standby form', () => {
+const dialog = () => screen.getByTestId('standby-register-dialog');
+const chooseAsset = async () => {
+  await waitFor(() => expect(within(dialog()).getAllByRole('option', { name: 'Standby feed pump · P-101B' }).length).toBeGreaterThan(0));
+  fireEvent.change(within(dialog()).getByLabelText(/^Asset/), { target: { value: 'a1' } });
+};
+
+// owner 14 Dec 2026: Register standby as a step form in its dialog — Standby → Review → success or failure
+describe('Register standby dialog (steps)', () => {
+  let calls: V2Call[] = [];
   beforeEach(() => {
     actAs('SuperAdmin');
-    stubV2Fetch(reply);
+    state.refuse = false;
+    onClose.mockReset();
+    calls = stubV2Fetch(reply);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('Register is disabled and says why until an asset is chosen', async () => {
+  it('Next is closed and says why until an asset is chosen; no hint under "Standby from" (on hover)', async () => {
     show();
-    const register = screen.getByRole('button', { name: 'Register' });
-    expect(register).toBeDisabled();
-    expect(register).toHaveAccessibleDescription('Choose an asset first.');
-    await waitFor(() => expect(screen.getAllByRole('option', { name: 'Standby feed pump · P-101B' }).length).toBeGreaterThan(0));
-    fireEvent.change(screen.getByLabelText(/^Asset/), { target: { value: 'a1' } });
-    expect(register).toBeEnabled();
-    expect(screen.queryByText('Choose an asset first.')).toBeNull();
+    const nextButton = within(dialog()).getByRole('button', { name: 'Next' });
+    expect(nextButton).toBeDisabled();
+    expect(nextButton).toHaveAccessibleDescription('Choose an asset first.');
+    expect(within(dialog()).queryByText('Leave empty to start now.')).toBeNull();
+    expect(within(dialog()).getByRole('group', { name: 'Standby from' }).closest('[title]')).toHaveAttribute('title', 'Leave empty to start now.');
+    await chooseAsset();
+    expect(nextButton).toBeEnabled();
   });
 
-  it('40 px fields; "Standby from" with the hint "Leave empty to start now."', () => {
+  it('reviews, sends the same body and ends in the success step; Add another starts an empty form', async () => {
     show();
-    expect(screen.getByLabelText(/^Asset/)).toHaveClass('h-8');
-    expect(screen.getByLabelText('Evaluated')).toHaveClass('h-8');
-    const from = screen.getByRole('group', { name: 'Standby from' });
-    for (const box of within(from).getAllByRole('textbox')) expect(box.className).not.toContain('h-9');
-    expect(screen.getByText('Leave empty to start now.')).toBeInTheDocument();
-    expect(screen.queryByText(/empty = now/)).toBeNull();
+    await chooseAsset();
+    fireEvent.change(within(dialog()).getByLabelText('Evaluated'), { target: { value: 'running' } });
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Next' }));
+    const review = await within(dialog()).findByTestId('standby-register-review');
+    expect(review).toHaveTextContent('Standby feed pump · P-101B');
+    expect(review).toHaveTextContent('Now');
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Register' }));
+    const result = await within(dialog()).findByTestId('step-result-success');
+    expect(within(result).getByText('Standby equipment registered')).toBeInTheDocument();
+    expect(within(result).getByText('Standby feed pump · P-101B · On running (operating MTBF) · on standby from 14 Nov 10:20')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ assetId: 'a1', evaluation: 'running' });
+    fireEvent.click(within(result).getByRole('button', { name: 'Add another' }));
+    expect((within(dialog()).getByLabelText(/^Asset/) as HTMLSelectElement).value).toBe('');
+    expect((within(dialog()).getByLabelText('Evaluated') as HTMLSelectElement).value).toBe('demand');
   });
 
-  it('the result message names the start in the short plant form', async () => {
+  it('a refusal is the failure step with the reason; Back to the form keeps the choice', async () => {
+    state.refuse = true;
     show();
-    await waitFor(() => expect(screen.getAllByRole('option', { name: 'Standby feed pump · P-101B' }).length).toBeGreaterThan(0));
-    fireEvent.change(screen.getByLabelText(/^Asset/), { target: { value: 'a1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
-    const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('On demand (failed starts per demand), on standby from 14 Nov 10:20.')).toBeInTheDocument();
+    await chooseAsset();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Next' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Register' }));
+    const result = await within(dialog()).findByTestId('step-result-error');
+    expect(result).toHaveTextContent('The registration was not saved');
+    fireEvent.click(within(result).getByRole('button', { name: 'Back to the form' }));
+    expect((within(dialog()).getByLabelText(/^Asset/) as HTMLSelectElement).value).toBe('a1');
+  });
+
+  it('Cancel closes the dialog', () => {
+    show();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalled();
   });
 });

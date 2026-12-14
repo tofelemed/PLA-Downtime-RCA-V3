@@ -13,7 +13,7 @@ export interface TripReasonsEditorProps {
 
 /**
  * Trip reasons picked from the reason-code tree (page 51 Ask 51.7): one shared picker per row with Remove, and "Add a
- * trip reason". The stored value stays the code; a stored code the library does not know reads "CODE · Not in the code
+ * trip reason"; the step of the dialog names it, its rule is on hover. The stored value stays the code; a stored code the library does not know reads "CODE · Not in the code
  * library" and stays until removed.
  */
 export function TripReasonsEditor({ codes, onChange, disabled }: TripReasonsEditorProps) {
@@ -21,9 +21,7 @@ export function TripReasonsEditor({ codes, onChange, disabled }: TripReasonsEdit
   const set = (index: number, code: string) => onChange(codes.map((current, i) => (i === index ? code : current)));
   const remove = (index: number) => onChange(codes.filter((_, i) => i !== index));
   return (
-    <div className="space-y-2 sm:col-span-2" data-testid="trip-reasons-editor">
-      <p className="text-sm font-medium">Trip reasons</p>
-      <p className="text-sm text-muted-foreground">A process trip is always an availability event, never a micro-stop.</p>
+    <div className="space-y-2" data-testid="trip-reasons-editor" title="A process trip is always an availability event, never a micro-stop.">
       {codes.map((code, index) => {
         const known = library.items.find((entry) => entry.code === code);
         return (
@@ -43,13 +41,13 @@ export function TripReasonsEditor({ codes, onChange, disabled }: TripReasonsEdit
                 />
               </div>
             )}
-            <Button type="button" variant="outline" onClick={() => remove(index)} disabled={disabled} aria-label={`Remove trip reason ${index + 1}`}>
+            <Button type="button" size="sm" variant="secondary" onClick={() => remove(index)} disabled={disabled} aria-label={`Remove trip reason ${index + 1}`}>
               Remove
             </Button>
           </div>
         );
       })}
-      <Button type="button" variant="outline" onClick={() => onChange([...codes, ''])} disabled={disabled}>
+      <Button type="button" size="sm" variant="secondary" onClick={() => onChange([...codes, ''])} disabled={disabled}>
         <ActionIcon.add aria-hidden="true" />
         Add a trip reason
       </Button>

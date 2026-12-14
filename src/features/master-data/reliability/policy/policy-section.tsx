@@ -1,45 +1,57 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
-import { EditorSheet } from '@/features/ux-kit/editor-sheet';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { Section } from '@/features/ux-kit/page-layout';
-import { ActionIcon } from '@/lib/icons';
-import type { PolicyEditor } from './use-policy-editor';
+import { CardHeadEnd } from '../shared/card-head-end';
+
+/** Why a reader's "Propose" is closed (on hover, owner 13 Dec 2026). */
+export const READERS_REASON = 'Manager approvers record new versions.';
 
 export interface PolicySectionProps {
   title: string;
-  /** the card's one help (page 51 ruling 5) */
+  /** the card's "?" (its rules only) */
   help: CardHelpContent;
-  editor: PolicyEditor;
-  /** the form of a new version; null hides "Propose new version" (a reader, or the version in force still loading) */
-  form: ReactNode;
-  /** opt-in: actions before "Propose new version" (the derived-stop preview, ruling 11) */
+  /** manager approvers propose; others see "Propose" closed with the reason on hover */
+  canWrite: boolean;
+  /** the version in force is loaded: "Propose" starts from it (hidden until then) */
+  ready: boolean;
+  onPropose: () => void;
+  /** opt-in: actions before "Propose" (the derived-stop preview, ruling 11) */
   actions?: ReactNode;
   /** the read-only summary of the version in force */
   children: ReactNode;
+  /** opt-in: the open "Propose" dialog */
+  dialog?: ReactNode;
+}
+
+function ProposeButton({ title, canWrite, onPropose }: Pick<PolicySectionProps, 'title' | 'canWrite' | 'onPropose'>) {
+  const reasonId = useId();
+  return (
+    <>
+      <DisabledReason id={reasonId} reason={canWrite ? null : READERS_REASON} />
+      <Button type="button" size="sm" variant="secondary" disabled={!canWrite} aria-describedby={canWrite ? undefined : reasonId} aria-label={`Propose new version of ${title}`} onClick={onPropose}>
+        Propose
+      </Button>
+    </>
+  );
 }
 
 /**
- * One card of Stop and plan policy (page 51 rulings 5, 13, 17): a framed card with the version in force as a summary,
- * "Propose new version" (outline) in its head, its one help last; the form opens in a side panel without a title ⓘ (the
- * sentence is in the help and the result dialog).
+ * One setting card of Stop and plan policy (owner 14 Dec 2026): the version in force as label/value rows; the head ends
+ * with "?" and "Propose" (small, grey), which opens the step dialog of a new version.
  */
-export function PolicySection({ title, help, editor, form, actions, children }: PolicySectionProps) {
-  const record = form ? (
-    <Button type="button" variant="outline" aria-label={`Propose new version of ${title}`} onClick={() => editor.setOpen(true)}>
-      <ActionIcon.edit className="h-4 w-4" aria-hidden="true" />
-      Propose new version
-    </Button>
-  ) : null;
+export function PolicySection({ title, help, canWrite, ready, onPropose, actions, children, dialog }: PolicySectionProps) {
+  const head = (
+    <CardHeadEnd title={title} help={help}>
+      {actions}
+      {ready && <ProposeButton title={title} canWrite={canWrite} onPropose={onPropose} />}
+    </CardHeadEnd>
+  );
   return (
-    <Section framed title={title} help={help} actions={actions || record ? <>{actions}{record}</> : undefined}>
+    <Section framed title={title} actions={head}>
       {children}
-      {form && (
-        <EditorSheet open={editor.isOpen} onOpenChange={editor.setOpen} title={`${title}: new version`}>
-          <div>{form}</div>
-        </EditorSheet>
-      )}
-      {editor.saving.feedback.dialog}
+      {dialog}
     </Section>
   );
 }
