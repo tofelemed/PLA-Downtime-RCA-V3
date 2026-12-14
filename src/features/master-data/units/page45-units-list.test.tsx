@@ -64,13 +64,14 @@ afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
 /** Owner 14 Dec 2026: Configuration › Plant & equipment › Production units. */
 describe('page 45 units list', () => {
-  it('header: the eyebrow "Configuration" and "Plant & equipment"; the tabs and "New unit" top right', async () => {
+  it('header: the eyebrow "Configuration" and "Plant & equipment"; the tabs top right, "New unit" at the right end of the card head', async () => {
     show();
     const heading = await screen.findByRole('heading', { level: 1, name: 'Plant & equipment' });
     expect(heading.previousElementSibling).toHaveTextContent('Configuration');
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     const header = heading.closest('header')!;
-    expect(within(header).getByRole('link', { name: /New unit/ })).toHaveAttribute('href', '/master-data/units/new');
+    expect(within(header).queryByRole('link', { name: /New unit/ })).toBeNull();
+    expect(within(screen.getByTestId('units-card')).getByRole('link', { name: /New unit/ })).toHaveAttribute('href', '/master-data/units/new');
     const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
     const current = within(tabs).getByRole('link', { name: 'Production units' });
     expect(current).toHaveAttribute('aria-current', 'page');

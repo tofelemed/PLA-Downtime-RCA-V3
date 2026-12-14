@@ -76,7 +76,7 @@ describe('page 48 · Plant flow', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and "Plant & equipment", the Plant flow tab current, "Add route" top right; no band', async () => {
+  it('header: the eyebrow and "Plant & equipment", the Plant flow tab current, no "Add route" (the card\'s); no band', async () => {
     show();
     await screen.findAllByTestId('flow-route-row');
     const header = screen.getByRole('banner');
@@ -84,35 +84,39 @@ describe('page 48 · Plant flow', () => {
     expect(within(header).getByRole('heading', { level: 1, name: 'Plant & equipment' })).toBeInTheDocument();
     const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
     expect(within(tabs).getByRole('link', { name: 'Plant flow' })).toHaveAttribute('aria-current', 'page');
-    expect(within(header).getByRole('button', { name: /Add route/ })).toBeInTheDocument();
+    expect(within(header).queryByRole('button', { name: /Add route/ })).toBeNull();
     expect(screen.queryByRole('group', { name: /scope/ })).toBeNull();
   });
 
-  it('routes card: framed, one help (the cover rule) in its head, no toggletip', async () => {
+  it('routes card: framed, one help (the cover rule) and "Add route" (small) in its head, no toggletip', async () => {
     show();
     await screen.findAllByTestId('flow-route-row');
     expect(routesCard()).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(within(routesCard()).queryByRole('button', { name: /Add route/ })).toBeNull();
+    expect(within(routesCard()).getByRole('button', { name: /Add route/ })).toBeInTheDocument();
     expect(within(routesCard()).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'About Routes' })).toBeNull();
   });
 
-  it('cells: notes, buffer with its levels, usable, no yield (P6), "From …", direct and unset buffer values', async () => {
+  it('cells: the route name alone (notes on hover), buffer, its levels in their own column, usable, no yield (P6), "From …", direct and unset buffer values', async () => {
     show();
     const draft = await rowOf('fr-1');
-    expect(within(draft).getByText('unit100 → unit200')).toBeInTheDocument();
-    expect(within(draft).getByTitle(DRAFT.notes)).toHaveTextContent(DRAFT.notes);
+    const name = within(draft).getByTestId('flow-route-row');
+    expect(name).toHaveTextContent(/^unit100 → unit200$/);
+    expect(name).toHaveAttribute('title', DRAFT.notes);
+    expect(draft.textContent).not.toContain(DRAFT.notes);
     expect(within(draft).getByText('Demo: segregated off-grade silo S-120')).toBeInTheDocument();
-    expect(within(draft).getByText(/^Levels 5(\.0+)?–65(\.0+)? t$/)).toBeInTheDocument();
+    expect(within(draft).getByText(/^5(\.0+)?–65(\.0+)? t$/)).toBeInTheDocument();
+    expect(within(draft).queryByText(/^Levels /)).toBeNull();
     expect(within(draft).getByTitle('40')).toHaveTextContent(/40(\.0+)?\s?t/);
     expect(draft.textContent).not.toMatch(/yield/i);
-    expect(screen.getByRole('table', { name: 'Material-flow routes' }).querySelectorAll('th')).toHaveLength(8);
+    expect(screen.getByRole('table', { name: 'Material-flow routes' }).querySelectorAll('th')).toHaveLength(9);
     expect(screen.queryByRole('columnheader', { name: 'Yield' })).toBeNull();
     expect(within(draft).getByText('From 26 Nov 02:30')).toBeInTheDocument();
     expect(draft.textContent).not.toMatch(/open-ended/);
     const direct = await rowOf('fr-2');
     expect(within(direct).getByText('Direct (no buffer)')).toBeInTheDocument();
-    const [, , , usable, draw] = Array.from(direct.querySelectorAll('td'));
+    const [, , , levels, usable, draw] = Array.from(direct.querySelectorAll('td'));
+    expect(levels.textContent).toBe('');
     expect(usable.textContent).toBe('');
     expect(draw.textContent).toBe('');
     const retired = await rowOf('fr-3');

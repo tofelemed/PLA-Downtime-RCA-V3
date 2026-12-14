@@ -60,23 +60,25 @@ describe('page 50 · Code libraries', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow "Configuration" above "Codes & failures", no breadcrumb; the tabs and "New code" top right', () => {
+  it('header: the eyebrow "Configuration" above "Codes & failures", no breadcrumb; the tabs top right, "New code" in the card head', () => {
     show();
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('Configuration')).toBeInTheDocument();
     expect(within(banner).getByRole('heading', { level: 1, name: 'Codes & failures' })).toBeInTheDocument();
     expect(within(banner).queryByRole('navigation', { name: /breadcrumb/i })).toBeNull();
     expect(within(banner).getByRole('navigation', { name: 'Pages of this setup area' })).toBeInTheDocument();
-    expect(within(banner).getByTestId('code-new')).toBeInTheDocument();
+    expect(within(banner).queryByTestId('code-new')).toBeNull();
+    expect(within(screen.getByTestId('code-library-card')).getByTestId('code-new')).toBeInTheDocument();
   });
 
   // owner 14 Dec 2026: one title for the entry, whatever the tab; "New rule" on the Rules tab
-  it('header: the title stays on ?tab=rules, "New rule" replaces "New code"; the refusal reads the entry', () => {
+  it('header: the title stays on ?tab=rules, "New rule" in the rules card head replaces "New code"; the refusal reads the entry', () => {
     const { unmount } = show('/master-data/codes-rules?tab=rules');
     const banner = screen.getByRole('banner');
     expect(within(banner).getByRole('heading', { level: 1, name: 'Codes & failures' })).toBeInTheDocument();
-    expect(within(banner).getByTestId('rule-new')).toBeInTheDocument();
-    expect(within(banner).queryByTestId('code-new')).toBeNull();
+    expect(within(banner).queryByTestId('rule-new')).toBeNull();
+    expect(within(screen.getByTestId('rules-card')).getByTestId('rule-new')).toBeInTheDocument();
+    expect(screen.queryByTestId('code-new')).toBeNull();
     unmount();
     cleanup();
     actAs('');

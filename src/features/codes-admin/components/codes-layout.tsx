@@ -17,8 +17,6 @@ function TabTitle({ title }: { title: string }) {
 }
 
 export interface CodesLayoutProps {
-  /** the tab's add action(s), after the tabs at the top right */
-  actions?: ReactNode;
   /** admit the roles that read or write these records besides the master-data administrators */
   alsoAllowed?: boolean;
   children: ReactNode;
@@ -26,9 +24,9 @@ export interface CodesLayoutProps {
 
 /**
  * A list tab of Configuration › Codes & failures (owner 14 Dec 2026): the eyebrow and the entry's title, the tabs
- * (Code libraries · Rules · Failure dictionary) and the tab's add action at the top right.
+ * (Code libraries · Rules · Failure dictionary) at the top right; each list's filters and add action sit in its card head.
  */
-export function CodesLayout({ actions, alsoAllowed, children }: CodesLayoutProps) {
+export function CodesLayout({ alsoAllowed, children }: CodesLayoutProps) {
   return (
     <MasterDataGate title={CODES_TITLE} alsoAllowed={alsoAllowed} eyebrow={CODES_EYEBROW}>
       <Page>
@@ -40,7 +38,6 @@ export function CodesLayout({ actions, alsoAllowed, children }: CodesLayoutProps
             <>
               <ReadOnlyHint />
               <MasterDataNav inHeader />
-              {actions}
             </>
           }
         />

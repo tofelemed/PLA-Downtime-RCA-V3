@@ -54,8 +54,8 @@ describe('Organizations & plants', () => {
 
   const page = () => show('/setup/plants', '/setup/plants', <PlantsPage />);
 
-  // owner 14 Dec 2026: framed cards without help, the add actions top right in the header
-  it('has no header or card descriptions: three framed cards without help, New plant and New organization in the header', async () => {
+  // owner 14 Dec 2026: framed cards without help, stacked full width; each card's add action at the right end of its head
+  it('has no header or card descriptions: three framed cards without help, New organization / New plant / Add site in their cards', async () => {
     page();
     await screen.findByRole('row', { name: /Main site/ });
     expect(screen.queryByText(/Companies, the plants they own/)).toBeNull();
@@ -68,9 +68,12 @@ describe('Organizations & plants', () => {
     expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.queryByTestId('record-list-count')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Plant setup' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'New organization' })).toHaveAttribute('href', '/setup/plants/organizations/new');
-    expect(screen.getByRole('link', { name: 'New plant' })).toHaveAttribute('href', '/setup/plants/new');
-    expect(screen.getByRole('button', { name: 'Add site' })).toBeTruthy();
+    const header = screen.getByRole('heading', { level: 1, name: 'Plant setup' }).closest('header')!;
+    expect(within(header).queryByRole('link', { name: /^New / })).toBeNull();
+    expect(within(screen.getByTestId('organizations-card')).getByRole('link', { name: 'New organization' })).toHaveAttribute('href', '/setup/plants/organizations/new');
+    expect(within(screen.getByTestId('plants-card')).getByRole('link', { name: 'New plant' })).toHaveAttribute('href', '/setup/plants/new');
+    expect(within(screen.getByTestId('sites-card')).getByRole('button', { name: 'Add site' })).toBeTruthy();
+    expect(screen.getByTestId('organizations-card').parentElement).not.toHaveClass('grid');
     expect(within(screen.getByRole('row', { name: /Main site/ })).getByText('Default')).toHaveClass('whitespace-nowrap');
   });
 

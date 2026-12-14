@@ -6,7 +6,7 @@ import { StackedCell, type DataTableColumn, type StackedLine } from '@/features/
 import { Quantity } from '@/features/ux-kit/quantity';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import type { OperationTimes } from '../reliability/work-orders/work-order-times';
-import { BufferAmount, BufferCell, LevelsText, RouteName } from './flow-route-cells';
+import { BufferAmount, LevelsText, RouteName } from './flow-route-cells';
 import { bufferNameText, isBuffered, roleText } from './flow-route-text';
 
 type Column = DataTableColumn<FlowRouteView>;
@@ -29,13 +29,17 @@ function actionsOf(route: FlowRouteView, refs: PlanningRefs) {
   return <VersionActions resource="flow-routes" id={route.id} state={route.state} timezone={refs.timezone} authorId={route.createdBy} decideAt={decideAt(route)} />;
 }
 
-/** Ruling 15: eight columns (P6 removed Yield), the two figure headings on two lines; every value the server's. */
+/**
+ * Ruling 15, owner 14 Dec 2026: one value per cell — the route's name alone first, its operating levels in their own column
+ * (P6 removed Yield); the figure headings on two lines; every value the server's.
+ */
 function wideColumns({ refs, times }: FlowRouteColumnContext): Column[] {
   const unitName = (id: string) => refs.unitName(id);
   return [
-    { id: 'route', header: 'Route', cell: (r) => <RouteName route={r} unitName={unitName} /> },
+    { id: 'route', header: 'Route', nowrap: true, cell: (r) => <RouteName route={r} unitName={unitName} /> },
     { id: 'role', header: 'Role', nowrap: true, cell: (r) => roleText(r) },
-    { id: 'buffer', header: 'Buffer', cell: (r) => <BufferCell route={r} /> },
+    { id: 'buffer', header: 'Buffer', nowrap: true, cell: (r) => bufferNameText(r) },
+    { id: 'levels', header: 'Operating levels', align: 'right', nowrap: true, wrapHeader: true, cell: (r) => <LevelsText route={r} prefixed={false} /> },
     { id: 'usable', header: 'Usable inventory', align: 'right', nowrap: true, wrapHeader: true, cell: (r) => <BufferAmount route={r} value={r.usableInventory} /> },
     { id: 'draw', header: 'Downstream draw / h', align: 'right', nowrap: true, wrapHeader: true, cell: (r) => <BufferAmount route={r} value={r.drawRatePerHour} /> },
     { id: 'effective', header: 'Effective', nowrap: true, cell: (r) => effectiveText(r, times) },

@@ -43,15 +43,17 @@ describe('page 50 · failure dictionary', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and "Codes & failures", the tabs (Failure dictionary current), New entry and Import top right', () => {
+  it('header: the eyebrow and "Codes & failures", the tabs (Failure dictionary current); New entry and Import in the card head', () => {
     show();
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('Configuration')).toBeInTheDocument();
     expect(within(banner).getByRole('heading', { level: 1, name: 'Codes & failures' })).toBeInTheDocument();
     const tabs = within(banner).getByRole('navigation', { name: 'Pages of this setup area' });
     expect(within(tabs).getByRole('link', { current: 'page' })).toHaveTextContent('Failure dictionary');
-    expect(within(banner).getByTestId('dictionary-entry-new')).toHaveTextContent('New entry');
-    expect(within(banner).getByTestId('dictionary-import-open')).toHaveTextContent('Import');
+    expect(within(banner).queryByTestId('dictionary-entry-new')).toBeNull();
+    const card = screen.getByTestId('dictionary-card');
+    expect(within(card).getByTestId('dictionary-entry-new')).toHaveTextContent('New entry');
+    expect(within(card).getByTestId('dictionary-import-open')).toHaveTextContent('Import');
   });
 
   it('card head: the search and "List" / "Equipment class" unlabelled', () => {

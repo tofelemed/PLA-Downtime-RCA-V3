@@ -103,7 +103,6 @@ describe('page 44 organizations & plants', () => {
     for (const text of ['HDPE plant', 'HDPE-TRAIN', 'Marun · Asia/Tehran']) expect(flat(row)).toContain(text);
     const marun = await rowOf(/MPC-TRAIN/);
     expect(marun).toHaveAttribute('tabindex', '0');
-    expect(within(marun).getByRole('link', { name: 'Add plant to Marun' })).toBeInTheDocument();
     expect(within(marun).getByRole('button', { name: 'Delete organization Marun' })).toBeInTheDocument();
     const site = await within(await screen.findByTestId('sites-card')).findByRole('row', { name: /Default/ });
     expect(flat(site)).toContain('Day starts 06:00 · 2 units');
@@ -125,14 +124,13 @@ describe('page 44 organizations & plants', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Delete plant HDPE?');
   });
 
-  it('add plant (UI review 44.2): each row link names its organization and carries the add icon', async () => {
+  it('add plant (owner 14 Dec 2026): one "New plant" at the right end of the Plants card head, no per-row "Add plant"', async () => {
     show();
     await rowOf(/HDPE-TRAIN/);
-    const row = within(screen.getByTestId('organizations-card')).getByRole('row', { name: /ASPC/ });
-    const link = within(row).getByRole('link', { name: 'Add plant to ASPC' });
-    expect(link).toHaveTextContent('Add plant');
+    expect(within(screen.getByTestId('organizations-card')).queryByRole('link', { name: /^Add plant/ })).toBeNull();
+    const link = within(screen.getByTestId('plants-card')).getByRole('link', { name: 'New plant' });
     expect(link.querySelector('svg')).not.toBeNull();
-    expect(link).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
+    expect(link).toHaveAttribute('href', '/setup/plants/new');
   });
 
   it('roles: a plant administrator adds sites but no organizations or plants, and opens no edit page', async () => {

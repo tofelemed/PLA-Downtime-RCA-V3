@@ -28,10 +28,10 @@ function useUnitParam(): [string, (next: string) => void] {
   return [params.get('unitId') ?? '', set];
 }
 
-/** "New asset" top right (primary), pre-set to the chosen unit. */
+/** "New asset" at the right end of the assets card head (small, primary), pre-set to the chosen unit. */
 function NewAsset({ unitId }: { unitId: string }) {
   return (
-    <Button asChild>
+    <Button asChild size="sm">
       <Link to={unitId ? `/master-data/assets/new?unitId=${unitId}` : '/master-data/assets/new'}>
         <ActionIcon.add aria-hidden="true" />
         New asset
@@ -41,9 +41,9 @@ function NewAsset({ unitId }: { unitId: string }) {
 }
 
 /**
- * `/master-data/assets` (Configuration › Plant & equipment › Assets, owner 14 Dec 2026): the tabs and "New asset" top
- * right; its four filters in one row on the left (search, unit, status, sort; all in the URL); one card with the plant's
- * assets, 20 per keyset page, the whole row opening the asset. Master-data administrators and the server's master-data
+ * `/master-data/assets` (Configuration › Plant & equipment › Assets, owner 14 Dec 2026): the tabs top right; one card
+ * whose head holds its four filters on the left (search, unit, status, sort; all in the URL) and "New asset" at the right
+ * end; the plant's assets, 20 per keyset page, the whole row opening the asset. Master-data administrators and the server's master-data
  * writers (manager approvers, Ask 47.2) open it.
  */
 export function AssetsPage() {
@@ -55,10 +55,10 @@ export function AssetsPage() {
   const units = useUnitNames();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const columns = assetColumns({ showUnit: !unitId, showStatus: filters.status === 'all', wide, unitName: units.nameOf });
+  const filterFields = <ListFilterFields label="Assets filters" filters={filters} onChange={update} searchLabel="Search assets" unit={{ unitId, onChange: setUnit }} testId="assets-band" />;
   return (
-    <PlantEquipmentPage alsoAllowed={canWrite} actions={canWrite ? <NewAsset unitId={unitId} /> : undefined}>
-      <ListFilterFields label="Assets filters" filters={filters} onChange={update} searchLabel="Search assets" unit={{ unitId, onChange: setUnit }} testId="assets-band" />
-      <Section framed titleHidden title="Assets" attributes={{ 'data-testid': 'assets-card' }}>
+    <PlantEquipmentPage alsoAllowed={canWrite}>
+      <Section framed title="Assets" titleAside={filterFields} actions={canWrite ? <NewAsset unitId={unitId} /> : undefined} attributes={{ 'data-testid': 'assets-card' }}>
         <DataTable
           caption="Assets"
           columns={columns}

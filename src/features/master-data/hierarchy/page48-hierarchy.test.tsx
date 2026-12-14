@@ -70,14 +70,15 @@ describe('page 48 · Plant hierarchy', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow, the entry title "Plant setup", the entry tabs and the unlabelled search top right; no band, no breadcrumb', async () => {
+  it('header: the eyebrow, the entry title "Plant setup", the entry tabs top right, the unlabelled search in the card head; no band, no breadcrumb', async () => {
     show();
     await screen.findByRole('list', { name: 'Plant hierarchy' });
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Configuration')).toBeInTheDocument();
     expect(within(header).getByRole('heading', { level: 1, name: 'Plant setup' })).toBeInTheDocument();
     expect(within(header).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('aria-current', 'page');
-    expect(within(header).getByRole('searchbox', { name: 'Search units and assets' })).toBeInTheDocument();
+    expect(within(header).queryByRole('searchbox')).toBeNull();
+    expect(within(screen.getByTestId('hierarchy-card')).getByRole('searchbox', { name: 'Search units and assets' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Hierarchy scope' })).toBeNull();
     // the band's "Organizations & plants ↗" exit went: that page is the entry's first tab
     expect(document.querySelector('[data-exit-glyph]')).toBeNull();

@@ -196,14 +196,14 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     expect(table.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
   });
 
-  it('Plant flow page: no header description; Routes card with its one help and own empty message; Add route top right', async () => {
+  it('Plant flow page: no header description; Routes card with its one help, own empty message and Add route (small) in its head', async () => {
     wrap(<PlantFlowPage />);
     expect(await screen.findByText('Without routes no stop propagates between units: each unit counts its own losses only.')).toBeTruthy();
     expect(screen.queryByText(/a stop upstream uses the buffer's cover/)).toBeNull();
     const routes = screen.getByTestId('flow-routes-card');
     expect(within(routes).getByRole('button', { name: 'About this card: Routes' })).toBeTruthy();
-    expect(within(routes).queryByTestId('flow-route-new')).toBeNull();
-    expect(within(screen.getByRole('banner')).getByTestId('flow-route-new')).not.toHaveClass('h-9');
+    expect(within(screen.getByRole('banner')).queryByTestId('flow-route-new')).toBeNull();
+    expect(within(routes).getByTestId('flow-route-new')).not.toHaveClass('h-9');
   });
 
   // page 48 Ask 48.2: a draft is decided on its approval page; approved routes keep Retire here

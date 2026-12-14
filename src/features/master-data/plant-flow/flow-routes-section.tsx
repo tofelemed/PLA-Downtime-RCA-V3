@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { useFlowRoutes } from '@/api/v2/queries/plant-model';
 import type { PlanningRefs } from '@/features/plans-profiles-calendars/hooks/use-planning-refs';
 import { DataTable } from '@/features/ux-kit/data-table';
@@ -14,18 +15,20 @@ export interface FlowRoutesSectionProps {
   routes: ReturnType<typeof useFlowRoutes>;
   /** the `#flow-route-…` row a link asked for */
   anchor: AnchorFocus;
+  /** "Add route" (route writers), at the right end of the card head */
+  action?: ReactNode;
 }
 
 /**
  * The routes of the material-flow map (page 48 rulings 14–18): a framed card with its "?" (the cover formula and the
  * rules a stop follows); the focused-list notice of an approval link; every version with its buffer facts; drafts decided
- * on their approval page. Below 640 px each route stacks. "Add route" is the page's (top right).
+ * on their approval page. Below 640 px each route stacks. "Add route" at the right end of the head (owner 14 Dec 2026).
  */
-export function FlowRoutesSection({ refs, routes, anchor }: FlowRoutesSectionProps) {
+export function FlowRoutesSection({ refs, routes, anchor, action }: FlowRoutesSectionProps) {
   const times = useOperationTimes(refs.timezone);
   const wide = useMediaQuery('(min-width: 640px)', true);
   return (
-    <Section framed title="Routes" help={routesHelp()} attributes={{ 'data-testid': 'flow-routes-card' }}>
+    <Section framed title="Routes" help={routesHelp()} actions={action} attributes={{ 'data-testid': 'flow-routes-card' }}>
       <div className="space-y-2" data-testid="flow-routes-section">
         <FocusedListNotice anchor={anchor} what="routes" />
         <DataTable

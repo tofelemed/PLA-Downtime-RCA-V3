@@ -3,7 +3,7 @@ import { useDeleteOrganization, useDeletePlant } from '@/api/v2/queries/administ
 import type { OrganizationView, PlantView } from '@/api/v2/types/administration';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { useCommandFeedback } from '../shared/use-command-feedback';
-import { AddPlantLink, DeleteButton } from './hierarchy-row-actions';
+import { DeleteButton } from './hierarchy-row-actions';
 import { PLANTS_PAGE } from './plants-page-path';
 
 /** The edit pages a row opens (the whole row is the link, owner 14 Dec 2026). */
@@ -23,15 +23,15 @@ const STACKED_ACTIONS = 'flex flex-wrap items-center gap-1';
 const stop = (event: MouseEvent) => event.stopPropagation();
 
 /**
- * The row's Add plant and Delete (small), as the server's flags allow; Edit is the row itself. A super administrator's
- * trash stays when the record is not empty, disabled with the server's reason (UI review 44.1); other roles see none.
+ * The row's Delete, as the server's flags allow; Edit is the row itself, "New plant" is the Plants card's (owner 14 Dec
+ * 2026). A super administrator's trash stays when the record is not empty, disabled with the server's reason (UI review
+ * 44.1); other roles see none.
  */
 function useOrganizationActions() {
   const remove = useDeleteOrganization();
   const feedback = useCommandFeedback();
   return (org: OrganizationView, className: string) => (
     <div className={className} onClick={stop}>
-      {org.canAddPlants && <AddPlantLink organizationId={org.id} organizationName={org.name} />}
       {(org.canDelete || org.deleteBlockedReason) && (
         <DeleteButton name={org.name} kind="organization" blockedReason={org.deleteBlockedReason} onConfirm={() => feedback(() => remove.submit(org.id), 'Organization deleted')} />
       )}

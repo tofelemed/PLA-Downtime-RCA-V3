@@ -21,8 +21,6 @@ export function recordParentOf(back: RecordListLink, list: RecordListLink): Reco
 export interface PlantEquipmentPageProps {
   /** admit the roles that write this tab's records besides the master-data administrators */
   alsoAllowed?: boolean;
-  /** the tab's page actions after the tabs, e.g. "New unit" (primary) */
-  actions?: ReactNode;
   /** opt-in: the tab's own read-only rule for the "Read-only" note (the units list: not a master-data writer) */
   readOnly?: boolean;
   children: ReactNode;
@@ -30,9 +28,9 @@ export interface PlantEquipmentPageProps {
 
 /**
  * A tab of Configuration › Plant & equipment (owner 14 Dec 2026): the eyebrow and the 18 px title, the entry's tabs top
- * right in the header followed by the tab's own actions; the cards below.
+ * right in the header; the cards below, each table's filters and its own "New …" in its card head.
  */
-export function PlantEquipmentPage({ alsoAllowed, actions, readOnly, children }: PlantEquipmentPageProps) {
+export function PlantEquipmentPage({ alsoAllowed, readOnly, children }: PlantEquipmentPageProps) {
   return (
     <MasterDataGate title={PLANT_EQUIPMENT} alsoAllowed={alsoAllowed} eyebrow={CONFIGURATION}>
       <Page width="wide">
@@ -44,7 +42,6 @@ export function PlantEquipmentPage({ alsoAllowed, actions, readOnly, children }:
             <>
               <ReadOnlyHint readOnly={readOnly} />
               <MasterDataNav inHeader />
-              {actions}
             </>
           }
         />

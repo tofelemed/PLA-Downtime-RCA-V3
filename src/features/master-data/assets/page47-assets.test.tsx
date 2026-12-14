@@ -61,7 +61,7 @@ describe('page 47 · Assets list', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and "Plant & equipment", the Assets tab current, "New asset" top right keeping the unit', async () => {
+  it('header: the eyebrow and "Plant & equipment", the Assets tab current; "New asset" in the card head keeping the unit', async () => {
     show('/master-data/assets?unitId=u1');
     await screen.findByText('Main drive and gearbox');
     const header = screen.getByRole('banner');
@@ -70,14 +70,17 @@ describe('page 47 · Assets list', () => {
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
     expect(within(tabs).getByRole('link', { name: 'Assets' })).toHaveAttribute('aria-current', 'page');
-    expect(within(header).getByRole('link', { name: /New asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
+    expect(within(header).queryByRole('link', { name: /New asset/ })).toBeNull();
+    expect(within(screen.getByTestId('assets-card')).getByRole('link', { name: /New asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
   });
 
-  it('filters: search first, then Unit, Status and Sort, unlabelled, in one row before the card; choosing a unit drops the Unit column', async () => {
+  it('filters: search first, then Unit, Status and Sort, unlabelled, in the card head after the title; choosing a unit drops the Unit column', async () => {
     show();
     await screen.findByText('Main drive and gearbox');
-    const row = screen.getByRole('group', { name: 'Assets filters' });
-    expect(row.compareDocumentPosition(screen.getByTestId('assets-card')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const card = screen.getByTestId('assets-card');
+    const row = within(card).getByRole('group', { name: 'Assets filters' });
+    expect(within(card).getByRole('heading', { level: 2, name: 'Assets' }).compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(row).getByRole('combobox', { name: 'Status' }).className).toContain('[field-sizing:content]');
     const search = within(row).getByRole('searchbox', { name: 'Search assets' });
     const unit = within(row).getByRole('combobox', { name: 'Unit' });
     expect(search.compareDocumentPosition(unit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -91,12 +94,12 @@ describe('page 47 · Assets list', () => {
     await waitFor(() => expect(headers()).not.toContain('Unit'));
   });
 
-  it('card: framed, titleless on screen, no help', async () => {
+  it('card: framed, titled "Assets" on screen, no help', async () => {
     show();
     await screen.findByText('Main drive and gearbox');
     const card = screen.getByTestId('assets-card');
     expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Assets' })).toHaveClass('sr-only');
+    expect(within(card).getByRole('heading', { level: 2, name: 'Assets' })).not.toHaveClass('sr-only');
     expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
