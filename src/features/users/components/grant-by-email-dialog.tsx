@@ -4,15 +4,14 @@ import { V2ApiError } from '@/api/v2/errors';
 import type { UserView } from '@/api/v2/types/administration';
 import { Button } from '@/features/ux-kit/controls/button';
 import { Input } from '@/features/ux-kit/controls/input';
-import { AdminDialog } from '@/features/admin/shared/admin-dialog';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { FormField } from '@/features/admin/shared/form-field';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { roleLabel } from '@/features/ux-kit/labels';
-import { ActionIcon, StatusIcon } from '@/lib/icons';
+import { ActionIcon } from '@/lib/icons';
 import { EMPTY_SCOPE_CHOICE, scopeOf } from '../model/scope-choice';
+import { GrantFooter } from './grant-footer';
 import { GrantScopeFields } from './grant-scope-fields';
-
-const INFO = 'Find a user of your organization by exact e-mail (no partial search) and give them a role in this plant. Their profile stays with their home plant. The change is recorded in the audit log.';
 
 function LookupResult({ email, user, error, loading }: { email: string | null; user: UserView | null; error: unknown; loading: boolean }) {
   if (!email) return null;
@@ -27,15 +26,16 @@ function LookupResult({ email, user, error, loading }: { email: string | null; u
   }
   if (!user) return null;
   return (
-    <p className="rounded-md border p-3 text-sm">
-      <span className="font-medium">{user.name}</span> · {roleLabel(user.role)} · Home plant: {user.tenantName ?? user.organizationName ?? 'none'}
+    <p className="text-[13px]" data-testid="lookup-result">
+      {user.name} · {roleLabel(user.role)} · Home plant: {user.tenantName ?? user.organizationName ?? 'none'}
     </p>
   );
 }
 
 /**
  * Grant a first role in this plant to a user of the organization, found by exact e-mail (owner decision
- * 2026-10-12): the user then appears in the plant's users with a "From <home plant>" badge.
+ * 2026-10-12): the user then appears in the plant's users with a "From <home plant>" badge. The shared dialog shell
+ * (owner 14 Dec 2026), opened by a grey button in the users card head.
  */
 export function GrantByEmailDialog() {
   const emailId = useId();
@@ -68,45 +68,37 @@ export function GrantByEmailDialog() {
       // the toast explains the refusal; the dialog stays open
     }
   };
-  const footer = (
-    <>
-      <Button variant="outline" onClick={() => reset(false)} disabled={grant.isPending}>
-        Cancel
-      </Button>
-      <Button onClick={() => void submit()} disabled={!found || !choice.role || grant.isPending} aria-busy={grant.isPending || undefined}>
-        {grant.isPending && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
-        Grant access
-      </Button>
-    </>
-  );
+  const blocked = !found ? 'Find the user by e-mail first.' : choice.role ? null : 'Choose a role.';
+  const footer = <GrantFooter onCancel={() => reset(false)} onGrant={() => void submit()} pending={grant.isPending} blocked={blocked} />;
 
   return (
-    <AdminDialog
+    <DialogShell
       open={open}
       onOpenChange={reset}
       trigger={
-        <Button variant="outline">
+        <Button variant="secondary" size="sm">
           <ActionIcon.add aria-hidden="true" />
           Grant access…
         </Button>
       }
       title="Grant access to a user of another plant"
-      info={INFO}
       footer={footer}
       testId="grant-by-email-dialog"
     >
-      <form onSubmit={find}>
-        <FormField htmlFor={emailId} label="E-mail">
-          <div className="flex gap-2">
-            <Input id={emailId} type="email" value={draft} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
-            <Button type="submit" variant="outline" disabled={!draft.trim()}>
-              Find
-            </Button>
-          </div>
-        </FormField>
-      </form>
-      <LookupResult email={email} user={found} error={lookup.error} loading={lookup.isLoading} />
-      {found && <GrantScopeFields value={choice} onChange={setChoice} />}
-    </AdminDialog>
+      <div className="space-y-4">
+        <form onSubmit={find}>
+          <FormField htmlFor={emailId} label="E-mail">
+            <div className="flex gap-2">
+              <Input id={emailId} type="email" value={draft} autoComplete="off" className="w-72 max-w-full" title="The exact e-mail of a user of your organization" onChange={(e) => setDraft(e.target.value)} />
+              <Button type="submit" variant="secondary" disabled={!draft.trim()} title={draft.trim() ? undefined : 'Enter an e-mail first.'}>
+                Find
+              </Button>
+            </div>
+          </FormField>
+        </form>
+        <LookupResult email={email} user={found} error={lookup.error} loading={lookup.isLoading} />
+        {found && <GrantScopeFields value={choice} onChange={setChoice} />}
+      </div>
+    </DialogShell>
   );
 }

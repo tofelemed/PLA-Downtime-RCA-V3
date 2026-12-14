@@ -1,4 +1,4 @@
-import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 /**
  * The page 60 world (HDPE-TRAIN, test-only): a few of the plant's users with their plant roles, Grace granted in from
@@ -70,6 +70,8 @@ export interface UsersWorld {
   users?: readonly unknown[];
   /** Reza's grants (default `REZA_GRANTS`) */
   grants?: unknown[];
+  /** `PATCH /users/:id` is refused (409, the e-mail is taken) */
+  refusePatch?: boolean;
 }
 
 function usersPage(call: V2Call, world: UsersWorld): Response {
@@ -81,7 +83,8 @@ function usersPage(call: V2Call, world: UsersWorld): Response {
 const ONE: Readonly<Record<string, unknown>> = { reza: REZA, grace: GRACE, sara: SARA, kamran: KAMRAN };
 
 /** `GET` / `PATCH /users/:id` */
-function oneUser(call: V2Call, id: string): Response {
+function oneUser(call: V2Call, id: string, world: UsersWorld): Response {
+  if (call.method === 'PATCH' && world.refusePatch) return jsonResponse(409, errorBody('EMAIL_TAKEN', 'This e-mail is already in use.'));
   if (call.method === 'PATCH') return jsonResponse(200, { ...(ONE[id] as object), ...call.body });
   return ONE[id] ? jsonResponse(200, ONE[id]) : jsonResponse(404, { code: 'NOT_FOUND', message: 'Not found' });
 }
@@ -92,7 +95,7 @@ function reply(call: V2Call, world: UsersWorld): Response | undefined {
   if (path === '/users/grantable-roles') return jsonResponse(200, { roles: ['Manager', 'Analyst', 'Operator'], scopeRoles: ['viewer', 'operator'] });
   if (path === '/user-scopes') return jsonResponse(200, listPage(call.url.searchParams.get('userId') === 'reza' ? (world.grants ?? REZA_GRANTS) : []));
   const id = /^\/users\/([^/]+)$/.exec(path)?.[1];
-  return id ? oneUser(call, id) : undefined;
+  return id ? oneUser(call, id, world) : undefined;
 }
 
 export function stubUsers(world: UsersWorld = {}): V2Call[] {

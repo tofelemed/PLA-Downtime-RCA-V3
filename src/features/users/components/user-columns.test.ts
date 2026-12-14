@@ -15,12 +15,12 @@ describe('users list: plant roles, not the legacy role (QA audit 2026-10-19)', (
     expect(plantRolesText(base)).toBe('Analyst');
   });
 
-  it('four columns from 640 px, one stacked column below (page 60 ruling 6)', () => {
-    expect(userColumns({ wide: true, showStatus: true }).map((column) => column.id)).toEqual(['name', 'role', 'status', 'open']);
+  it('one value per cell from 640 px: Name · E-mail · Plant roles · Status, no open column; one stacked column below (owner 14 Dec 2026)', () => {
+    expect(userColumns({ wide: true, showStatus: true }).map((column) => column.id)).toEqual(['name', 'email', 'role', 'status']);
     expect(userColumns({ wide: false, showStatus: true }).map((column) => column.id)).toEqual(['user']);
   });
 
-  it('no Status column while the band names one status (UI review 60.2)', () => {
-    expect(userColumns({ wide: true, showStatus: false }).map((column) => column.id)).toEqual(['name', 'role', 'open']);
+  it('no Status column while the filter names one status (UI review 60.2)', () => {
+    expect(userColumns({ wide: true, showStatus: false }).map((column) => column.id)).toEqual(['name', 'email', 'role']);
   });
 });

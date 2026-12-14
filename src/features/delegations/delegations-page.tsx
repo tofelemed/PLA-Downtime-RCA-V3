@@ -16,7 +16,8 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ActionIcon } from '@/lib/icons';
 import { useSites } from '@/api/v2/queries/reference-data';
 import { delegationColumns, type DelegationCellContext } from './components/delegation-columns';
-import { DelegationsBand, type DelegationsShow } from './components/delegations-band';
+import type { DelegationsShow } from './components/delegations-band';
+import { DelegationsShowFilter } from './components/delegations-show-filter';
 import { DelegationForm } from './delegation-form';
 import { delegationsHelp } from './model/delegations-help';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
@@ -63,15 +64,14 @@ function DelegationsScreen({ embedded }: { embedded: boolean }) {
   const ctx = useCellContext(list.rows);
   const action =
     canDelegateApprovals && userId ? (
-      <Button data-testid="delegation-new" onClick={() => setAdding(true)}>
+      <Button size="sm" data-testid="delegation-new" onClick={() => setAdding(true)}>
         <ActionIcon.add aria-hidden="true" />
         New delegation
       </Button>
     ) : undefined;
   const body = (
     <div className="space-y-4" data-testid="delegations">
-      <DelegationsBand show={show} onChange={setShow} />
-      <Section framed title="Delegation list" actions={action} help={delegationsHelp(isSuperAdmin)}>
+      <Section framed title="Delegations" filters={<DelegationsShowFilter show={show} onChange={setShow} />} actions={action} help={delegationsHelp(isSuperAdmin)}>
         <DataTable
           caption="Delegations of approval roles"
           columns={delegationColumns(ctx)}
@@ -96,7 +96,11 @@ function DelegationsScreen({ embedded }: { embedded: boolean }) {
   );
 }
 
-/** SME R1 / R6 delegates at `/delegations` (page 61): who holds an approval role for whom, until when, and why. */
+/**
+ * SME R1 / R6 delegates at `/delegations` (page 61; owner 14 Dec 2026): who holds an approval role for whom, until when,
+ * and why — one card, its Show filter in the head after the title, its "?" (the hard rules) and New delegation at the
+ * right end. Embedded as User management's Delegations tab; on its own, "Administration · Approval delegations".
+ */
 export function DelegationsPage({ embedded = false }: { embedded?: boolean }) {
   const tenantId = useV2TenantId();
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to see its delegations." />;

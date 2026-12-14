@@ -3,7 +3,7 @@ import { useCreateDelegation } from '@/api/v2/queries/role-delegations';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Button } from '@/features/ux-kit/controls/button';
 import { Input } from '@/features/ux-kit/controls/input';
-import { AdminDialog } from '@/features/admin/shared/admin-dialog';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { PlantDateTimeField } from '@/features/plans-profiles-calendars/components/plant-date-time-field';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
@@ -11,7 +11,6 @@ import { FormField } from '@/features/ux-kit/form-field';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { plantLocalToUtc, utcToPlantLocal } from '@/lib/dates';
 import { WhatPart, WhoPart } from './delegation-fields';
-import { delegationFormHelp } from './model/delegations-help';
 import { toInput } from './model/delegation-draft';
 import { useDelegationForm, type DelegationFormModel } from './use-delegation-form';
 
@@ -50,8 +49,9 @@ function WhenWhyParts({ model, timezone }: { model: DelegationFormModel; timezon
 
 /**
  * SME R1 / R6: hand an approval role to a delegate for a limited time (at most 90 days) — plant-wide or for one unit,
- * with the reason — in a dialog of titled parts Who · What · When · Why at 40 px (page 61 ruling 8). Only roles the
- * person handing over holds are offered; the interval is checked before sending; the server checks everything again.
+ * with the reason — in the shared dialog shell (owner 14 Dec 2026) of titled parts Who · What · When · Why (page 61
+ * ruling 8); Delegate closed says why on hover. Only roles the person handing over holds are offered; the interval is
+ * checked before sending; the server checks everything again.
  */
 export function DelegationForm({ isAdmin, userId, timezone, onDone }: DelegationFormProps) {
   const tenantId = useV2TenantId();
@@ -63,24 +63,24 @@ export function DelegationForm({ isAdmin, userId, timezone, onDone }: Delegation
     void create.submit(toInput(model.draft, tenantId)).then(onDone).catch(() => undefined);
   };
   const footer = (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <>
       <DisabledReason id={reasonId} reason={model.blocked} />
-      <Button variant="outline" onClick={onDone} disabled={create.isPending}>
+      <Button variant="secondary" onClick={onDone} disabled={create.isPending}>
         Cancel
       </Button>
       <Button data-testid="delegation-save" disabled={Boolean(model.blocked) || create.isPending} aria-describedby={model.blocked ? reasonId : undefined} onClick={submit}>
         Delegate
       </Button>
-    </div>
+    </>
   );
   return (
-    <AdminDialog open onOpenChange={(open) => !open && onDone()} title="New delegation" help={delegationFormHelp()} size="lg" footer={footer} testId="delegation-form">
+    <DialogShell open onOpenChange={(open) => !open && onDone()} title="New delegation" size="md" footer={footer} testId="delegation-form">
       <div className="space-y-4">
         <WhoPart model={model} isAdmin={isAdmin} userId={userId} />
         <WhatPart model={model} isAdmin={isAdmin} />
         <WhenWhyParts model={model} timezone={timezone} />
+        {create.error ? <FriendlyErrorAlert error={create.error} /> : null}
       </div>
-      {create.error ? <FriendlyErrorAlert error={create.error} /> : null}
-    </AdminDialog>
+    </DialogShell>
   );
 }

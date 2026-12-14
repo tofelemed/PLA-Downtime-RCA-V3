@@ -1,22 +1,21 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useUsersPage } from '@/api/v2/queries/administration-users';
 import { Button } from '@/features/ux-kit/controls/button';
-import { ALL, FilterSelect } from '@/features/admin/shared/filter-select';
+import { ALL } from '@/features/admin/shared/filter-select';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { SectionPage } from '@/features/admin/shared/section-page';
 import { useUrlFilters } from '@/features/admin/shared/use-url-filters';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { PageBand } from '@/features/ux-kit/band';
 import { DataTable } from '@/features/ux-kit/data-table';
-import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout/return-to';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import { GrantByEmailDialog } from './components/grant-by-email-dialog';
 import { userColumns } from './components/user-columns';
-import { USER_MANAGEMENT_REFUSAL, userListHelp } from './model/user-help';
-import { bandSummary, ROLE_FILTER_OPTIONS, STATUS_OPTIONS, toFilters, USERS_DEFAULTS, type UserUrlFilters } from './model/users-list-filters';
+import { UsersFilters } from './components/users-filters';
+import { USER_MANAGEMENT_REFUSAL } from './model/user-help';
+import { toFilters, USERS_DEFAULTS } from './model/users-list-filters';
 
 /** Users of the selected plant (owner requirement "v2 only": replaces the v1 User Management page). */
 export function UsersPage({ embedded = false }: { embedded?: boolean }) {
@@ -28,42 +27,25 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-interface UsersBandProps {
-  values: UserUrlFilters;
-  onChange: (patch: Partial<UserUrlFilters>) => void;
-}
-
-/** The band above the list (page 60 ruling 3): search, plant role and status, named by their options; one button on a phone. */
-function UsersBand({ values, onChange }: UsersBandProps) {
-  return (
-    <PageBand label="Users scope" summary={bandSummary(values)} testId="users-band">
-      <DebouncedSearchInput
-        className="max-w-none sm:w-64"
-        label="Search users by name or e-mail"
-        placeholder="Search name or e-mail"
-        value={values.q}
-        onChange={(q) => onChange({ q })}
-      />
-      <FilterSelect label="Role" value={values.role} options={ROLE_FILTER_OPTIONS} onChange={(role) => onChange({ role })} />
-      <FilterSelect label="Status" value={values.status} options={STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
-    </PageBand>
-  );
-}
-
+/** The card's own actions at the right end of its head: Grant access… (grey), then New user (primary). */
 function ListActions() {
   return (
     <>
       <GrantByEmailDialog />
-      <Button asChild>
+      <Button asChild size="sm">
         <Link to="/users/new">
           <ActionIcon.add aria-hidden="true" />
-          Add user
+          New user
         </Link>
       </Button>
     </>
   );
 }
 
+/**
+ * The users card (owner 14 Dec 2026): the search, plant role and status in its head after the title, Grant access… and
+ * New user at its right end; the shared table, the whole row opening the user with the list address kept as `back`.
+ */
 function UsersScreen({ embedded }: { embedded: boolean }) {
   const navigate = useNavigate();
   const here = useCurrentAddress();
@@ -72,8 +54,13 @@ function UsersScreen({ embedded }: { embedded: boolean }) {
   const users = useUsersPage(toFilters(values));
   return (
     <SectionPage embedded={embedded} title="Users">
-      <UsersBand values={values} onChange={setValues} />
-      <Section framed title="User list" actions={<ListActions />} help={userListHelp()} attributes={{ 'data-testid': 'users-card' }}>
+      <Section
+        framed
+        title="Users"
+        filters={<UsersFilters values={values} onChange={setValues} />}
+        actions={<ListActions />}
+        attributes={{ 'data-testid': 'users-card' }}
+      >
         <DataTable
           caption="Users"
           columns={userColumns({ wide, showStatus: values.status === ALL })}

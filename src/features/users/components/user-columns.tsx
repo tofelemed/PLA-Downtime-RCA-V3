@@ -1,7 +1,6 @@
 import type { UserView } from '@/api/v2/types/administration';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { roleLabel, roleListLabel } from '@/features/ux-kit/labels';
-import { UiIcon } from '@/lib/icons';
 import { FromPlantBadge } from './from-plant-badge';
 import { UserStatusBadge } from './user-status-badge';
 
@@ -18,15 +17,12 @@ export function plantRolesText(user: UserView): string {
   return user.plantRoles ? roleListLabel(user.plantRoles) : roleLabel(user.role);
 }
 
-/** The name with its badge on line 1, the e-mail muted on line 2. */
+/** The name, with the "From <home plant>" badge of a user granted in from another plant. */
 const nameCell = (user: UserView) => (
-  <div className="min-w-0">
-    <p className="flex flex-wrap items-center gap-2">
-      {user.name}
-      <FromPlantBadge user={user} />
-    </p>
-    <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-  </div>
+  <span className="flex flex-wrap items-center gap-2">
+    {user.name}
+    <FromPlantBadge user={user} />
+  </span>
 );
 
 /** One user as stacked lines on a phone: the name with its badge; the e-mail; the plant roles; the status when shown (ruling 6). */
@@ -38,7 +34,7 @@ function stackedColumn(showStatus: boolean): DataTableColumn<UserView> {
       <StackedCell
         testId="user-stacked-row"
         lines={[
-          { parts: [user.name], badge: <FromPlantBadge user={user} />, tone: 'strong' },
+          { parts: [user.name], badge: <FromPlantBadge user={user} /> },
           { parts: [user.email], tone: 'muted' },
           { parts: [plantRolesText(user)] },
           { parts: [], badge: showStatus ? <UserStatusBadge isActive={user.isActive} /> : undefined },
@@ -60,22 +56,16 @@ export interface UserColumnsOptions {
 }
 
 /**
- * Columns of the users table (page 60 ruling 6). From 640 px: Name (name and badge, e-mail) · Plant roles · Status ·
- * open; no plant column (cleanup 25 Oct 2026), a user from another plant carries the "From <home plant>" badge. Below
+ * Columns of the users table (owner 14 Dec 2026, one value per cell): from 640 px Name (with the "From <home plant>"
+ * badge) · E-mail · Plant roles · Status (only while both statuses are listed); the whole row opens the user. Below
  * 640 px one stacked column with every fact.
  */
 export function userColumns({ wide, showStatus }: UserColumnsOptions): ReadonlyArray<DataTableColumn<UserView>> {
   if (!wide) return [stackedColumn(showStatus)];
   return [
     { id: 'name', header: 'Name', cell: nameCell },
+    { id: 'email', header: 'E-mail', cell: (user) => user.email },
     { id: 'role', header: 'Plant roles', cell: plantRolesText },
     ...(showStatus ? [statusColumn] : []),
-    {
-      id: 'open',
-      header: <span className="sr-only">Open</span>,
-      headerLabel: 'Open',
-      cell: () => <UiIcon.next aria-hidden="true" className="h-4 w-4 text-muted-foreground" />,
-      width: '2.5rem',
-    },
   ];
 }

@@ -89,15 +89,14 @@ describe('Approval delegations cleanup (25 Oct 2026)', () => {
     actAs('SuperAdmin', 'user-1');
   });
 
-  it('the description sits behind the card help; the list is a card without a count, the Show band and short times (page 61)', async () => {
+  it('no description paragraph; the list is a card without a count, the Show filter in its head and short times (owner 14 Dec 2026)', async () => {
     actAs('manager_approver', 'manager');
     wrap(<DelegationsPage />);
     await waitFor(() => expect(screen.getByText('Reza Deputy')).toBeTruthy());
     expect(screen.queryByText(/Hand an approval role to a delegate/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Delegation list' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Delegation list', level: 2 })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Show' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'In force', pressed: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Delegations' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Delegations', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Show' })).toHaveDisplayValue('In force');
     expect(screen.queryByText(/Asia\/Tehran|\+03:30/)).toBeNull();
   });
 

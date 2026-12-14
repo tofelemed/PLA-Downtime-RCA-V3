@@ -3,16 +3,18 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { sidebarNameOf } from '@/features/auth/navigation-items';
 import { reachableModules, userRolesInPlant } from '@/features/permissions/reachable-modules';
+import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
-import { pagesReachedHelp } from '../model/user-help';
+
+type ReachedGroup = ReturnType<typeof reachableModules>[number];
 
 /** The page names with " · " between them: each name stays whole, the lines break at the dots (UI review 60.5). */
 function PageNames({ names }: { names: readonly string[] }) {
   return (
-    <span className="text-muted-foreground">
+    <span>
       {names.map((name, i) => (
         <span key={name}>
-          {i > 0 && '\u00a0· '}
+          {i > 0 && ' · '}
           <span className="whitespace-nowrap">{name}</span>
         </span>
       ))}
@@ -20,10 +22,15 @@ function PageNames({ names }: { names: readonly string[] }) {
   );
 }
 
+const COLUMNS: ReadonlyArray<DataTableColumn<ReachedGroup>> = [
+  { id: 'section', header: 'Menu section', cell: (group) => group.section.label, nowrap: true },
+  { id: 'pages', header: 'Pages', cell: (group) => <PageNames names={group.items.map(sidebarNameOf)} /> },
+];
+
 /**
- * What the user reaches in this plant (page 60 Ask 60.1, ruling 15): the menu sections in sidebar order, one row each
- * ("Section: page · page"), derived from the user's plant roles exactly like the menu. Read-only: nothing is stored per
- * user; access changes through the grants in the Access card.
+ * What the user reaches in this plant (page 60 Ask 60.1, ruling 15; owner 14 Dec 2026 on the shared table): one row
+ * per menu section in sidebar order with its pages, derived from the user's plant roles exactly like the menu.
+ * Read-only: nothing is stored per user; access changes through the grants in the Plant access card.
  */
 export function UserPagesReached({ user }: { user: UserView }) {
   const { session } = useAuth();
@@ -31,20 +38,18 @@ export function UserPagesReached({ user }: { user: UserView }) {
   const acting = selection?.tenant?.id || session?.tenant?.id || null;
   const groups = reachableModules(userRolesInPlant(user, acting));
   return (
-    <Section framed title="Pages reached" help={pagesReachedHelp(user.name)} attributes={{ 'data-testid': 'module-permissions' }}>
-      {groups.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="modules-none">
-          {user.name} reaches no page in this plant.
-        </p>
-      ) : (
-        <ul className="space-y-1.5 text-sm" aria-label={`Pages reached by ${user.name}`} data-testid="reachable-modules">
-          {groups.map((group) => (
-            <li key={group.section.key}>
-              <span className="font-medium">{group.section.label}:</span> <PageNames names={group.items.map(sidebarNameOf)} />
-            </li>
-          ))}
-        </ul>
-      )}
+    <Section framed title="Pages reached" attributes={{ 'data-testid': 'module-permissions' }}>
+      <div data-testid="reachable-modules">
+        <DataTable
+          caption={`Pages reached by ${user.name}`}
+          columns={COLUMNS}
+          rows={groups}
+          getRowKey={(group) => group.section.key}
+          pager="none"
+          density="compact"
+          empty={{ title: 'No page', text: `${user.name} reaches no page in this plant.` }}
+        />
+      </div>
     </Section>
   );
 }

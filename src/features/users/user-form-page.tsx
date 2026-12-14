@@ -1,126 +1,115 @@
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useCreateUser, useUpdateUser, useUser } from '@/api/v2/queries/administration-users';
+import type { ReactNode } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
+import { useUser } from '@/api/v2/queries/administration-users';
 import type { UserView } from '@/api/v2/types/administration';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageGate } from '@/features/admin/shared/page-gate';
-import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useEditingToggle } from '@/features/master-data/plant-equipment/use-editing-toggle';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
+import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { returnTargetOf } from '@/features/ux-kit/page-layout/return-to';
-import { StatusIcon } from '@/lib/icons';
-import { UserAccessSection } from './components/user-access-section';
-import { useGrantFailureToast } from './components/use-grant-failure-toast';
-import { UserBand } from './components/user-band';
-import { UserDetailsForm } from './components/user-details-form';
-import { UserLifecycleActions } from './components/user-lifecycle-actions';
-import { UserPagesReached } from './components/user-pages-reached';
+import { FromPlantBadge } from './components/from-plant-badge';
 import { useFromOtherPlant } from './components/use-from-other-plant';
-import { detailsHelp, newUserHelp, statusHelp, USER_MANAGEMENT_REFUSAL } from './model/user-help';
-import { grantPlantRoles } from './model/grant-plant-roles';
-import { EMPTY_USER_FORM, formOf, toCreateInput, toUpdateInput, type UserFormValues } from './model/user-form';
+import { UserAccountCard } from './components/user-account-card';
+import { UserAccessSection } from './components/user-access-section';
+import { UserPagesReached } from './components/user-pages-reached';
+import { UserRecordActions } from './components/user-record-actions';
+import { UserStatusBadge } from './components/user-status-badge';
+import { EditUserForm } from './edit-user-form';
+import { USER_MANAGEMENT_REFUSAL } from './model/user-help';
+import { NewUserForm } from './new-user-form';
 
 const EYEBROW = 'Administration';
+const ENTRY = 'User management';
 
 /** The list address the page returns to (`?back=` under `/users`), else `/users` (page 60 ruling 9). */
-function useBack() {
-  const target = returnTargetOf(useLocation().search, ['/users']);
-  return { back: target ?? '/users', hasBack: target !== null };
+function useBack(): string {
+  return returnTargetOf(useLocation().search, ['/users']) ?? '/users';
 }
 
-/** `/users/new` and `/users/:userId`: a user's details, access, pages reached and status (was the "Edit User" dialog). */
+interface UserPageFrameProps {
+  title: string;
+  back: string;
+  titleAside?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}
+
+/** A sub page of User management (owner 14 Dec 2026): "User management › <user>", the parent clickable; actions top right. */
+function UserPageFrame({ title, back, titleAside, actions, children }: UserPageFrameProps) {
+  return (
+    <Page width="wide">
+      <PageHeader parent={{ to: back, label: ENTRY }} title={title} titleAside={titleAside} actions={actions} />
+      {children}
+    </Page>
+  );
+}
+
+/** `/users/new` and `/users/:userId`: the new-user step form, or a user's page (account, plant access, pages reached). */
 export function UserFormPage() {
   const { canAdministerTenant } = useCapabilities();
   const { userId } = useParams();
+  const back = useBack();
   return (
-    <PageGate title={userId ? 'User' : 'Add user'} allowed={canAdministerTenant} deniedText={USER_MANAGEMENT_REFUSAL} eyebrow={EYEBROW}>
-      {userId ? <EditUser id={userId} /> : <NewUser />}
+    <PageGate title={userId ? 'User' : 'New user'} allowed={canAdministerTenant} deniedText={USER_MANAGEMENT_REFUSAL} eyebrow={EYEBROW}>
+      {userId ? (
+        <UserRecord id={userId} back={back} />
+      ) : (
+        <UserPageFrame title="New user" back={back}>
+          <NewUserForm back={back} />
+        </UserPageFrame>
+      )}
     </PageGate>
   );
 }
 
-function NewUser() {
-  const navigate = useNavigate();
-  const { back } = useBack();
-  const create = useCreateUser();
-  const feedback = useCommandFeedback();
-  const { isSuperAdmin, roles } = useCapabilities();
-  const choosePlant = isSuperAdmin || roles.includes('OrgAdmin');
-  const reportGrantFailures = useGrantFailureToast();
-  const submit = async (values: UserFormValues) => {
-    const user = await feedback(() => create.submit(toCreateInput(values)), 'User created');
-    const failures = await grantPlantRoles({ userId: user.id, roles: values.plantRoles, tenantId: values.tenantId });
-    reportGrantFailures(failures);
-    navigate(`/users/${user.id}`, { replace: true });
-  };
-  return (
-    <Page>
-      <PageHeader eyebrow={EYEBROW} title="Add user" breadcrumbs={false} />
-      <Section framed title="Details" help={newUserHelp()}>
-        <UserDetailsForm mode="create" initial={EMPTY_USER_FORM} choosePlant={choosePlant} submitLabel="Create user" onSubmit={submit} onCancel={() => navigate(back)} />
-      </Section>
-    </Page>
-  );
-}
-
-function EditUser({ id }: { id: string }) {
+function UserRecord({ id, back }: { id: string; back: string }) {
   const user = useUser(id);
-  const state = dataStateOf(user);
   if (!user.data) {
     return (
-      <Page>
-        <PageHeader eyebrow={EYEBROW} title="User" breadcrumbs={false} />
-        <DataState state={state} error={user.error} onRetry={() => void user.refetch()} />
-      </Page>
+      <UserPageFrame title="User" back={back}>
+        <DataState state={dataStateOf(user)} error={user.error} onRetry={() => void user.refetch()} />
+      </UserPageFrame>
     );
   }
-  return <UserDetail user={user.data} />;
+  return <UserDetail user={user.data} back={back} />;
 }
 
-/** Why the profile is read-only: the user's home plant is another plant, or rank and reach. */
-function ReadOnlyNote({ user, fromOtherPlant }: { user: UserView; fromOtherPlant: boolean }) {
-  if (user.manageable) return null;
-  const text = fromOtherPlant
-    ? `Home plant: ${user.tenantName ?? 'another plant'}. You manage this user's access in this plant; their profile, sign-in type and status are changed in their home plant.`
-    : 'You can see this user but not change it: it has your rank or a higher one, or it belongs elsewhere.';
+/** The status and, for a user from elsewhere, the home plant, as badges on the title's line. */
+function UserBadges({ user }: { user: UserView }) {
   return (
-    <Alert>
-      <StatusIcon.info aria-hidden="true" className="h-4 w-4" />
-      <AlertDescription>{text}</AlertDescription>
-    </Alert>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <UserStatusBadge isActive={user.isActive} />
+      <FromPlantBadge user={user} />
+    </span>
   );
 }
 
-function UserDetail({ user }: { user: UserView }) {
-  const navigate = useNavigate();
-  const { back, hasBack } = useBack();
+/**
+ * `/users/:userId` (owner 14 Dec 2026): "User management › <name>" with the status badges, Deactivate / Delete (grey)
+ * and Edit (primary) top right; the Account facts, the Plant access grants and the Pages reached as cards. Edit turns
+ * the page into the Account → Roles → Review step form.
+ */
+function UserDetail({ user, back }: { user: UserView; back: string }) {
   const { session } = useAuth();
-  const update = useUpdateUser();
-  const feedback = useCommandFeedback();
   const fromOtherPlant = useFromOtherPlant(user);
-  const submit = async (values: UserFormValues) => {
-    const body = toUpdateInput(values, user);
-    if (Object.keys(body).length === 0) return navigate(back);
-    await feedback(() => update.submit({ id: user.id, body }), 'User updated');
-  };
-  const subject = { name: user.name, homePlant: user.tenantName ?? 'the home plant' };
+  const { editing, start, stop } = useEditingToggle(user.id);
+  const actions = (
+    <UserRecordActions user={user} isSelf={session?.user.id === user.id} fromOtherPlant={fromOtherPlant} back={back} editing={editing} onEdit={start} />
+  );
   return (
-    <Page>
-      <PageHeader eyebrow={EYEBROW} title={user.name} breadcrumbs={false} />
-      <UserBand user={user} back={back} hasBack={hasBack} />
-      <ReadOnlyNote user={user} fromOtherPlant={fromOtherPlant} />
-      <Section framed title="Details" help={detailsHelp(user.name)}>
-        <UserDetailsForm key={user.updatedAt} mode="edit" initial={formOf(user)} choosePlant={false} readOnly={!user.manageable} submitLabel="Save changes" onSubmit={submit} onCancel={() => navigate(back)} subject={subject} />
-      </Section>
-      <UserAccessSection userId={user.id} userName={user.name} canWrite={user.accessManageable} />
-      <UserPagesReached user={user} />
-      {user.manageable && (
-        <Section framed title="Status" help={statusHelp(user.name)}>
-          <UserLifecycleActions user={user} isSelf={session?.user.id === user.id} back={back} />
-        </Section>
+    <UserPageFrame title={user.name} back={back} titleAside={<UserBadges user={user} />} actions={actions}>
+      {editing ? (
+        <EditUserForm key={user.id} user={user} onDone={stop} />
+      ) : (
+        <>
+          <UserAccountCard user={user} />
+          <UserAccessSection userId={user.id} userName={user.name} canWrite={user.accessManageable} />
+          <UserPagesReached user={user} />
+        </>
       )}
-    </Page>
+    </UserPageFrame>
   );
 }

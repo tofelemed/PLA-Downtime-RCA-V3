@@ -20,7 +20,7 @@ function DelegatorField({ model, isAdmin, userId }: PartProps) {
     return (
       <div className="space-y-1">
         <p className="text-sm font-medium">Hands over</p>
-        <p className="flex h-10 items-center text-sm" data-testid="delegation-delegator-text">
+        <p className="flex h-8 items-center text-[13px]" data-testid="delegation-delegator-text">
           {model.people.find((person) => person.value === userId)?.label ?? 'You'}
         </p>
       </div>
