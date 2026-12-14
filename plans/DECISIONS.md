@@ -2233,3 +2233,16 @@ The owner approved the Administration pages (Connectivity, User management with 
 2. Saving a connection ends on a success screen (Open connection / Connectivity) instead of jumping to the connection.
 3. The connections list drops Settings version and Credential; both stay on the connection page.
 4. The Audit log user filter is a picker of plant users, fed by the existing `GET /users/directory`; no server change.
+
+## 2026-12-14 — P03 Reliability › RCA analysis reshape (owner)
+
+The owner reviewed `docs/theme/cpa-reshape/P03-rca-analysis.html` and `P03-rca-analysis-analysis.md` and approved D1–D16 as recommended ("Yes build"):
+- D1 `/rca` titled "RCA analysis", tabs and New investigation top right, filters in the card heads. D2 six clickable KPI cards (Open investigations, Awaiting closure approval, Past target date, Open critical, Overdue actions, Effectiveness pending) replace the status chips.
+- D3 the RCA lists and KPI cards follow the header unit; additive optional `unitId` on `GET /v2/rcas/summary` (OpenAPI snapshot updated). The header window is not applied to these work lists.
+- D4 "Add to an existing investigation" ticks Same reason when the event is coded and lists open investigations first (client only).
+- D5 workspace title "RCA analysis › <investigation>", one label row, case dropdown top right. D6 workflow moves in the header; moves needing text open dialogs. D7 a server-fed Next step card (readiness) replaces the browser progress guide.
+- D8 tabs Overview · Evidence · Analysis · Actions · History; `/links` → Evidence, `#outcome` → Overview. D9 actions table + action record page; My work, notifications and tasks open it.
+- D10 step forms for Start investigation, Add evidence, Add action; dialogs for recommendations and causes.
+- D11 no preset values: Priority starts "Not set" (create accepts no priority), evidence form starts empty.
+- D12 a root cause with no supporting evidence: server advice for every class, blocker from Significant up as an RCA policy rule.
+- D13 codes and stored values off user text (link reasons in words, cause names without codes, History in plant dates and words, "(gateway)" → OT). D14 no realized difference while the verdict is "Not enough evidence yet" ("Not verifiable yet"). D15 Recommended tab Trigger filter, one value per cell, row opens the event. D16 sub pages keep the label row, hide the tabs, Save in the header.
