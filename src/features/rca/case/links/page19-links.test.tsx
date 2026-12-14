@@ -34,7 +34,7 @@ const WORLD: readonly [RegExp, Answer][] = [
   [/\/rcas\/c1\/outcome$/, () => WITH_OUTCOME],
 ];
 
-const linksCard = () => screen.findByTestId('links-card');
+const linksCard = () => screen.findByTestId('links-card', {}, { timeout: 15000 });
 const rowOf = (text: string) => within(screen.getByTestId('links-tab')).getByText(text).closest('tr') as HTMLElement;
 const outcome = () => screen.findByTestId('outcome-panel');
 

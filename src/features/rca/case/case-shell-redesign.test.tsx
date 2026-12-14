@@ -201,7 +201,8 @@ describe('RCA case shell redesign', () => {
       return json(path.endsWith('/links') ? [{ ...LINK, reason: '' }] : reply(path));
     }));
     renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
-    const row = await screen.findByTestId('link-row');
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row')).toHaveLength(2));
+    const row = within(screen.getByTestId('links-tab')).getAllByRole('row')[1];
     expect(within(row).getAllByRole('cell')[3]).toHaveTextContent(/^—$/);
   });
 
