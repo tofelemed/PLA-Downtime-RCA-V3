@@ -68,7 +68,7 @@ export function StatementRowsCard({ first, rows, focus, oneUnit, declared, basis
         id="per-day"
         testId="statement-rows"
         help={perDayHelp(rows, first, declared, basis)}
-        actions={<CardFacts grain={windowGrainText(first.data.grain)} uom={uom} />}
+        basis={<CardFacts grain={windowGrainText(first.data.grain)} uom={uom} />}
       >
         <StatementTable key={focus ?? ''} rows={rows} focus={focus} hasMore={more.hasMore} loadingMore={more.loadingMore} onMore={more.onMore} showRevision={!windowIsApproved(first)} oneUnit={oneUnit} mixedUnits={mixedUnits} />
       </ReportCard>

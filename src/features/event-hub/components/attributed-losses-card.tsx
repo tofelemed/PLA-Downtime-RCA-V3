@@ -77,20 +77,20 @@ function useEmptyText(event: ProductionEventView): string {
   return 'No loss attributed to this event yet.';
 }
 
-/** The head's labels: the value basis (money roles) and the "!" when the event touched more periods than are listed. */
+/** The head's label: the value basis (money roles), beside the title. */
 function HeadLabels({ data }: { data: EventAttributedLossesView | undefined }) {
   const { canViewMoney } = useCapabilities();
-  if (!data) return null;
+  if (!data || !canViewMoney || !data.valuationView) return null;
   return (
-    <>
-      {canViewMoney && data.valuationView && (
-        <StatusBadge tone="neutral" data-testid="attributed-valuation-view">
-          {valueBasisLabel(data.valuationView)}
-        </StatusBadge>
-      )}
-      {data.truncated && <WarnGlyph text="Not every period is listed: only the earliest periods are listed; this event touched more." testId="attributed-truncated" />}
-    </>
+    <StatusBadge tone="neutral" data-testid="attributed-valuation-view">
+      {valueBasisLabel(data.valuationView)}
+    </StatusBadge>
   );
+}
+
+/** The "!" at the head's right end when the event touched more periods than are listed (owner 14 Dec 2026). */
+function TruncatedGlyph({ data }: { data: EventAttributedLossesView | undefined }) {
+  return data?.truncated ? <WarnGlyph text="Not every period is listed: only the earliest periods are listed; this event touched more." testId="attributed-truncated" /> : null;
 }
 
 /**
@@ -104,7 +104,7 @@ export function AttributedLossesCard({ event, className }: { event: ProductionEv
   const emptyText = useEmptyText(event);
   const state = dataStateOf(query, { isEmpty: data !== undefined && data.items.length === 0 });
   return (
-    <Section framed title="Attributed losses" titleAside={<HeadLabels data={data} />} className={className} attributes={{ 'data-testid': 'attributed-losses' }}>
+    <Section framed title="Attributed losses" titleAside={<HeadLabels data={data} />} notices={<TruncatedGlyph data={data} />} className={className} attributes={{ 'data-testid': 'attributed-losses' }}>
       <DataState state={state} error={query.error} onRetry={() => void query.refetch()} detail={state === 'empty' ? emptyText : undefined}>
         {data && (
           <ul className="space-y-2">

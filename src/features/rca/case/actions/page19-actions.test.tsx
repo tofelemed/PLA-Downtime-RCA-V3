@@ -76,7 +76,7 @@ describe('page 19 phase E: recommendations (rulings 32, 33; Ask 7)', () => {
     const card = await recCard();
     await within(card).findByRole('link', { name: /Add recommendation/ });
     const head = within(card).getByRole('link', { name: 'Tasks' }).parentElement as HTMLElement;
-    expect([...head.querySelectorAll('button, a')].map((el) => el.textContent?.trim())).toEqual(['Create investigation task', 'Add recommendation', 'Tasks']);
+    expect([...head.querySelectorAll('button, a')].filter((el) => !el.getAttribute('aria-label')?.startsWith('About')).map((el) => el.textContent?.trim())).toEqual(['Create investigation task', 'Add recommendation', 'Tasks']);
     expect(within(card).getByRole('columnheader', { name: 'Est. cost' })).toBeInTheDocument();
     unmount();
     actAs('operator', 'u-omid');

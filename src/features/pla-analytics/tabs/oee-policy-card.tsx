@@ -71,7 +71,6 @@ export function OeePolicyCard({ scope, policy, query }: OeePolicyCardProps) {
   return (
     <AnalyticsCard
       oeeBasis
-      splitHead
       title={CARD_TITLES[policy]}
       testId={`pla-oee-${policy}`}
       query={query}

@@ -83,7 +83,6 @@ export function OeeTrendCard({ scope }: { scope: AnalyticsScope }) {
   return (
     <AnalyticsCard
       oeeBasis
-      splitHead
       title={trendTitle(report, scope)}
       testId="pla-oee-trend"
       query={trend}
@@ -94,7 +93,7 @@ export function OeeTrendCard({ scope }: { scope: AnalyticsScope }) {
       help={oeeTrendHelp(scope.policy)}
       badge={<ReadingsBadge report={report} />}
       notices={[daily]}
-      actions={scope.trendBy === 'shift' ? <FigurePicker value={metric} onChange={setMetric} /> : undefined}
+      filters={scope.trendBy === 'shift' ? <FigurePicker value={metric} onChange={setMetric} /> : undefined}
       titleHidden
     >
       {report && <OeeTrendBody report={report} scope={scope} metric={metric} />}

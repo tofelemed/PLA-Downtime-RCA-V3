@@ -61,7 +61,6 @@ export function OpportunitiesTab({ scope, onChange }: OpportunitiesTabProps) {
         emptyText="No loss lines in this window."
         approvedOnly={scope.approvedOnly}
         titleHidden
-        splitHead
         notices={opportunityNotices(data, choice, env.units)}
       >
         {data && (

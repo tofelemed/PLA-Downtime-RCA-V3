@@ -76,7 +76,7 @@ export function PeriodList({ scope, filter }: { scope: AnalyticsScope; filter: P
           Back to the counts
         </Link>
       </ViewAction>
-      <ReportCard title={title} testId="pla-period-list" titleAside={quietNoPlan ? <WarnGlyph text={NO_PLAN_ALL} testId="no-plan" /> : undefined} splitHead attributes={{ 'data-filter': filter.state }}>
+      <ReportCard title={title} testId="pla-period-list" titleAside={quietNoPlan ? <WarnGlyph text={NO_PLAN_ALL} testId="no-plan" /> : undefined} attributes={{ 'data-filter': filter.state }}>
         <DataTable
           caption={title}
           columns={columns}

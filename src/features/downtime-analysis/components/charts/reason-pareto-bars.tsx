@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
-import { BAR_SIZE, NAME_AXIS_WIDTH, paretoPlotHeight } from '@/features/pla-analytics/charts/pareto-layout';
+import { BAR_SIZE, paretoNameWidth, paretoPlotHeight } from '@/features/pla-analytics/charts/pareto-layout';
 import { ParetoNameTick } from '@/features/pla-analytics/charts/pareto-name-tick';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { CHART_TOOLTIP_STYLE, unbreakable } from '@/features/ux-kit/chart-text';
@@ -57,7 +57,7 @@ export function ReasonParetoBars({ groups, unit, nameOf, labelOf, onBar, noun = 
         <BarChart data={points} layout="vertical" barSize={BAR_SIZE} margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} />
           <XAxis type="number" height={24} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} tickFormatter={(value: unknown) => unbreakable(format(value))} tickCount={5} allowDecimals={unit === 's'} />
-          <YAxis type="category" dataKey="name" width={NAME_AXIS_WIDTH} interval={0} tickLine={false} tick={<ParetoNameTick />} />
+          <YAxis type="category" dataKey="name" width={paretoNameWidth(points.map((point) => point.name))} interval={0} tickLine={false} tick={<ParetoNameTick />} />
           <Tooltip
             {...CHART_TOOLTIP_STYLE}
             cursor={{ fill: 'var(--muted)' }}

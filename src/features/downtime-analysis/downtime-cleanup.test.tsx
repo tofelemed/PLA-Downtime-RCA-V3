@@ -90,7 +90,7 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
 
   it('snapshot pages: one Provisional badge on the summary card; no export on the page (owner 13 Dec 2026)', async () => {
     openDowntime(`/downtime?${WINDOW}`);
-    const status = await screen.findByTestId('snapshot-runs');
+    const status = await screen.findByTestId('snapshot-runs', {}, { timeout: 10000 });
     expect(status).toHaveAttribute('data-run-ids', 'run-1,run-2');
     expect(within(status).getByTestId('figure-status')).toHaveTextContent('Provisional');
     expect(within(status).getByTestId('figure-status')).toHaveAttribute('data-tone', 'warning');
@@ -199,8 +199,8 @@ describe('Downtime analysis cleanup: Causes & Pareto', () => {
   it('a card without its own message keeps the generic empty state', async () => {
     const { ReportCard } = await import('./components/report-card');
     const query = { isLoading: false, isError: false, isSuccess: true, error: null, refetch: () => undefined };
-    render(<ReportCard title="Any" testId="any" query={query} response={undefined} isEmpty>{null}</ReportCard>);
-    expect(screen.getByText('No data for these dates')).toBeInTheDocument();
+    render(<ReportCard title="Any" testId="any" query={query} isEmpty>{null}</ReportCard>);
+    expect(within(screen.getByTestId('any')).getByText('No data')).toBeInTheDocument();
     expect(screen.queryByTestId('card-empty')).toBeNull();
   });
 

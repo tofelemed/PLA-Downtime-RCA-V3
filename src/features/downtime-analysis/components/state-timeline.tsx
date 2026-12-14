@@ -109,7 +109,6 @@ export function StateTimeline({ filters, notices = [] }: StateTimelineProps) {
     <ReportCard
       title="Stop timeline"
       titleHidden
-      splitHead
       testId="state-timeline"
       query={timeline.query}
       response={undefined}

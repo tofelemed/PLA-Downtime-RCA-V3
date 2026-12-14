@@ -35,18 +35,20 @@ function countsOf(view: MonthCloseView): Count[] {
 
 const monthCloseHref = (view: MonthCloseView, section: string) => `/month-close?month=${encodeURIComponent(view.monthKey)}&section=${section}`;
 
-/** "Met" / "Not met" beside the title (the server's `met`), the headline on hover; the days left out of the close as a "!". */
-function TitleAside({ view }: { view: MonthCloseView }) {
+/** "Met" / "Not met" beside the title (the server's `met`), the headline on hover. */
+function MetBadge({ view }: { view: MonthCloseView }) {
   const tone = view.prerequisites.met ? 'success' : 'warning';
-  const left = uncoveredCountOf(view);
   return (
-    <span className="inline-flex items-center gap-2">
-      <StatusBadge tone={tone} icon={toneIcon(tone)} title={closeHeadline(view)} data-testid="approval-month-prerequisites-met" data-met={String(view.prerequisites.met)}>
-        {view.prerequisites.met ? 'Met' : 'Not met'}
-      </StatusBadge>
-      {left > 0 && <WarnGlyph text={uncoveredSentence(left)} testId="approval-month-uncovered" />}
-    </span>
+    <StatusBadge tone={tone} icon={toneIcon(tone)} title={closeHeadline(view)} data-testid="approval-month-prerequisites-met" data-met={String(view.prerequisites.met)}>
+      {view.prerequisites.met ? 'Met' : 'Not met'}
+    </StatusBadge>
   );
+}
+
+/** The days left out of the close as a "!" at the head's right end (owner 14 Dec 2026); none when every day is covered. */
+function UncoveredGlyph({ view }: { view: MonthCloseView }) {
+  const left = uncoveredCountOf(view);
+  return left > 0 ? <WarnGlyph text={uncoveredSentence(left)} testId="approval-month-uncovered" /> : null;
 }
 
 /**
@@ -55,7 +57,7 @@ function TitleAside({ view }: { view: MonthCloseView }) {
  */
 export function MonthPrerequisitesCard({ view }: { view: MonthCloseView }) {
   return (
-    <Section framed title="Prerequisites" headingLevel={3} titleAside={<TitleAside view={view} />} attributes={{ 'data-testid': 'approval-month-prerequisites' }}>
+    <Section framed title="Prerequisites" headingLevel={3} titleAside={<MetBadge view={view} />} notices={<UncoveredGlyph view={view} />} attributes={{ 'data-testid': 'approval-month-prerequisites' }}>
       <div className="space-y-3">
         <KpiCardGrid columns={4}>
           {countsOf(view).map((count) => (

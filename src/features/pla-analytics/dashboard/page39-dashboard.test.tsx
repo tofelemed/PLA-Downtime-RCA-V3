@@ -28,7 +28,7 @@ const world = vi.hoisted(() => ({
 
 vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-a' }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
-vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: world.selection }) }));
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: world.selection }), useOptionalPlantSelection: () => null }));
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({
   useEventHubEnv: () => ({ tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitName: () => 'HDPE Extruder 1', reasonName: () => 'MECH-GEARBOX · Gearbox failure' }),

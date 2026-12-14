@@ -135,7 +135,6 @@ export function CrewComparison({ filters, bundle, views, status }: CrewCompariso
       help={crewHelp()}
       emptyText={days.length > 0 ? NO_CREW_FIGURES : noPeriodText(bundle.data, 'No downtime in this window.')}
       isEmpty={groups.length === 0}
-      splitHead
       notices={notices}
     >
       <CrewTable groups={groups} filters={filters} isCount={isCount} format={format} />

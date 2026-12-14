@@ -108,7 +108,7 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     await waitFor(() => expect(screen.getByTestId('transition-standard-new')).not.toBeDisabled());
   });
 
-  it('list (P7): Effective in the short plant form with the full instants in its title; the head order Import, New, help', async () => {
+  it('list (P7): Effective in the short plant form with the full instants in its title; the head order help, Import, New (owner 14 Dec 2026: the "?" before the actions)', async () => {
     open('/setup/profiles');
     const [first] = await screen.findAllByTestId('profile-row');
     const row = first.closest('tr') as HTMLElement;
@@ -117,7 +117,7 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     expect(effective.getAttribute('title')).toMatch(/2026/);
     const head = within(card('Profiles')).getByTestId('section-head');
     const order = [...head.querySelectorAll('[data-testid="rate-import"], [data-testid="profile-new"], button[aria-label^="About this card"]')].map((el) => el.getAttribute('data-testid') ?? 'help');
-    expect(order).toEqual(['rate-import', 'profile-new', 'help']);
+    expect(order).toEqual(['help', 'rate-import', 'profile-new']);
   });
 
   it('phone (ruling 25): the list stacks — profile; mode and capacity model; version and badges; effective', async () => {
@@ -271,9 +271,9 @@ describe('page 53 — fix round 5', () => {
     await screen.findByTestId('rate-table');
     for (const [title, add] of [['Rates', 'rate-add'], ['Valuation rates', 'valuation-rate-add']]) {
       const head = within(card(title)).getByTestId('section-head');
-      // P01: the "?" sits right after the title; the add button stays on the same head row
+      // owner 14 Dec 2026: the "?" sits at the head's right end, before the add button on the same head row
       const help = within(head).getByRole('button', { name: `About this card: ${title}` });
-      expect(within(head).getByTestId('title-help')).toContainElement(help);
+      expect(within(head).getByTestId('section-head-end')).toContainElement(help);
       expect(head).toContainElement(within(head).getByTestId(add));
     }
   });

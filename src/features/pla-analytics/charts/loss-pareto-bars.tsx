@@ -6,7 +6,7 @@ import { CHART_TOOLTIP_STYLE } from '@/features/ux-kit/chart-text';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { amountText } from '../model/display';
-import { BAR_SIZE, NAME_AXIS_WIDTH, paretoPlotHeight } from './pareto-layout';
+import { BAR_SIZE, paretoNameWidth, paretoPlotHeight } from './pareto-layout';
 import { ParetoNameTick } from './pareto-name-tick';
 
 /** The largest groups drawn; the table under the chart lists every group with its figure. */
@@ -50,7 +50,7 @@ export function LossParetoBars({ groups, unit, metric, linkOf }: LossParetoBarsP
         <BarChart data={points} layout="vertical" barSize={BAR_SIZE} margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} />
           <XAxis type="number" height={24} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} tickFormatter={axis} tickCount={6} />
-          <YAxis type="category" dataKey="name" width={NAME_AXIS_WIDTH} interval={0} tickLine={false} tick={<ParetoNameTick />} />
+          <YAxis type="category" dataKey="name" width={paretoNameWidth(points.map((point) => point.name))} interval={0} tickLine={false} tick={<ParetoNameTick />} />
           <Tooltip {...CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--muted)' }} formatter={(_value: unknown, _name: string, item: { payload?: ParetoPoint }) => (item.payload ? amountText(item.payload.group, metric, digits) : '')} />
           <Bar
             dataKey="size"

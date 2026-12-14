@@ -37,7 +37,6 @@ export function OeeComparisonCard({ scope, group, labelOf }: OeeComparisonCardPr
       approvedOnly={scope.approvedOnly}
       isEmpty={report?.groups.length === 0}
       emptyText={NO_CALCULATED_PERIOD}
-      splitHead
       help={oeeGroupHelp(group, scope.policy)}
       badge={<ReadingsBadge report={report} />}
       titleHidden

@@ -142,7 +142,6 @@ export function BadActors({ bundle, views, filters, status }: BadActorsProps) {
     <ReportCard
       title="Downtime by asset"
       titleHidden
-      splitHead
       testId="bad-actors"
       query={bundle}
       response={bundle.data}

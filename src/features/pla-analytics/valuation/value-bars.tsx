@@ -5,7 +5,7 @@ import { CHART_TOOLTIP_STYLE } from '@/features/ux-kit/chart-text';
 import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { BAR_SIZE, NAME_AXIS_WIDTH, paretoPlotHeight } from '../charts/pareto-layout';
+import { BAR_SIZE, paretoNameWidth, paretoPlotHeight } from '../charts/pareto-layout';
 import { ParetoNameTick } from '../charts/pareto-name-tick';
 import { valueText } from '../model/display';
 import type { ValuationBar } from '../model/valuation-page';
@@ -31,7 +31,7 @@ export function ValueBars({ bars, noun }: ValueBarsProps) {
         <BarChart data={[...bars]} layout="vertical" barSize={BAR_SIZE} margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} />
           <XAxis type="number" height={24} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} tickFormatter={axis} tickCount={6} />
-          <YAxis type="category" dataKey="name" width={NAME_AXIS_WIDTH} interval={0} tickLine={false} tick={<ParetoNameTick />} />
+          <YAxis type="category" dataKey="name" width={paretoNameWidth(bars.map((point) => point.name))} interval={0} tickLine={false} tick={<ParetoNameTick />} />
           <Tooltip {...CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--muted)' }} formatter={(_value: unknown, _name: string, item: { payload?: ValuationBar }) => (item.payload?.row.value ? valueText(item.payload.row.value, digits) : '')} />
           <Bar
             dataKey="size"

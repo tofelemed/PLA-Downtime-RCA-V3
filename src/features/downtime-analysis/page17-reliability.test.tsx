@@ -85,14 +85,13 @@ const hoverOf = (id: string) => within(card(id)).getByRole('tooltip').textConten
 const notices = () => screen.queryByTestId('reliability-notices');
 
 describe('page 17: header, band and carried filters (rulings 1–3)', () => {
-  it('header is the eyebrow and the title, the filters in a row under it (owner 13 Dec 2026)', async () => {
+  it('header is the eyebrow and the title, its two filters top right in it (owner 14 Dec 2026)', async () => {
     open();
     const h1 = await screen.findByRole('heading', { level: 1 });
     expect(h1).toHaveTextContent(/^Reliability \(MTBF\/MTTR\)$/);
     const header = h1.closest('header') as HTMLElement;
     expect(header).toHaveTextContent(/^Downtime analysis/);
-    expect(within(header).queryByRole('group', { name: 'Downtime scope' })).toBeNull();
-    expect(await screen.findByRole('group', { name: 'Downtime scope' })).toBeInTheDocument();
+    expect(within(header).getByRole('group', { name: 'Downtime scope' })).toBeInTheDocument();
     expect(within(header).queryByTestId('figure-status')).toBeNull();
   });
 

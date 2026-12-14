@@ -72,7 +72,6 @@ export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) 
       <ReportCard
         title="Lost production by stop reason"
         titleHidden
-        splitHead
         status={cardStatus(query.data, filters.approvedOnly)}
         help={lostProductionHelp(isDeclared)}
         notices={lostProductionNotices(query.data, filters.approvedOnly, digits)}

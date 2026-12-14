@@ -155,7 +155,7 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
       const filters = defaultFilters({ from: '2026-10-28T23:15:00.000Z', to: '2026-10-29T07:15:00.000Z', label: 'Last 8 h' });
       wrap(<WindowFiguresCard filters={filters} />);
       const card = screen.getByTestId('quick-stats');
-      // owner 13 Dec 2026: the "!" after the title, its one line on hover
+      // owner 14 Dec 2026: the "!" at the head's right end, its one line on hover
       expect(within(card).getByTestId('quick-stats-note')).toHaveAccessibleName('No accounting period starts in this window; choose a whole production day or a longer window.');
       expect(within(card).queryByRole('status')).toBeNull();
       // page 29 ruling 7: the tile reads "—", never 0

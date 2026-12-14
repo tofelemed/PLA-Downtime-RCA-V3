@@ -8,8 +8,8 @@ const HELP = { title: 'About the actuals', sections: [{ heading: 'What it shows'
 
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-describe('Section help (owner D10; place and glyph owner 9 Dec 2026)', () => {
-  it('with help: one "?" right after the title, before the actions; it opens the card’s dialog', async () => {
+describe('Section help (owner D10; glyph owner 9 Dec 2026, place owner 14 Dec 2026)', () => {
+  it('with help: one "?" at the right end of the head, before the actions; it opens the card’s dialog', async () => {
     render(
       <Section title="Actuals" headingLevel={3} actions={<button type="button">Propose</button>} help={HELP}>
         <p>Body</p>
@@ -34,22 +34,37 @@ describe('Section help (owner D10; place and glyph owner 9 Dec 2026)', () => {
     expect(screen.queryByRole('button', { name: /About this card/ })).toBeNull();
   });
 
-  it('the "?" sits on the title’s line, joined to its last word so it never wraps alone; the heading keeps its own name', () => {
+  it('[title][badges][filters] ……… [?][!][actions]: nothing trails the title; the end group is pushed to the right edge', () => {
     render(
-      <Section title="Product dispositions" headingLevel={3} actions={<button type="button">Record disposition</button>} help={HELP}>
+      <Section
+        framed
+        title="Product dispositions"
+        headingLevel={3}
+        titleAside={<span data-testid="badge">Pending</span>}
+        filters={<select aria-label="Status" />}
+        notices={<button type="button">Warning</button>}
+        actions={<button type="button">Record disposition</button>}
+        help={HELP}
+      >
         <p>Body</p>
       </Section>,
     );
+    const head = screen.getByTestId('section-head');
     const heading = screen.getByRole('heading', { name: 'Product dispositions' });
-    const help = screen.getByRole('button', { name: 'About this card: Product dispositions' });
-    const tail = screen.getByTestId('title-help');
-    expect(heading).toHaveClass('inline');
-    expect(heading.nextElementSibling).toBe(tail);
-    expect(tail).toHaveClass('whitespace-nowrap', "before:content-['\\2060']");
-    expect(tail).toContainElement(help);
-    const wrapping = screen.getByTestId('section-head').firstElementChild as HTMLElement;
-    expect(wrapping).toHaveClass('min-w-0', 'flex-1', 'flex-wrap', 'justify-between');
-    expect(wrapping.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Record disposition' }));
+    expect(heading).not.toHaveClass('inline');
+    expect(screen.queryByTestId('title-help')).toBeNull();
+    const start = head.firstElementChild as HTMLElement;
+    expect(start).toContainElement(screen.getByTestId('badge'));
+    expect(within(start).getByTestId('section-filters')).toContainElement(screen.getByRole('combobox', { name: 'Status' }));
+    const end = screen.getByTestId('section-head-end');
+    expect(head.lastElementChild).toBe(end);
+    expect(end).toHaveClass('ms-auto');
+    const parts = [
+      within(end).getByRole('button', { name: 'About this card: Product dispositions' }),
+      within(within(end).getByTestId('section-notices')).getByRole('button', { name: 'Warning' }),
+      within(end).getByRole('button', { name: 'Record disposition' }),
+    ];
+    expect(follows(parts[0], parts[1]) && follows(parts[1], parts[2])).toBe(true);
   });
 
   it('the "?" is a plain ring: no border or fill on the button, a 40 px hit area with negative margins', () => {
@@ -64,7 +79,7 @@ describe('Section help (owner D10; place and glyph owner 9 Dec 2026)', () => {
     expect(help).toHaveTextContent('');
   });
 
-  it('opt-in actionsBesideHelp (UI review 53.5): the actions never leave the title line; only the title (with its "?") wraps', () => {
+  it('opt-in actionsBesideHelp (UI review 53.5): the "?" and the actions never leave the title line; only the title wraps', () => {
     render(
       <Section framed title="Valuation rates" actions={<button type="button">Add valuation rate</button>} help={HELP} actionsBesideHelp>
         <p>Body</p>
@@ -72,15 +87,15 @@ describe('Section help (owner D10; place and glyph owner 9 Dec 2026)', () => {
     );
     const head = screen.getByTestId('section-head');
     const help = screen.getByRole('button', { name: 'About this card: Valuation rates' });
-    const actions = screen.getByRole('button', { name: 'Add valuation rate' }).parentElement as HTMLElement;
-    expect(head.lastElementChild).toBe(actions);
-    expect(actions).toHaveClass('shrink-0');
-    expect(actions).not.toHaveClass('flex-wrap');
+    const end = screen.getByRole('button', { name: 'Add valuation rate' }).parentElement as HTMLElement;
+    expect(head.lastElementChild).toBe(end);
+    expect(end).toHaveClass('shrink-0');
+    expect(end).not.toHaveClass('flex-wrap');
+    expect(end).toContainElement(help);
     const title = head.firstElementChild as HTMLElement;
     expect(title).toHaveClass('min-w-0', 'flex-1');
     expect(title).toContainElement(screen.getByRole('heading', { name: 'Valuation rates' }));
-    expect(title).toContainElement(help);
-    expect(title).not.toContainElement(actions);
+    expect(title).not.toContainElement(end);
   });
 });
 
@@ -123,7 +138,7 @@ describe('Section with a hidden title (UI review cross-app 4: no head row that h
     expect(screen.queryByTestId('section-head')).toBeNull();
   });
 
-  it('with actions: the head row stays for them, and the "?" closes it', () => {
+  it('with actions: the head row stays for them, the "?" before them at the right end', () => {
     render(
       <Section framed titleHidden title="Products" actions={<button type="button">Add product</button>} help={HELP}>
         <p>Body</p>
@@ -132,13 +147,24 @@ describe('Section with a hidden title (UI review cross-app 4: no head row that h
     const head = screen.getByTestId('section-head');
     const help = screen.getByRole('button', { name: 'About this card: Products' });
     expect(head.lastElementChild).toContainElement(help);
-    expect(follows(screen.getByRole('button', { name: 'Add product' }), help)).toBe(true);
+    expect(follows(help, screen.getByRole('button', { name: 'Add product' }))).toBe(true);
     expect(screen.queryByTestId('corner-help')).toBeNull();
+  });
+
+  it('framed, a "!" and no actions: the "?" and the "!" share the corner', () => {
+    render(
+      <Section framed titleHidden title="Stop records" help={HELP} notices={<button type="button">Warning</button>}>
+        <p>Body</p>
+      </Section>,
+    );
+    const corner = screen.getByTestId('corner-help');
+    expect(follows(within(corner).getByRole('button', { name: 'About this card: Stop records' }), within(corner).getByRole('button', { name: 'Warning' }))).toBe(true);
+    expect(screen.getByRole('region', { name: 'Stop records' })).toHaveClass('pt-6');
   });
 });
 
 describe('Section framed (UI review X20, 10.4)', () => {
-  it('renders the PLA report card (P01 CPA card: 12 px radius, 15 px bold title): frame, the h3 with its "?", then its badge and the actions inside it', () => {
+  it('renders the PLA report card (P01 CPA card: 12 px radius, 15 px bold title): frame, the h3 and its badge, the "?" and the actions at the end', () => {
     render(
       <Section framed title="Approval" headingLevel={3} titleAside={<span data-testid="badge">Approved</span>} actions={<button type="button">Reopen</button>} help={HELP} attributes={{ 'data-testid': 'approval-card', 'data-state': 'approved' }}>
         <p>Body</p>
@@ -154,8 +180,9 @@ describe('Section framed (UI review X20, 10.4)', () => {
     const help = within(card).getByRole('button', { name: 'About this card: Approval' });
     expect(head).toContainElement(screen.getByTestId('badge'));
     expect(head).toContainElement(help);
-    expect(follows(heading, help)).toBe(true);
-    expect(follows(help, screen.getByTestId('badge'))).toBe(true);
+    expect(follows(heading, screen.getByTestId('badge'))).toBe(true);
+    expect(follows(screen.getByTestId('badge'), help)).toBe(true);
+    expect(follows(help, screen.getByRole('button', { name: 'Reopen' }))).toBe(true);
     expect(within(card).getByText('Body')).toBeInTheDocument();
   });
 

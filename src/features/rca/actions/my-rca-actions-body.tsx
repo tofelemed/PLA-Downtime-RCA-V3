@@ -22,7 +22,7 @@ export function MyRcaActionsBody({ status, onStatus, headLink }: MyRcaActionsBod
     <BandSelect id="owner-action-status" label="Status" value={status} options={OWNER_STATUSES} labelOf={(value) => OWNER_STATUS_LABELS[value]} onChange={onStatus} />
   );
   return (
-    <Section framed titleHidden title="My RCA actions" actions={<>{statusSelect}{headLink}</>}>
+    <Section framed titleHidden title="My RCA actions" filters={statusSelect} actions={headLink}>
       <MyRcaActionsList mine status={status} limit={20} showAllLink={false} showOwner={false} />
     </Section>
   );

@@ -18,7 +18,7 @@ vi.mock('recharts', () => {
 vi.mock('react-router-dom', async (original) => ({ ...(await original<typeof import('react-router-dom')>()), useNavigate: () => navigate }));
 
 const { LossParetoBars, PARETO_BARS } = await import('./loss-pareto-bars');
-const { paretoNameLines, paretoPlotHeight } = await import('./pareto-layout');
+const { paretoNameLines, paretoNameWidth, paretoPlotHeight } = await import('./pareto-layout');
 const { ParetoNameTick } = await import('./pareto-name-tick');
 
 const group = (key: string | null, label: string | null, amount: string | null) => ({ key, label, unit: 't', amount, share: '0.1', cumulativeShare: '0.1', lines: 1, eventLines: 1, status: 'quantity', reasons: [] }) as unknown as LossTreeGroupView;
@@ -65,6 +65,15 @@ describe('Loss tree Pareto bars (owner 13 Dec 2026: fix visualization)', () => {
     click({ payload: notCoded });
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith('/events?reasons=A');
+  });
+
+  it('the name column fits the names (owner 14 Dec 2026): short names start the plot near the card edge, long ones stop at 220 px', () => {
+    draw([group('A', 'Extruder', '68'), group('B', 'Pelletizer', '14')]);
+    expect(last('YAxis').width).toBe(paretoNameWidth(['Extruder', 'Pelletizer']));
+    expect(paretoNameWidth(['Extruder', 'Pelletizer'])).toBe(82);
+    expect(paretoNameWidth(['A'])).toBe(48);
+    expect(paretoNameWidth(['P-101 Main extruder feed pump tripped on high pressure'])).toBe(215);
+    expect(paretoNameWidth(['Polyethylene-extruder-main-feed-pump-trip'])).toBe(220);
   });
 
   it('nothing to draw: no chart at all', () => {

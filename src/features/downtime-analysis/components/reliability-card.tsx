@@ -92,7 +92,6 @@ export function ReliabilityCard({ filters }: { filters: DowntimeFilters }) {
       emptyText={noPeriodText(response, NO_ROWS)}
       help={reliabilityHelp({ definition, example: mtbfExample(rows, env.unitName, digits) })}
       notices={reliabilityNotices({ response, filters, digits, count: number })}
-      splitHead
     >
       {single ? <ReliabilityCards row={single} definition={definition} digits={digits} /> : <UnitsTable rows={rows} filters={filters} unitName={env.unitName} digits={digits} />}
     </ReportCard>

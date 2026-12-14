@@ -80,13 +80,22 @@ describe('the downtime filters on every page', () => {
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it.each(['/downtime', '/downtime/reliability'])('%s (no views): the filters sit in one left-aligned row under the title', async (path) => {
-    open(`${path}?${WINDOW}`);
+  it('/downtime (no views, many filters): the filters sit in one left-aligned row under the title', async () => {
+    open(`/downtime?${WINDOW}`);
     const group = await screen.findByRole('group', { name: 'Downtime scope' });
     expect(group.closest('header')).toBeNull();
     expect(group).toHaveClass('justify-start');
     expect(screen.queryByTestId('view-row')).toBeNull();
     expect(within(group).queryByTestId('view-fields')).toBeNull();
+  });
+
+  it('/downtime/reliability (no views, two filters): the filters top right in the page header, no row under the title (owner 14 Dec 2026)', async () => {
+    open(`/downtime/reliability?${WINDOW}`);
+    const group = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(group.closest('header')).not.toBeNull();
+    expect(group).toHaveAttribute('data-place', 'top-right');
+    expect(group).not.toHaveClass('w-full');
+    expect(screen.queryByTestId('view-row')).toBeNull();
   });
 
   it.each(['/downtime/stops', '/downtime/causes', '/downtime/trends'])('%s (views): views top right, one left-aligned filter row under the title', async (path) => {

@@ -98,7 +98,7 @@ export function ActualsProvenance({ periodId, timezone, declared = false }: Actu
   const notices = actualsNotices(slices, declared, products.nameOf);
   const glyph = notices.lines.length > 0 ? <WarnGlyph text={notices.lines} tone={notices.tone} testId="actuals-notices" /> : undefined;
   return (
-    <Section framed title="Actuals" headingLevel={3} titleAside={glyph} className="h-full">
+    <Section framed title="Actuals" headingLevel={3} notices={glyph} className="h-full">
       <div className="space-y-4" data-testid="actuals-provenance">
         {state !== 'ready' || !period.data ? (
           <DataState state={state} error={period.error} onRetry={() => void period.refetch()} />

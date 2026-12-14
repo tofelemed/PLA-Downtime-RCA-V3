@@ -77,14 +77,10 @@ export function ProductionPlanSection({ scope, node }: { scope: AnalyticsScope; 
   const quantity = (value: string | null) => formatQuantity(value, total?.uom, QUANTITY_DIGITS, pref.digits);
   const basis = query.data ? dashboardBasis(scope, query.data.asOf, { timeZone: timezone, ...pref }) : null;
   const help = productionHelp({ total, quantity, basis, declared: mode.declared });
-  const actions = (
-    <>
-      {uom && <UomPicker uoms={uoms} value={uom} onChange={setPicked} />}
-      {canViewOperations && <CardLink to={plaHref(scope, '/pla-analytics/losses')} label="Production loss analysis" testId="dashboard-plan-link" />}
-    </>
-  );
+  const filters = uom ? <UomPicker uoms={uoms} value={uom} onChange={setPicked} /> : undefined;
+  const actions = canViewOperations ? <CardLink to={plaHref(scope, '/pla-analytics/losses')} label="Production loss analysis" testId="dashboard-plan-link" /> : undefined;
   return (
-    <Section framed title="Production vs plan" actions={actions} help={help} className="overflow-x-clip">
+    <Section framed title="Production vs plan" filters={filters} actions={actions} help={help} className="overflow-x-clip">
       <div className="space-y-4" data-testid="dashboard-plan">
         <SnapshotStatus response={query.data} approvedOnly />
         {query.isLoading ? (

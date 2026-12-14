@@ -47,7 +47,7 @@ export function KpiSummary({ bundle, filters, status }: KpiSummaryProps) {
   const nothingCalculated = bundle.data?.coverage.ratio === 0;
   const notices = summaryNotices({ response: bundle.data, approvedOnly: filters.approvedOnly, digits, count: number }, nothingCalculated);
   return (
-    <ReportCard title="Downtime summary" testId="kpi-summary" query={bundle} response={bundle.data} status={nothingCalculated ? undefined : status} help={SUMMARY_HELP} notices={notices} splitHead>
+    <ReportCard title="Downtime summary" testId="kpi-summary" query={bundle} response={bundle.data} status={nothingCalculated ? undefined : status} help={SUMMARY_HELP} notices={notices}>
       <div className="space-y-3">
         {nothingCalculated ? <CardEmpty text={NO_CALCULATED_PERIOD} /> : <SummaryRows bundle={bundle} filters={filters} />}
         <CalendarBasisSection calendar={bundle.data?.data.calendarBasis} filters={filters} />

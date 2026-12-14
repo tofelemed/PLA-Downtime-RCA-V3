@@ -10,7 +10,7 @@ import type { PlantDayRange } from '@/api/v2/types/plant-clock';
 import { hdpeClockView, plantClockReply, tehranDayRange } from '@/test/plant-clock-view';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
-vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }), useOptionalPlantSelection: () => null }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({
@@ -220,14 +220,13 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     await screen.findByTestId('waterfall');
     const closes = screen.getByTestId('waterfall-closes');
     expect(closes).toHaveTextContent('Closes to actual');
-    // UI review 1.10 (X4): both badges by the title; the help button right after the title text
+    // UI review 1.10 (X4): both badges by the title; the help button at the head's right end (owner 14 Dec 2026)
     const card = screen.getByTestId('pla-waterfall');
-    const heading = within(card).getByRole('heading', { level: 2 });
-    const titleRow = heading.parentElement?.parentElement;
+    const titleRow = within(card).getByTestId('card-head-start');
+    expect(titleRow).toContainElement(within(card).getByRole('heading', { level: 2 }));
     expect(closes.parentElement).toBe(titleRow);
     expect(within(card).getByTestId('provisional-mark').parentElement).toBe(titleRow);
-    expect(heading.nextElementSibling).toBe(within(card).getByTestId('title-help'));
-    expect(within(card).getByTestId('title-help')).toContainElement(within(card).getByRole('button', { name: /^About this card: / }));
+    expect(within(card).getByTestId('card-head-end')).toContainElement(within(card).getByRole('button', { name: /^About this card: / }));
     expect(closes).toHaveAttribute('data-tone', 'success');
     expect(closes.querySelector('svg')).not.toBeNull();
     // owner P01: the whole KPI card is the drill, no "Per day" link inside it

@@ -2,17 +2,22 @@ import { useId, useState, type ReactNode } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
-import { CardHelp, HelpAfterTitle, type CardHelpContent } from '../card-help';
+import { CardHelp, type CardHelpContent } from '../card-help';
 import { ReportLookContext, type ReportLook } from '../report-look/use-report-look';
 
 export interface SectionProps {
   title: string;
   description?: ReactNode;
-  /** opt-in: a small element on the title's line, after the heading (e.g. an ⓘ, or a framed card's status badge) */
+  /** opt-in: the badges on the title's line, after the heading (e.g. a framed card's status badge); a "!" goes in `notices` */
   titleAside?: ReactNode;
+  /** opt-in (owner 14 Dec 2026): the block's own filters (selects, toggles), left-aligned after the title and its badges */
+  filters?: ReactNode;
+  /** the block's own action buttons, at the right end of the head after its "?" and "!" */
   actions?: ReactNode;
-  /** opt-in: the block's one help button (owner D10), right after the title (after the actions when the title is hidden) */
+  /** opt-in: the block's one help button (owner D10), at the right end of the head before the "!" and the actions (owner 14 Dec 2026) */
   help?: CardHelpContent;
+  /** opt-in (owner 14 Dec 2026): the block's "!" glyphs (`WarnGlyph`), at the right end of the head after its "?" */
+  notices?: ReactNode;
   children: ReactNode;
   id?: string;
   /** default 2 (directly under the page's h1) */
@@ -33,8 +38,8 @@ export interface SectionProps {
   /** opt-in: the title repeats what the page already names (a view row above the card): a heading for screen readers only */
   titleHidden?: boolean;
   /**
-   * opt-in (UI review 53.5), with `help`: the actions stay on the title's line at every width and only the title wraps;
-   * for a head with one or two short actions, which would otherwise drop to a line of their own on a phone
+   * opt-in (UI review 53.5), with `help`: the "?" and the actions stay on the title's line at every width and only the
+   * title wraps; for a head with one or two short actions, which would otherwise drop to a line of their own on a phone
    */
   actionsBesideHelp?: boolean;
 }
@@ -44,7 +49,7 @@ const FRAMED_HEADING_CLASS = 'text-[15px] font-bold text-heading';
 const FRAMED_CLASS = 'min-w-0 space-y-3 rounded-xl border bg-card p-4';
 /** a framed card's "?" without a head row: in the frame's top-right corner, inside the padding (24 px on top for it) */
 const CORNER_FRAME_CLASS = 'relative pt-6';
-const CORNER_HELP_CLASS = 'absolute right-1 top-1 flex';
+const CORNER_HELP_CLASS = 'absolute right-1 top-1 flex items-center gap-2';
 /** a framed card's tables and states: their own empty messages, never the Reports page's generic one */
 const FRAMED_LOOK: ReportLook = { provisional: false, ownEmpty: true };
 
@@ -56,13 +61,11 @@ interface SectionTitleProps {
   open: boolean;
   framed: boolean;
   hidden: boolean;
-  /** the "?" follows the title on its line */
-  inline?: boolean;
 }
 
-function SectionTitle({ id, title, level, collapsible, open, framed, hidden, inline = false }: SectionTitleProps) {
+function SectionTitle({ id, title, level, collapsible, open, framed, hidden }: SectionTitleProps) {
   const Heading = level === 2 ? 'h2' : 'h3';
-  const className = hidden ? 'sr-only' : cn(framed ? FRAMED_HEADING_CLASS : HEADING_CLASS, inline && 'inline');
+  const className = hidden ? 'sr-only' : framed ? FRAMED_HEADING_CLASS : HEADING_CLASS;
   if (!collapsible) {
     return (
       <Heading id={id} className={className}>
@@ -86,83 +89,82 @@ interface SectionHeadProps {
   open: boolean;
 }
 
-/** A hidden title leaves nothing visible in the head: no head row, the "?" goes to the corner (see `CornerHead`). */
-function isBareHead({ titleHidden, actions, titleAside, description, collapsible }: SectionProps): boolean {
-  return Boolean(titleHidden) && !actions && !titleAside && !description && !collapsible;
+/** A hidden title leaves nothing visible in the head: no head row, the "?" and "!" go to the corner (see `CornerHead`). */
+function isBareHead({ titleHidden, actions, titleAside, filters, description, collapsible }: SectionProps): boolean {
+  return Boolean(titleHidden) && !actions && !titleAside && !filters && !description && !collapsible;
 }
 
-/** The heading; with help and a visible title, the "?" right after its last word. */
-function TitleWithHelp({ props, headingId, open }: SectionHeadProps) {
-  const { title, help, headingLevel = 2, collapsible = false, framed = false, titleHidden = false } = props;
-  const withHelp = Boolean(help) && !titleHidden;
-  const heading = <SectionTitle id={headingId} title={title} level={headingLevel} collapsible={collapsible} open={open} framed={framed} hidden={titleHidden} inline={withHelp} />;
-  return withHelp && help ? <HelpAfterTitle title={heading} help={<CardHelp cardTitle={title} content={help} />} /> : heading;
+/** The card-header geometry (UI review X4, 10.13): a head with a "?", a "!" or a frame centres its two ends on a 32 px line. */
+function hasCardHead({ help, framed, notices }: SectionProps): boolean {
+  return Boolean(help || framed || notices);
 }
 
-/** The title (with its "?" and aside) and the description: the part of the head that shrinks and wraps. */
-function TitleGroup({ props, headingId, open }: SectionHeadProps) {
-  const { titleAside, description, framed = false } = props;
-  const heading = <TitleWithHelp props={props} headingId={headingId} open={open} />;
+/** The block's heading from its props (h2 by default; a disclosure when collapsible). */
+function SectionHeading({ props, headingId, open }: SectionHeadProps) {
+  const { title, headingLevel = 2, collapsible = false, framed = false, titleHidden = false } = props;
+  return <SectionTitle id={headingId} title={title} level={headingLevel} collapsible={collapsible} open={open} framed={framed} hidden={titleHidden} />;
+}
+
+/** The heading, then its badges (`titleAside`) and the block's filters on its line, left-aligned. */
+function TitleRow({ props, headingId, open }: SectionHeadProps) {
+  const { titleAside, filters } = props;
+  const heading = <SectionHeading props={props} headingId={headingId} open={open} />;
+  if (!titleAside && !filters) return hasCardHead(props) ? <div className="flex min-h-8 items-center">{heading}</div> : heading;
   return (
-    <div className="min-w-0 space-y-1">
-      {titleAside ? (
-        <div className={framed ? 'flex min-w-0 flex-wrap items-center gap-2' : 'flex items-center gap-1.5'}>
-          {heading}
-          {titleAside}
+    <div className={cn('flex min-w-0 flex-wrap items-center', props.framed || filters ? 'gap-2' : 'gap-1.5', hasCardHead(props) && 'min-h-8')}>
+      {heading}
+      {titleAside}
+      {filters && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="section-filters">
+          {filters}
         </div>
-      ) : (
-        heading
       )}
-      {description && <div className="text-sm text-muted-foreground">{description}</div>}
     </div>
   );
 }
 
-/** With the title hidden there is no title to follow: the "?" closes the head row, centred on its first line. */
-function TrailingHelp({ props }: { props: SectionProps }) {
-  if (!props.titleHidden || !props.help) return null;
+/** The title row, then the description: the part of the head that shrinks and wraps. */
+function TitleGroup({ props, headingId, open }: SectionHeadProps) {
   return (
-    <div className="flex h-8 shrink-0 items-center">
-      <CardHelp cardTitle={props.title} content={props.help} />
+    <div className={cn('min-w-0 space-y-1', props.actionsBesideHelp && props.help && 'flex-1')}>
+      <TitleRow props={props} headingId={headingId} open={open} />
+      {props.description && <div className="text-sm text-muted-foreground">{props.description}</div>}
+    </div>
+  );
+}
+
+/** The head's right end (owner 14 Dec 2026): the "?", then the "!" glyphs, then the actions; null when it has none. */
+function HeadEnd({ props }: { props: SectionProps }) {
+  const { title, help, notices, actions, actionsBesideHelp } = props;
+  if (!help && !notices && !actions) return null;
+  const keepLine = Boolean(actionsBesideHelp && help);
+  return (
+    <div className={cn('flex items-center gap-2', keepLine ? 'shrink-0' : 'ms-auto flex-wrap', hasCardHead(props) && 'min-h-8')} data-testid="section-head-end">
+      {help && <CardHelp cardTitle={title} content={help} />}
+      {notices && (
+        <span className="inline-flex items-center gap-2 empty:hidden" data-testid="section-notices">
+          {notices}
+        </span>
+      )}
+      {actions}
     </div>
   );
 }
 
 /**
- * The head row. With a help button or a frame it has the card-header geometry (UI review X4, 10.13): the title (with its
- * "?") and the actions shrink and wrap. Without either, the head is as it always was.
+ * The head row (owner 14 Dec 2026, every card head alike): the title, its badges and the filters at the start; the "?",
+ * the "!" and the actions at the right end, so no glyph trails the title. `actionsBesideHelp` keeps the end on the
+ * title's line at every width (UI review 53.5): only the title wraps.
  */
 function SectionHead({ props, headingId, open }: SectionHeadProps) {
-  if (props.actionsBesideHelp && props.help) return <InlineActionsHead props={props} headingId={headingId} open={open} />;
-  const actions = props.actions && <div className="flex flex-wrap items-center gap-2">{props.actions}</div>;
-  if (!props.help && !props.framed) {
-    return (
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <TitleGroup props={props} headingId={headingId} open={open} />
-        {actions}
-      </div>
-    );
-  }
+  const keepLine = Boolean(props.actionsBesideHelp && props.help);
   return (
-    <div className="flex items-start gap-x-3" data-testid="section-head">
-      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <TitleGroup props={props} headingId={headingId} open={open} />
-        {actions}
-      </div>
-      <TrailingHelp props={props} />
-    </div>
-  );
-}
-
-/** The opt-in head of `actionsBesideHelp` (UI review 53.5): the title wraps, the actions never leave its line. */
-function InlineActionsHead({ props, headingId, open }: SectionHeadProps) {
-  return (
-    <div className="flex items-start gap-x-3" data-testid="section-head">
-      <div className="flex min-h-8 min-w-0 flex-1 items-center">
-        <TitleGroup props={props} headingId={headingId} open={open} />
-      </div>
-      {props.actions && <div className="flex shrink-0 items-center gap-2">{props.actions}</div>}
-      <TrailingHelp props={props} />
+    <div
+      className={keepLine ? 'flex items-start gap-x-3' : 'flex flex-wrap items-start justify-between gap-x-4 gap-y-2'}
+      data-testid={hasCardHead(props) ? 'section-head' : undefined}
+    >
+      <TitleGroup props={props} headingId={headingId} open={open} />
+      <HeadEnd props={props} />
     </div>
   );
 }
@@ -176,9 +178,10 @@ function CornerHead({ props, headingId }: Omit<SectionHeadProps, 'open'>) {
   return (
     <>
       <SectionTitle id={headingId} title={props.title} level={props.headingLevel ?? 2} collapsible={false} open framed={Boolean(props.framed)} hidden />
-      {props.help && (
-        <div className={props.framed ? CORNER_HELP_CLASS : 'mb-1 flex justify-end'} data-testid="corner-help">
-          <CardHelp cardTitle={props.title} content={props.help} />
+      {(props.help || props.notices) && (
+        <div className={props.framed ? CORNER_HELP_CLASS : 'mb-1 flex justify-end gap-2'} data-testid="corner-help">
+          {props.help && <CardHelp cardTitle={props.title} content={props.help} />}
+          {props.notices}
         </div>
       )}
     </>
@@ -186,9 +189,9 @@ function CornerHead({ props, headingId }: Omit<SectionHeadProps, 'open'>) {
 }
 
 /** The frame, with room on top for a corner "?" when the head row is dropped; unframed sections only space their parts. */
-function sectionClass({ framed, help }: SectionProps, bare: boolean): string {
+function sectionClass({ framed, help, notices }: SectionProps, bare: boolean): string {
   if (!framed) return 'space-y-3';
-  return cn(FRAMED_CLASS, bare && help && CORNER_FRAME_CLASS);
+  return cn(FRAMED_CLASS, bare && Boolean(help || notices) && CORNER_FRAME_CLASS);
 }
 
 /**

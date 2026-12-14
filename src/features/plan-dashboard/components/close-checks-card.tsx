@@ -53,7 +53,7 @@ export function CloseChecksCard({ view, shown, timezone }: CloseChecksCardProps)
   const otStatus = isDeclared ? otStatusLines(view) : [];
   return (
     <div className="space-y-4">
-      <ReportCard title="Close checks" testId="close-checks" splitHead help={help}>
+      <ReportCard title="Close checks" testId="close-checks" help={help}>
         <ul className="text-sm">
           <ViewCheck check={calculatedCheck(view)} />
           <ViewCheck check={currentCheck(view)} />

@@ -49,7 +49,7 @@ export function CauseReportPage() {
     <ReliabilityFrame title="Recurring causes">
       <CauseReportBand filters={filters} onChange={change} />
       <ReportLookContext.Provider value={RELIABILITY_LOOK}>
-        <ReportCard title="Top recurring causes" titleHidden actions={toggle} help={help}>
+        <ReportCard title="Top recurring causes" titleHidden filters={toggle} help={help}>
           <DataState
             state={dataStateOf(query, { isEmpty: report !== undefined && report.items.length === 0 })}
             detail={report?.items.length === 0 ? EMPTY_TEXT : undefined}

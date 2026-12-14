@@ -2194,3 +2194,9 @@ Context: a rolling 8760 h "1 year" touches 13 calendar months, so a monthly char
 - 24 h, 7 days and 30 days stay rolling (minute-stable). The header's Custom range and a page's own dates are unchanged. Reports still cut the window to whole production days that ended by now (DECISIONS 2026-10-19).
 - One shared function turns the header window into dates: `presetBounds` in `src/features/ux-kit/global-window/window-bounds.ts`, with the plant clock from `usePlantMonthClock()`; every reader of the header window uses it (Downtime, Event Hub, Reports and PLA analytics, the Overview dashboard, Period accounting). Until the plant clock answers, a month preset is its rolling length.
 - Monthly trend axes (`trendSpan`, Downtime trends and the dashboard's plan trend) take the months of the window's production days, so a 1-year window gives exactly 12 slots.
+
+## 2026-12-14 — Card heads: "?" and "!" at the right end (owner review)
+- Every card head reads [title][badges][the card's filters] ……… [?][!][the card's own action buttons]; no "?" or "!" right after a title. The Loss valuation slim head is the one behaviour of `ReportCard` (PLA), the Downtime report card and the framed/help `Section` (`splitHead` is accepted and ignored).
+- Shared props: `filters` (left, after the badges) on `ReportCard`, `AnalyticsCard`, the Downtime `ReportCard` and `Section`; `notices` (the "!" glyphs, right end) on `Section`; `titleAside` on `Section` keeps badges only. Selects and toggles that change what a card shows are filters; buttons and links are actions.
+- Horizontal bar charts (Loss valuation, Loss tree, Downtime causes) size the name column to the names drawn (48–220 px), so short names start the plot near the card edge.
+- A Downtime page without views and at most three filters (Reliability: Units, Revision) puts them top right in the page header, no filter row.

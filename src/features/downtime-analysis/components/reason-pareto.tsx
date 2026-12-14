@@ -72,7 +72,6 @@ export function ReasonPareto(props: ReasonParetoProps) {
       <ReportCard
         title={reasonCardTitle(filters.metric)}
         titleHidden
-        splitHead
         status={cardStatus(response, filters.approvedOnly)}
         help={reasonHelp(filters.metric)}
         notices={notices}

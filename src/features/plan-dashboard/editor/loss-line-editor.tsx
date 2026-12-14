@@ -132,7 +132,6 @@ export function LossLineEditorContent({ view, timezone, readOnly = false, editor
     <ReportCard
       title="Loss lines"
       testId="loss-line-editor"
-      splitHead
       attributes={{ 'data-dirty': String(editor.draft.dirty) }}
       badge={unsaved ? <StatusBadge tone="warning" title="The figures are the last saved state; they are recalculated on save." data-testid="lines-unsaved">Unsaved</StatusBadge> : null}
       actions={readOnly ? undefined : <HeadActions view={view} editor={editor} dialogs={dialogs} />}

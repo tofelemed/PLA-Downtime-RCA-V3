@@ -30,13 +30,13 @@ afterEach(() => {
 });
 
 describe('page 28: header and card (rulings 1–5)', () => {
-  it('new: the eyebrow and "New task", no breadcrumb; one card "Details" with its help after the title and the titled parts', async () => {
+  it('new: the eyebrow and "New task", no breadcrumb; one card "Details" with its help at the head’s right end and the titled parts', async () => {
     stubTasks();
     renderTasks('/tasks/new');
     const header = screen.getByRole('heading', { level: 1, name: 'New task' }).closest('header') as HTMLElement;
     expect(within(header).getByText('Asset reliability')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(within(head()).getByTestId('title-help')).toContainElement(within(head()).getByRole('button', { name: 'About this card: Details' }));
+    expect(within(head()).getByTestId('section-head-end')).toContainElement(within(head()).getByRole('button', { name: 'About this card: Details' }));
     expect(within(card()).getByRole('group', { name: 'Task' })).toBeInTheDocument();
     expect(within(card()).getByRole('group', { name: 'Assignment and status' })).toBeInTheDocument();
     expect(within(card()).queryByRole('group', { name: 'Linked record' })).toBeNull();
