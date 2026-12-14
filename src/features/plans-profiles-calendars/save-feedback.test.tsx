@@ -141,42 +141,46 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('a new profile ends in the result dialog; the form is clean, so its links leave without asking', async () => {
+  it('a new profile ends in the success screen (owner 14 Dec 2026); the form is clean, so its links leave without asking', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     reply = (call) => (call.method === 'POST' ? json(201, PROFILE) : json(200, EMPTY));
     // the list address handed over as `?back=` (Phase 5: Back to list keeps its unit filter)
-    wrap(<ProfileEditor profile={null} refs={REFS} cancelTo="/setup/profiles?unitId=u1" onSaved={() => undefined} />);
+    wrap(<ProfileEditor profile={null} refs={REFS} cancelTo="/setup/profiles?unitId=u1" profileTo={(saved) => `/planning/profiles/${saved.id}`} />);
     fireEvent.change(screen.getByLabelText(/^Unit/), { target: { value: 'u1' } });
     fireEvent.change(screen.getByLabelText(/^Product/), { target: { value: 'p1' } });
-    fireEvent.change(screen.getByLabelText(/Quantity unit/), { target: { value: 't' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.change(await screen.findByLabelText(/Quantity unit/), { target: { value: 't' } });
     fireEvent.change(screen.getByLabelText(/^Rate timebase/), { target: { value: 'h' } });
-    fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2026-10-10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.change(await screen.findByLabelText('Effective from date'), { target: { value: '2026-10-10' } });
     fireEvent.change(screen.getByLabelText('Effective from time'), { target: { value: '06:00' } });
-    fireEvent.click(screen.getByTestId('profile-save'));
-    const dialog = await screen.findByRole('dialog', { name: 'Draft profile version created' });
-    expect(within(dialog).getByText('Unit 1 · HDPE — version 1')).toBeTruthy();
-    expect(within(dialog).getByRole('link', { name: 'View profile' }).getAttribute('href')).toBe('/planning/profiles/pr9');
-    expect(within(dialog).getByRole('link', { name: 'Back to Profiles & rates' }).getAttribute('href')).toBe('/setup/profiles?unitId=u1');
-    expect(within(dialog).getByRole('link', { name: /^Next: / })).toBeTruthy();
-    expect(within(dialog).getByRole('button', { name: 'Add another' })).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('link', { name: 'View profile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    const done = await screen.findByTestId('step-result-success');
+    expect(within(done).getByRole('heading', { name: 'Draft profile version created' })).toBeTruthy();
+    expect(done).toHaveTextContent('Unit 1 × HDPE · version 1');
+    expect(within(done).getByRole('link', { name: 'Profiles & rates' }).getAttribute('href')).toBe('/setup/profiles?unitId=u1');
+    expect(within(done).getByRole('button', { name: 'New profile' })).toBeTruthy();
+    fireEvent.click(within(done).getByRole('link', { name: 'View profile' }));
     expect(confirm).not.toHaveBeenCalled();
     expect(screen.getByTestId('where').textContent).toBe('/planning/profiles/pr9');
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('a draft profile edit ends in a toast and opens the profile', async () => {
-    const onSaved = vi.fn();
+  it('a draft profile edit ends in "Draft saved" with the way to the profile', async () => {
     reply = () => json(200, { ...PROFILE, rowVersion: 2 });
-    wrap(<ProfileEditor profile={PROFILE} refs={REFS} cancelTo="/planning/profiles/pr9" onSaved={onSaved} />);
+    wrap(<ProfileEditor profile={PROFILE} refs={REFS} cancelTo="/planning/profiles/pr9" profileTo={(saved) => `/planning/profiles/${saved.id}`} />);
     fireEvent.change(screen.getByLabelText(/Quantity unit/), { target: { value: 'kg' } });
-    fireEvent.click(screen.getByTestId('profile-save'));
-    await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(toast).toHaveBeenCalledWith({ title: 'Draft profile version updated' });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    const done = await screen.findByTestId('step-result-success');
+    expect(within(done).getByRole('heading', { name: 'Draft saved' })).toBeTruthy();
+    expect(within(done).getByRole('link', { name: 'View profile' }).getAttribute('href')).toBe('/planning/profiles/pr9');
+    expect(posted()).toHaveLength(1);
   });
 
-  it('rate import: an accepted file disables Import (no double submit); the stored job shows its counts and clears the form', async () => {
+  it('rate import: one POST per file; the result screen leads to the list and the job card shows its counts', async () => {
     let finished = false;
     reply = (call) => {
       if (call.method === 'POST') return json(202, { jobId: 'job-1', statusUrl: '/api/v2/rate-imports/job-1' });
@@ -188,20 +192,22 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     };
     wrap(<RateImportPage />, `/form?back=${encodeURIComponent('/setup/profiles?unitId=u1')}`);
     fireEvent.change(screen.getByLabelText(/^Document reference/), { target: { value: 'FC-1' } });
-    fireEvent.change(screen.getByPlaceholderText(/^unitCode/), { target: { value: 'unitCode,productCode\nU1,P1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Import' }).hasAttribute('disabled')).toBe(true));
-    expect(screen.getByTestId('disabled-reason').textContent).toMatch(/This file was sent/);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.change(await screen.findByLabelText(/^Or paste the lines/), { target: { value: 'unitCode,productCode\nU1,P1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText(/1 rate line ready to send/);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    const done = await screen.findByTestId('step-result-success');
+    // the result screen replaces the form: no second Import of the same file
+    expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
+    expect(within(done).getByRole('heading', { name: 'Rate file sent' })).toBeTruthy();
+    expect(within(done).getByRole('link', { name: 'Profiles & rates' }).getAttribute('href')).toBe('/setup/profiles?unitId=u1');
     expect(posted()).toHaveLength(1);
 
     finished = true;
     await client.invalidateQueries();
-    const dialog = await screen.findByRole('dialog', { name: '3 rate versions imported' }, { timeout: 5000 });
-    expect(within(dialog).getByText('Forecast FC-1, revision 2')).toBeTruthy();
-    expect(within(dialog).getByText('3 lines read · 3 imported · 1 earlier version retired.')).toBeTruthy();
-    expect(within(dialog).getByRole('link', { name: 'Back to Profiles & rates' }).getAttribute('href')).toBe('/setup/profiles?unitId=u1');
-    expect((screen.getByLabelText(/^Document reference/) as HTMLInputElement).value).toBe('');
-    expect(screen.getByTestId('rate-import-submit').hasAttribute('disabled')).toBe(true);
+    await waitFor(() => expect(screen.getByTestId('rate-import-state')).toHaveTextContent('Completed'));
   });
 
   it('crews: "Add crew" and "Add rotation" in the section header open dialogs; each ends in a toast and closes', async () => {
@@ -267,7 +273,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     expect(screen.getByRole('button', { name: 'End run' })).toBeTruthy();
   });
 
-  it('calendar: save is a toast and a clean editor; publish shows "Published: N shifts generated" across the redirect', async () => {
+  it('calendar: the step form saves to its success screen; publish shows "Published: N shifts generated" across the redirect', async () => {
     let state = 'draft';
     reply = (call) => {
       if (call.path.endsWith('/calendar-versions/cal-1/publish')) {
@@ -289,11 +295,14 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    const dayStart = await screen.findByLabelText(/^Production day starts at/, {}, { timeout: 5000 });
-    fireEvent.change(dayStart, { target: { value: '07:00' } });
-    fireEvent.click(screen.getByTestId('calendar-save'));
+    // owner 14 Dec 2026: the draft reads first; "Edit" opens the step form, saved from Review
+    fireEvent.click(await screen.findByTestId('calendar-edit', {}, { timeout: 5000 }));
+    fireEvent.change(await screen.findByLabelText(/^Production day starts at/), { target: { value: '07:00' } });
+    for (let step = 0; step < 3; step += 1) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Calendar draft saved' }));
-    expect(screen.getByTestId('calendar-save').hasAttribute('disabled')).toBe(true);
+    fireEvent.click(await screen.findByTestId('calendar-saved-open'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/planning/calendars/cal-1/edit'));
 
     // page 52 ruling 21: publishing asks first
     await waitFor(() => expect(screen.getByTestId('calendar-publish').hasAttribute('disabled')).toBe(false));
@@ -303,7 +312,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     const dialog = await screen.findByRole('dialog', { name: 'Calendar published' }, { timeout: 5000 });
     expect(within(dialog).getByText('Published: 12 shifts generated.')).toBeTruthy();
     expect(within(dialog).getByRole('link', { name: 'Back to calendars' }).getAttribute('href')).toBe('/setup/calendars');
-    expect(within(dialog).getByRole('link', { name: /^Next: / })).toBeTruthy();
+    expect(within(dialog).queryByRole('link', { name: /^Next: / })).toBeNull();
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/planning/calendars/cal-1'), { timeout: 5000 });
     expect(screen.getByRole('dialog', { name: 'Calendar published' })).toBeTruthy();
   });

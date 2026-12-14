@@ -1,38 +1,45 @@
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import type { ProfileView } from '@/api/v2/types/profiles';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { ProfilesAreaTabs } from '../components/profiles-area-tabs';
+import { ShiftsRatesSubLayout } from '../components/shifts-rates-layout';
 import { usePlanningRefs } from '../hooks/use-planning-refs';
 import { useProfile } from '../hooks/use-profile-reads';
 import { useProfilesBack } from '../hooks/use-profiles-back';
-import { ProfileEditor } from './profile-editor';
-import { NotDraftNotice, ProfileFormBand } from './profile-form-band';
+import { ProfileEditor, type ProfileEditorProps } from './profile-editor';
+import { NotDraftNotice } from './profile-form-band';
+import { profileName } from '../model/profile-name';
 
-/** `/planning/profiles/new` (page 53 ruling 16): eyebrow and "New profile"; Cancel returns to the list as it was left. */
+/** The saved profile's page, the list address kept (`?back=`). */
+const profilePath = (search: string) => (saved: ProfileView) => `/planning/profiles/${saved.id}${search}`;
+
+/** `/planning/profiles/new` (owner 14 Dec 2026): "Shifts & rates › New profile", a step form; Cancel returns to the list as it was left. */
 export function NewProfilePage() {
   const refs = usePlanningRefs();
-  const navigate = useNavigate();
   const { search } = useLocation();
   const back = useProfilesBack();
   return (
-    <Page>
-      <PageHeader eyebrow="Configuration" title="New profile" breadcrumbs={false} />
-      <ProfilesAreaTabs current="profiles" unitId={back.unitId} />
-      <ProfileEditor profile={null} refs={refs} cancelTo={back.to} onSaved={(saved) => navigate(`/planning/profiles/${saved.id}${search}`)} />
-    </Page>
+    <ShiftsRatesSubLayout parentTo={back.to} title="New profile">
+      <ProfileEditor profile={null} refs={refs} cancelTo={back.to} profileTo={profilePath(search)} />
+    </ShiftsRatesSubLayout>
   );
 }
 
+/** A draft's step form; any other version shows why it is not edited. */
+function EditBody(props: ProfileEditorProps & { profile: ProfileView }) {
+  if (props.profile.state !== 'draft') return <NotDraftNotice profile={props.profile} />;
+  return <ProfileEditor key={props.profile.id} {...props} />;
+}
+
 /**
- * `/planning/profiles/:profileId/edit` (page 53 rulings 16, 17): eyebrow and "Edit draft", the read-only band, then the
- * Details form for a draft, or the notice in place of the form for a version that is not a draft ("Profile ↗" at the
- * band's end). The list address stays in `?back=`.
+ * `/planning/profiles/:profileId/edit` (owner 14 Dec 2026): "Shifts & rates › Edit <unit × product>", the draft's step
+ * form, or the notice in place of the form for a version that is not a draft ("Profile" top right). The list address
+ * stays in `?back=`.
  */
 export function EditProfilePage() {
   const { profileId = null } = useParams();
   const { search } = useLocation();
-  const navigate = useNavigate();
   const refs = usePlanningRefs();
   const profile = useProfile(profileId);
   const list = useProfilesBack();
@@ -40,22 +47,18 @@ export function EditProfilePage() {
   const state = dataStateOf(profile);
   const shown = profile.data;
   const draft = shown?.state === 'draft';
+  const exit = shown && !draft && (
+    <Button asChild variant="secondary" data-testid="profile-exit">
+      <Link to={back}>Profile</Link>
+    </Button>
+  );
   return (
-    <Page>
-      <PageHeader eyebrow="Configuration" title="Edit draft" breadcrumbs={false} />
-      <ProfilesAreaTabs current="profiles" unitId={list.unitId} />
+    <ShiftsRatesSubLayout parentTo={list.to} title={shown ? `Edit ${profileName(shown, refs)} · version ${shown.version}` : 'Edit draft'} actions={exit || undefined}>
       {state === 'ready' && shown ? (
-        <>
-          <ProfileFormBand profile={shown} refs={refs} exitTo={draft ? null : back} />
-          {draft ? (
-            <ProfileEditor key={`${shown.id}-${shown.rowVersion}`} profile={shown} refs={refs} cancelTo={back} onSaved={(saved) => navigate(`/planning/profiles/${saved.id}${search}`)} />
-          ) : (
-            <NotDraftNotice profile={shown} />
-          )}
-        </>
+        <EditBody profile={shown} refs={refs} cancelTo={back} profileTo={profilePath(search)} />
       ) : (
         <DataState state={state} error={profile.error} onRetry={() => void profile.refetch()} />
       )}
-    </Page>
+    </ShiftsRatesSubLayout>
   );
 }

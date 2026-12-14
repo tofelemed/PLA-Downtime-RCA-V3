@@ -2,14 +2,15 @@ import type { WeekStart } from '@/api/v2/types/administration';
 import type { CalendarVersionView, Holiday, ScheduleExclusion, ShiftTemplate } from '@/api/v2/types/calendars';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { EXCLUSION_KIND_LABELS, HOLIDAY_TREATMENT_LABELS, labelOf } from '@/features/ux-kit/labels';
-import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
 import { formatShortDate, formatShortDateTime } from '@/lib/dates/short-date';
+import { TableCard } from '../components/table-card';
+import { detailsHelp } from '../model/calendar-help';
 import { daysWords } from '../model/calendar-days';
 import { shiftEndText } from '../model/calendar-words';
 
-/** The Shifts card of a stored version (ruling 17): Name · Start · End · Days, stacked on a phone. */
+/** The Shifts card of a stored version (ruling 17): Name · Start · End · Days, stacked on a phone; the end rule in its "?". */
 export function ShiftsCard({ version, weekStart }: { version: CalendarVersionView; weekStart: WeekStart }) {
   const wide = useMediaQuery('(min-width: 640px)', true);
   const days = (s: ShiftTemplate) => daysWords(s.daysOfWeek, weekStart);
@@ -22,11 +23,11 @@ export function ShiftsCard({ version, weekStart }: { version: CalendarVersionVie
       ]
     : [{ id: 'shift', header: 'Shift', cell: (s) => <StackedCell lines={[{ parts: [s.name], tone: 'strong' }, { parts: [`${s.startLocal} – ${shiftEndText(s)}`], keepWhole: true }, { parts: [days(s)], tone: 'muted' }]} /> }];
   return (
-    <Section framed title="Shifts">
+    <TableCard title="Shifts" help={detailsHelp()}>
       <div data-testid="shift-templates">
         <DataTable caption="Shifts" columns={columns} rows={version.shiftTemplates} getRowKey={(s) => s.name} empty={{ title: 'No shifts', text: 'No shifts.' }} />
       </div>
-    </Section>
+    </TableCard>
   );
 }
 
@@ -61,13 +62,13 @@ function ExclusionsTable({ exclusions, timezone }: { exclusions: ScheduleExclusi
 
 /**
  * The Holidays and exclusions card of a stored version (ruling 16, UI review 52.3): one muted line, "No holidays or
- * exclusions.", when both lists are empty; otherwise each list under its caption ("Holidays"; "Exclusions, on the
- * calendar's clock (zone)"), an empty one as one muted line instead of an empty-state panel.
+ * exclusions.", when both lists are empty; otherwise each list under its caption ("Holidays"; "Exclusions (zone)", on
+ * the calendar's clock), an empty one as one muted line instead of an empty-state panel.
  */
 export function HolidaysCard({ version }: { version: CalendarVersionView }) {
   const empty = version.holidays.length === 0 && version.exclusions.length === 0;
   return (
-    <Section framed title="Holidays and exclusions">
+    <TableCard title="Holidays and exclusions">
       {empty ? (
         <p className={NONE_CLASS} data-testid="holidays-none">
           No holidays or exclusions.
@@ -79,11 +80,11 @@ export function HolidaysCard({ version }: { version: CalendarVersionView }) {
             <HolidaysTable holidays={version.holidays} />
           </div>
           <div className="space-y-1" data-testid="exclusions">
-            <p className={NONE_CLASS}>Exclusions, on the calendar’s clock ({version.timezone})</p>
+            <p className={NONE_CLASS}>Exclusions ({version.timezone})</p>
             <ExclusionsTable exclusions={version.exclusions} timezone={version.timezone} />
           </div>
         </div>
       )}
-    </Section>
+    </TableCard>
   );
 }

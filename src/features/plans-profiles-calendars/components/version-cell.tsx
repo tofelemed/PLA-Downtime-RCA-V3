@@ -23,23 +23,52 @@ export interface VersionCellProps {
   marker?: (children: ReactNode) => ReactNode;
 }
 
-/**
- * One version in a table (page 53 ruling 5, X-4): "Version 2" with its state badge, or "In force" in its place from the
- * server's mark (UI review 51.4), and "Imported" (a neutral badge) for an imported rate; who drafted and approved it in
- * the cell's `title`.
- */
-export function VersionCell({ version, timezone, marker }: VersionCellProps) {
-  const people = usePeopleLine(version, timezone);
-  const cell = (
-    <span className="inline-flex flex-wrap items-center gap-1.5" title={people || undefined} data-testid="version-cell">
-      <span className="whitespace-nowrap">Version {version.version}</span>
+/** The version's badges: its state, or "In force" in its place from the server's mark, and "Imported" for an imported rate. */
+function StateBadges({ version }: { version: VersionCellVersion }) {
+  return (
+    <>
       <VersionStateBadge state={version.state} inForce={version.inForce === true} />
       {version.source === 'import' && (
         <StatusBadge tone="neutral" data-testid="imported">
           Imported
         </StatusBadge>
       )}
+    </>
+  );
+}
+
+/**
+ * One version in a table (page 53 ruling 5, X-4): "Version 2" with its state badge, or "In force" in its place from the
+ * server's mark (UI review 51.4), and "Imported" (a neutral badge) for an imported rate; who drafted and approved it in
+ * the cell's `title`. The stacked phone rows use it; the wide tables split it (`VersionNumberCell`, `VersionStateCell`).
+ */
+export function VersionCell({ version, timezone, marker }: VersionCellProps) {
+  const people = usePeopleLine(version, timezone);
+  const cell = (
+    <span className="inline-flex flex-wrap items-center gap-1.5" title={people || undefined} data-testid="version-cell">
+      <span className="whitespace-nowrap">Version {version.version}</span>
+      <StateBadges version={version} />
     </span>
   );
   return <>{marker ? marker(cell) : cell}</>;
+}
+
+/** The Version column of a wide table (owner 14 Dec 2026: one value per cell): "Version 2", who drafted and approved it on hover. */
+export function VersionNumberCell({ version, timezone, marker }: VersionCellProps) {
+  const people = usePeopleLine(version, timezone);
+  const cell = (
+    <span className="whitespace-nowrap" title={people || undefined} data-testid="version-cell">
+      Version {version.version}
+    </span>
+  );
+  return <>{marker ? marker(cell) : cell}</>;
+}
+
+/** The State column of a wide table: the state badge (or "In force") and "Imported", on one row. */
+export function VersionStateCell({ version }: { version: VersionCellVersion }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" data-testid="version-state-cell">
+      <StateBadges version={version} />
+    </span>
+  );
 }

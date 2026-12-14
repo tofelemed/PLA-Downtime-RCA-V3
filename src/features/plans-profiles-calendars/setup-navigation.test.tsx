@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -69,19 +69,15 @@ describe('Setup sub-pages keep the list context', () => {
     expect(screen.getByTestId('profile-new')).toHaveAttribute('href', `/planning/profiles/new?${back('/setup/profiles?unitId=u1&productId=p1')}`);
   });
 
-  it('profile page: "Back to Profiles & rates" returns to the filtered list; the area tab row stays, Profiles & rates highlighted', () => {
+  it('profile page: the parent link "Shifts & rates" returns to the filtered list (owner 14 Dec 2026)', () => {
     wrap(<ProfilePage />, `/planning/profiles/pr9?${back('/setup/profiles?unitId=u1&productId=p1')}`, '/planning/profiles/:profileId');
-    // page 53 ruling 11: "All profiles" at the band's end; the tab row highlights "Profiles"
-    expect(screen.getByTestId('profile-list-exit')).toHaveAttribute('href', '/setup/profiles?unitId=u1&productId=p1');
-    expect(screen.getByTestId('profile-list-exit')).toHaveTextContent('All profiles');
-    const row = screen.getByRole('navigation', { name: 'Pages of this setup area' });
-    expect(within(row).getByRole('link', { current: 'page' })).toHaveTextContent('Profiles');
-    expect(within(row).getByRole('link', { name: 'Streams' })).toHaveAttribute('href', '/setup/profiles?tab=streams&unitId=u1');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/setup/profiles?unitId=u1&productId=p1');
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Shifts & rates');
   });
 
   it('profile page without a list address goes back to the list; a foreign address is ignored', () => {
     wrap(<ProfilePage />, `/planning/profiles/pr9?${back('/admin')}`, '/planning/profiles/:profileId');
-    expect(screen.getByTestId('profile-list-exit')).toHaveAttribute('href', '/setup/profiles');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/setup/profiles');
   });
 
   it('calendars: the unit is in the URL; a new version returns to the same unit on Back and Cancel', async () => {
@@ -90,9 +86,9 @@ describe('Setup sub-pages keep the list context', () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(String(input).includes('/units') ? units : EMPTY), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     // page 52 ruling 4: "New calendar version" is in the Calendar versions card head
     const { unmount } = wrap(<CalendarsView />, '/setup/calendars', '/setup/calendars');
-    const band = screen.getByRole('group', { name: 'Calendar' });
-    fireEvent.click(within(band).getByRole('button', { name: 'Open the calendar of list' }));
-    fireEvent.click(await within(band).findByRole('option', { name: 'Unit 1 · U1' }));
+    // owner 14 Dec 2026: the "Calendar of" search field is in the Calendar versions card head
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the calendar of list' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Unit 1 · U1' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1'));
     expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1');
     expect(screen.getByTestId('calendar-new')).toHaveAttribute('href', `/planning/calendars/new?unitId=u1&${back('/setup/calendars?unitId=u1')}`);
@@ -100,7 +96,9 @@ describe('Setup sub-pages keep the list context', () => {
     // page 52 ruling 14: no back button on the version pages; Cancel returns to the same unit
     wrap(<NewCalendarVersionPage />, `/planning/calendars/new?unitId=u1&${back('/setup/calendars?unitId=u1')}`, '/planning/calendars/new');
     // the editor opens once the plant clock has answered (its day start seeds a new version, Task 1.8a)
-    expect(await screen.findByTestId('calendar-cancel')).toHaveAttribute('href', '/setup/calendars?unitId=u1');
+    expect(await screen.findByTestId('page-parent')).toHaveAttribute('href', '/setup/calendars?unitId=u1');
     expect(screen.queryByTestId('page-back')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1'));
   });
 });

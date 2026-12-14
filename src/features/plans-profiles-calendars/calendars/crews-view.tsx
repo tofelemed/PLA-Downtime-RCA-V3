@@ -5,18 +5,17 @@ import { useCrewRotations, useCrews } from '@/api/v2/queries/calendars';
 import type { CrewRotationView } from '@/api/v2/types/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
-import { PageBand } from '@/features/ux-kit/band';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
 import { DataState } from '@/features/ux-kit/data-state';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useShowsSites, useSitesStatus, useSiteWords, type SitesStatus } from '@/features/ux-kit/use-shows-sites';
 import { useCalendarPreference } from '@/lib/dates';
 import { plantToday } from '@/lib/dates/zoned-time';
 import { ActionIcon } from '@/lib/icons';
 import type { Option } from '../components/native-select';
+import { TableCard } from '../components/table-card';
 import { usePlanningRefs } from '../hooks/use-planning-refs';
 import { useSearchParam } from '../hooks/use-unit-param';
 import { effectiveListText, listDay } from '../model/calendar-dates';
@@ -74,12 +73,12 @@ function BySite({ sites, children }: { sites: SitesStatus; children: ReactNode }
   return <>{children}</>;
 }
 
-/** "Add crew" (outline) and "Add rotation" (primary), its reason after it until a crew exists (ruling 10). */
+/** "Add crew" (grey) and "Add rotation" (primary), its reason on hover until a crew exists (ruling 10). */
 function AddActions({ hasCrews, crewsKnown, onAdd }: { hasCrews: boolean; crewsKnown: boolean; onAdd: (what: Adding) => void }) {
   const missing = crewsKnown ? NO_CREW : CREWS_UNKNOWN;
   return (
     <>
-      <Button type="button" size="sm" variant="outline" className="whitespace-nowrap" onClick={() => onAdd('crew')} data-testid="crew-add">
+      <Button type="button" size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => onAdd('crew')} data-testid="crew-add">
         <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Add crew
       </Button>
@@ -93,9 +92,9 @@ function AddActions({ hasCrews, crewsKnown, onAdd }: { hasCrews: boolean; crewsK
 }
 
 /**
- * The Crews view (page 52 rulings 9–11): the band chooses a crew (`?crewId=`, kept on reload); the "Rotations" card
- * holds "Add crew" and "Add rotation" for calendar writers and its help in the head, then the crew's rotations. Crews
- * belong to the whole site and only label shifts. Dialogs end in a toast; a refusal is the red alert, input kept.
+ * The Crews tab (owner 14 Dec 2026): one "Crew rotations" card, the crew chosen in its head (`?crewId=`, kept on reload),
+ * its "?", "Add crew" and "Add rotation" for calendar writers at the right end; then the crew's rotations. Crews belong to
+ * the whole site and only label shifts. Dialogs end in a toast; a refusal is the red alert, input kept.
  */
 export function CrewsView() {
   const { canWriteCalendars } = useCapabilities();
@@ -115,16 +114,17 @@ export function CrewsView() {
   const nameOf = (id: string) => crewOptions.find((o) => o.value === id)?.label ?? (id ? 'Unknown crew' : CHOOSE);
   const ids = [...new Set(['', ...crewOptions.map((o) => o.value), crewId])];
   return (
-    <div className="space-y-6" data-testid="crew-rotations">
-      {/* one control: the band never folds on a phone (UI review 52.4) */}
-      <PageBand label="Crews">
-        <BandSelect id="crewSelect" label="Crew" value={crewId} options={ids} labelOf={nameOf} onChange={setCrewId} widthClass="sm:w-56" />
-      </PageBand>
-      <Section framed title="Rotations" titleHidden actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} crewsKnown={sitesKnown} onAdd={setAdding} /> : undefined} help={crewsHelp({ showsSites })}>
+    <div data-testid="crew-rotations">
+      <TableCard
+        title="Crew rotations"
+        filters={<BandSelect id="crewSelect" label="Crew" value={crewId} options={ids} labelOf={nameOf} onChange={setCrewId} />}
+        help={crewsHelp({ showsSites })}
+        actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} crewsKnown={sitesKnown} onAdd={setAdding} /> : undefined}
+      >
         <BySite sites={sites}>
           {crewId ? <RotationTable crewId={crewId} timezone={refs.timezone} canWrite={canWriteCalendars} /> : <NoRotations hasCrews={crews.length > 0} />}
         </BySite>
-      </Section>
+      </TableCard>
       {adding === 'crew' && <CrewDialog siteId={siteId} timezone={refs.timezone} onClose={closeDialog} />}
       {adding === 'rotation' && <RotationDialog crewOptions={crewOptions} crewId={crewId} timezone={refs.timezone} onClose={closeDialog} />}
     </div>

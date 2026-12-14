@@ -44,17 +44,9 @@ function Effective({ version, context }: { version: CalendarVersionView; context
 
 function wideColumns(context: CellContext, withZone: boolean): DataTableColumn<CalendarVersionView>[] {
   return [
-    {
-      id: 'version',
-      header: 'Version',
-      nowrap: true,
-      cell: (v) => (
-        <span className="inline-flex flex-wrap items-center gap-2">
-          {versionName(v)}
-          <VersionBadges version={v} />
-        </span>
-      ),
-    },
+    { id: 'version', header: 'Version', nowrap: true, cell: versionName },
+    { id: 'state', header: 'State', nowrap: true, cell: (v) => <VersionBadges version={v} /> },
+    { id: 'dayStart', header: 'Day starts', nowrap: true, cell: (v) => v.operationalDayStart },
     { id: 'effective', header: 'Effective', nowrap: true, cell: (v) => <Effective version={v} context={context} /> },
     { id: 'shifts', header: 'Shifts', nowrap: true, cell: (v) => shiftCountText(v.shiftTemplates.length) },
     ...(withZone ? [{ id: 'zone', header: 'Time zone', cell: (v: CalendarVersionView) => v.timezone }] : []),
@@ -80,8 +72,9 @@ function stackedColumn(context: CellContext, plantZone: string): DataTableColumn
 }
 
 /**
- * Versions of the chosen calendar (page 52 rulings 5, 6): Version with its state and "In force", Effective in the short
- * plant form, Shifts, and Time zone only when a row's zone differs from the plant's; one stacked column on a phone.
+ * Versions of the chosen calendar (owner 14 Dec 2026: one value per cell): Version, State ("In force" in place of the
+ * state), Day starts (the production day start the version owns), Effective in the short plant form, Shifts, and Time
+ * zone only when a row's zone differs from the plant's; one stacked column on a phone.
  * Every row is of the calendar chosen in the band, so the calendar is not repeated per row. 20 per page.
  */
 export function CalendarVersionList({ versions, pager, status, onOpen, plantZone, wide, emptyText }: CalendarVersionListProps) {

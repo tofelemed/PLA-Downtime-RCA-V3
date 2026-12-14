@@ -1,18 +1,19 @@
 import { useId, useState } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
 import { useCalendarPreview } from '@/api/v2/queries/calendars';
+import type { WeekStart } from '@/api/v2/types/administration';
 import type { CalendarPreviewView } from '@/api/v2/types/calendars';
-import { DateInput } from '@/features/ux-kit/date-inputs';
+import { BandSelect } from '@/features/pla-analytics/components/band-select';
+import { DatePickerField } from '@/features/ux-kit/date-inputs';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { DurationText } from '@/features/ux-kit/duration-text';
-import { Section } from '@/features/ux-kit/page-layout';
-import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { formatShortDate } from '@/lib/dates/short-date';
-import { useCalendarPreference } from '@/lib/dates';
-import { FormField } from '../components/form-field';
-import { NativeSelect, type Option } from '../components/native-select';
+import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
+import { plantToday } from '@/lib/dates/zoned-time';
+import type { Option } from '../components/native-select';
 import { RefusalNotice } from '../components/refusal-notice';
+import { TableCard } from '../components/table-card';
 import type { PreviewCandidate } from '../hooks/use-calendar-editor';
 import { shiftCountText } from '../model/calendar-dates';
 import { previewHelp } from '../model/calendar-help';
@@ -25,6 +26,8 @@ export interface CalendarPreviewPanelProps {
   unitOptions: Option[];
   defaultUnitId: string;
   timezone: string;
+  /** the plant's week start, already read by the page: the day calendars open on it at once */
+  weekStart: WeekStart;
 }
 
 /** "Scheduled 3.0 d over 9 shifts (Asia/Tehran, +03:30) · No change from what is stored" — every figure the server's. */
@@ -39,66 +42,73 @@ function ResultLine({ view }: { view: CalendarPreviewView }) {
   );
 }
 
-/** One warning note listing the server's warnings, clock changes first (ruling 20). */
-function PreviewWarnings({ view }: { view: CalendarPreviewView }) {
-  const pref = useCalendarPreference();
-  if (view.warnings.length === 0) return null;
+/** The server's warnings, clock changes first, one line each: the card's "!" (owner 14 Dec 2026), "Check before publishing". */
+function warningLines(view: CalendarPreviewView | undefined, pref: CalendarPreference): string[] {
+  if (!view || view.warnings.length === 0) return [];
   const ordered = [...view.warnings.filter(isDstWarning), ...view.warnings.filter((w) => !isDstWarning(w))];
+  return ['Check before publishing:', ...ordered.map((w) => `${formatShortDate(w.localDate, pref)}${w.shiftName ? ` ${w.shiftName}` : ''}: ${warningText(w)}`)];
+}
+
+interface Choice<T> {
+  value: T;
+  set: (value: T) => void;
+}
+
+interface PreviewFiltersProps {
+  unit: Choice<string>;
+  unitOptions: Option[];
+  days: { from: Choice<string>; to: Choice<string>; weekStart: WeekStart };
+  timezone: string;
+}
+
+/** Unit and the first and last production days (picked from a calendar, opening on the plant today), left in the card head. */
+function PreviewFilters({ unit, unitOptions, days, timezone }: PreviewFiltersProps) {
+  const ids = ['', ...unitOptions.map((o) => o.value)];
+  const nameOf = (id: string) => unitOptions.find((o) => o.value === id)?.label ?? 'Choose a unit';
+  const today = plantToday(timezone);
   return (
-    <WarningNote lead="Check before publishing:" as="div" testId={ordered.some(isDstWarning) ? 'dst-warnings' : 'preview-warnings'}>
-      <ul className="space-y-1">
-        {ordered.map((warning) => (
-          <li key={`${warning.code}-${warning.localDate}-${warning.shiftName}`} data-testid={isDstWarning(warning) ? 'dst-warning' : 'preview-warning'} data-code={warning.code}>
-            {formatShortDate(warning.localDate, pref)}
-            {warning.shiftName ? ` ${warning.shiftName}` : ''}: {warningText(warning)}
-          </li>
-        ))}
-      </ul>
-    </WarningNote>
+    <>
+      <BandSelect id="previewUnit" label="Unit" value={unit.value} options={ids} labelOf={nameOf} onChange={unit.set} />
+      <DatePickerField label="First production day" value={days.from.value} onChange={days.from.set} fallbackDate={today} weekStart={days.weekStart} testId="previewFrom" />
+      <DatePickerField label="Last production day" value={days.to.value} onChange={days.to.set} fallbackDate={days.from.value || today} weekStart={days.weekStart} testId="previewTo" />
+    </>
   );
 }
 
 /**
- * The Preview card (page 52 ruling 20): Unit · First production day · Last production day · "Preview", which runs the
- * server preview of the stored version or of the unsaved edits for up to 62 production days (a click, never on render);
- * the result line, one warning note and the shifts. Nothing is stored.
+ * The Preview card (owner 14 Dec 2026): unit and production days left in its head, "?" and "Preview" at the right end;
+ * "Preview" runs the server preview of the stored version or of the unsaved edits for up to 62 production days (a click,
+ * never on render); the result line, the warnings as the card's one "!", and the shifts. Nothing is stored.
  */
-export function CalendarPreviewPanel({ candidate, unitOptions, defaultUnitId, timezone }: CalendarPreviewPanelProps) {
+export function CalendarPreviewPanel({ candidate, unitOptions, defaultUnitId, timezone, weekStart }: CalendarPreviewPanelProps) {
   const [unitId, setUnitId] = useState(defaultUnitId);
   const [localFrom, setLocalFrom] = useState('');
   const [localTo, setLocalTo] = useState('');
   const preview = useCalendarPreview();
+  const pref = useCalendarPreference();
   const reasonId = useId();
   const blocked = previewBlockedReason({ unitId, localFrom, localTo });
   const run = () => {
     const chosen = candidate();
     if (chosen && !blocked) preview.submit({ unitId, localFrom, localTo, ...chosen }).catch(() => undefined);
   };
+  const action = (
+    <span className="inline-flex" data-testid="calendar-preview-submit">
+      <Button size="sm" variant="secondary" onClick={run} disabled={Boolean(blocked) || preview.isPending} aria-describedby={blocked ? reasonId : undefined} data-testid="calendar-preview-run">
+        Preview
+      </Button>
+      <DisabledReason id={reasonId} reason={blocked} />
+    </span>
+  );
+  const days = { from: { value: localFrom, set: setLocalFrom }, to: { value: localTo, set: setLocalTo }, weekStart };
+  const filters = <PreviewFilters unit={{ value: unitId, set: setUnitId }} unitOptions={unitOptions} days={days} timezone={timezone} />;
   return (
-    <Section framed title="Preview" help={previewHelp()}>
+    <TableCard title="Preview" filters={filters} help={previewHelp()} warn={warningLines(preview.data, pref)} actions={action}>
       <div className="space-y-3" data-testid="calendar-preview">
-        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-          <FormField id="previewUnit" label="Unit">
-            <NativeSelect size="form" id="previewUnit" value={unitId} options={unitOptions} placeholder="Choose a unit" onChange={setUnitId} />
-          </FormField>
-          <DateInput id="previewFrom" label="First production day" value={localFrom} onChange={setLocalFrom} />
-          <DateInput id="previewTo" label="Last production day" value={localTo} onChange={setLocalTo} />
-          {/* the old second step's test id stays on a wrapper of the one button (existing end-to-end specs) */}
-          <span className="inline-flex" data-testid="calendar-preview-submit">
-            <Button variant="outline" onClick={run} disabled={Boolean(blocked) || preview.isPending} aria-describedby={blocked ? reasonId : undefined} data-testid="calendar-preview-run">
-              Preview
-            </Button>
-          </span>
-        </div>
-        {/* the button, then its reason, aligned with it at the row's end (UI review 52.6, the 35.2 order) */}
-        <div className="flex justify-start sm:justify-end" data-testid="calendar-preview-reason">
-          <DisabledReason id={reasonId} reason={blocked} />
-        </div>
         <RefusalNotice error={preview.error} timezone={timezone} />
         {preview.data ? (
           <div className="space-y-2">
             <ResultLine view={preview.data} />
-            <PreviewWarnings view={preview.data} />
             <CalendarPreviewTable preview={preview.data} />
           </div>
         ) : (
@@ -107,6 +117,6 @@ export function CalendarPreviewPanel({ candidate, unitOptions, defaultUnitId, ti
           </p>
         )}
       </div>
-    </Section>
+    </TableCard>
   );
 }

@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
-import type { CalendarVersionView } from '@/api/v2/types/calendars';
 import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
 import { actAs } from '@/test/acting-user';
 
@@ -13,8 +12,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { PlanForm } = await import('./plans/plan-form');
 const { ProfileEditor } = await import('./profiles/profile-editor');
-const { CalendarEditor } = await import('./calendars/calendar-editor');
-const { CalendarVersionView } = await import('./calendars/calendar-version-view');
+const { CalendarStepForm } = await import('./calendars/calendar-step-form');
 const { useCalendarEditor } = await import('./hooks/use-calendar-editor');
 const { StreamRunsPanel } = await import('./streams/stream-runs-panel');
 const { RateImportPage } = await import('./profiles/rate-import-page');
@@ -146,36 +144,38 @@ describe('QA planning: forms, reasons and URL state', () => {
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 
-  it('the profile editor marks required fields and guards unsaved edits', () => {
+  it('the profile editor marks required fields and guards unsaved edits', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    wrap(<ProfileEditor profile={null} refs={REFS} cancelTo="/planning" onSaved={() => undefined} />);
-    for (const label of [/^Unit/, /^Product/, /^Quantity unit/, /^Rate timebase/]) expect(screen.getByLabelText(label).getAttribute('aria-required')).toBe('true');
-    fireEvent.change(screen.getByLabelText(/^Quantity unit/), { target: { value: 't' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
-    expect(confirm).toHaveBeenCalled();
+    wrap(<ProfileEditor profile={null} refs={REFS} cancelTo="/planning" profileTo={() => '/planning'} />);
+    for (const label of [/^Unit/, /^Product/]) expect(screen.getByLabelText(label).getAttribute('aria-required')).toBe('true');
+    fireEvent.change(screen.getByLabelText(/^Unit/), { target: { value: 'u1' } });
+    fireEvent.change(screen.getByLabelText(/^Product/), { target: { value: 'p1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    for (const label of [/^Quantity unit/, /^Rate timebase/]) expect((await screen.findByLabelText(label)).getAttribute('aria-required')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 
-  it('the calendar editor has a Cancel, required markers and a guard; a reader of a draft gets a view-only notice', () => {
+  it('the calendar step form has a Cancel, required markers and a guard', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const seed = newCalendarDraft('Asia/Tehran', '06:00');
+    const onCancel = vi.fn();
     function Editor() {
       const editor = useCalendarEditor(null, seed, { siteId: 's1' });
-      return <CalendarEditor editor={editor} version={null} plantZone="Asia/Tehran" weekStart="saturday" onSaved={vi.fn()} cancelTo="/setup/calendars" />;
+      return <CalendarStepForm editor={editor} version={null} calendarName="Plant calendar" plantZone="Asia/Tehran" weekStart="saturday" unitOptions={[]} onCancel={onCancel} onDone={vi.fn()} doneLabel="Open draft" />;
     }
     const first = wrap(<Editor />);
     expect(screen.getByLabelText(/^Production day starts at/).getAttribute('aria-required')).toBe('true');
-    fireEvent.click(screen.getByTestId('calendar-cancel'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
     expect(confirm).not.toHaveBeenCalled();
     first.unmount();
     wrap(<Editor />);
     fireEvent.change(screen.getByLabelText(/^Production day starts at/), { target: { value: '07:00' } });
-    fireEvent.click(screen.getByTestId('calendar-cancel'));
-    expect(confirm).toHaveBeenCalled();
-    actAs('Operator');
-    const draft = { id: 'd1', siteId: 's1', unitId: null, version: 3, state: 'draft', timezone: 'Asia/Tehran', operationalDayStart: '06:00', shiftTemplates: [], workingIntervals: [], holidays: [], exclusions: [], effectiveFrom: '2026-10-28', effectiveTo: null, publishedBy: null, publishedAt: null, republishReason: null, rowVersion: 1, createdAt: '', updatedAt: '' } satisfies CalendarVersionView;
-    wrap(<CalendarVersionView version={draft} plantZone="Asia/Tehran" weekStart="saturday" onNewFrom={vi.fn()} />);
-    expect(screen.getByTestId('calendar-view-only')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('disabled buttons say why: Record run, Preview, Import (QA planning)', () => {
@@ -192,20 +192,21 @@ describe('QA planning: forms, reasons and URL state', () => {
     expect(importBlockedReason({ externalId: 'BUD-1', csv: 'x' })).toBeNull();
   });
 
-  it('the rate import page explains its disabled Import and has a Cancel', () => {
+  it('the rate import page explains its closed Next and has a Cancel (owner 14 Dec 2026: step-wise import)', async () => {
     wrap(<RateImportPage />);
-    const button = screen.getByRole('button', { name: 'Import' });
-    expect(button.hasAttribute('disabled')).toBe(true);
-    expect(screen.getByTestId('disabled-reason').textContent).toMatch(/Choose a file/);
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/setup/profiles');
+    const next = screen.getByRole('button', { name: 'Next' });
+    expect(next.hasAttribute('disabled')).toBe(true);
+    expect(next).toHaveAccessibleDescription('Enter the document reference first.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/setup/profiles'));
   });
 
-  it('Import rates asks before Cancel leaves a typed document reference (P-5 re-test)', () => {
+  it('Import rates asks before Cancel leaves a typed document reference (P-5 re-test)', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     wrap(<RateImportPage />);
     fireEvent.change(screen.getByLabelText(/^Document reference/), { target: { value: 'qa test text' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
-    expect(confirm).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 

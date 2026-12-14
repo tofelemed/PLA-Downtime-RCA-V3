@@ -4,7 +4,7 @@ import { USD_RATE_DIGITS } from '@/features/ux-kit/format/money-format';
 import { labelOf, VALUATION_BASIS_LABELS } from '@/features/ux-kit/labels';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
 import { Quantity } from '@/features/ux-kit/quantity';
-import { VersionCell } from '../components/version-cell';
+import { VersionCell, VersionNumberCell, VersionStateCell } from '../components/version-cell';
 import { retireInForceNote } from './version-actions-model';
 import { VersionActions } from './version-actions';
 
@@ -39,7 +39,8 @@ const actionsOf = (r: ValuationRateView, timezone: string) => (
 function wideColumns({ timezone, withActions }: ValuationColumnsInput): Column[] {
   const columns: Column[] = [
     { id: 'basis', header: 'Basis', cell: (r) => basisOf(r) },
-    { id: 'version', header: 'Version', cell: (r) => <VersionCell version={r} timezone={timezone} /> },
+    { id: 'version', header: 'Version', cell: (r) => <VersionNumberCell version={r} timezone={timezone} /> },
+    { id: 'state', header: 'State', cell: (r) => <VersionStateCell version={r} /> },
     { id: 'value', header: 'Value', align: 'right', nowrap: true, cell: valueOf },
     { id: 'effective', header: 'Effective', nowrap: true, cell: (r) => effectiveOf(r, timezone) },
   ];

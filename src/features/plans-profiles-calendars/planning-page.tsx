@@ -4,12 +4,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { ProfilesAreaTabs } from './components/profiles-area-tabs';
+import { ShiftsRatesLayout } from './components/shifts-rates-layout';
+import type { ShiftsRatesTab } from './components/shifts-rates-tabs';
 import { PlansHeaderFilters } from './plans/plans-header-filters';
 import { useUnitParam } from './hooks/use-unit-param';
-import type { ProfilesAreaTab } from './model/profiles-area';
 import { pageNameOf } from '@/features/auth/navigation-items';
-import { ENTRY_TABS_LABEL, MasterDataNav } from '@/features/master-data/components/master-data-nav';
 import { sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
@@ -47,21 +46,17 @@ function viewOfTab(tab: string | null): PlanningView | null {
   return found ?? null;
 }
 
-/**
- * The views' headers: Plans shows its title with the list's filters top right (owner 13 Dec 2026; "New plan" sits in
- * the Plan list card); Calendars & crews (page 52 ruling 1) and Profiles & rates (page 53 ruling
- * 1) keep the eyebrow and the title, their buttons in their cards.
- */
-function ViewHeader({ view, title }: { view: PlanningView; title: string }) {
-  if (view === 'plans') return <PageHeader eyebrow="Daily operations" title={title} actions={<PlansHeaderFilters />} />;
-  return <PageHeader eyebrow="Configuration" title={title} />;
+/** The Calendars & crews view's tab: Calendars, or Crews with `?view=crews` (owner 14 Dec 2026: one tab row). */
+function shiftsTabOf(view: PlanningView, tab: string, params: URLSearchParams): ShiftsRatesTab {
+  if (view === 'calendars') return params.get('view') === 'crews' ? 'crews' : 'calendars';
+  return tab as ShiftsRatesTab;
 }
 
 /**
  * Production plans, or the profiles / calendars set up for them: capability and schedule as versioned master
- * data, previews from the server before every approval. The tab is in the URL (`?tab=`) and chosen in the area's
- * link row (no nested shadcn tabs, SETUP_UX_FIXES Phase 3); records, forms and editors are sub-pages
- * (`/planning/plans/…`, `/planning/profiles/…`, `/planning/calendars/…`).
+ * data, previews from the server before every approval. Plans keep their own header; the calendars and profiles lists
+ * are the tabs of Configuration › Shifts & rates (owner 14 Dec 2026). The tab is in the URL (`?tab=`, `?view=crews`);
+ * records, forms and editors are sub-pages (`/planning/plans/…`, `/planning/profiles/…`, `/planning/calendars/…`).
  */
 export function PlanningPage({ view = 'plans' }: { view?: PlanningView }) {
   const tenantId = useV2TenantId();
@@ -80,17 +75,25 @@ export function PlanningPage({ view = 'plans' }: { view?: PlanningView }) {
   const active = tabs.find((t) => t.value === wanted) ?? tabs[0];
   const tab = active.value;
   if (!tenantId) return <DataState state="no-permission" detail={`Choose a plant to manage its ${page.title.toLowerCase()}.`} />;
+  const panel = (
+    <div data-testid={`panel-${active.value}`}>
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        <active.Component />
+      </Suspense>
+    </div>
+  );
+  if (view !== 'plans') {
+    return (
+      <ShiftsRatesLayout current={shiftsTabOf(view, tab, params)} unitId={unitId}>
+        {panel}
+      </ShiftsRatesLayout>
+    );
+  }
   return (
     <Page width="wide">
       <div data-testid="planning-page" className="space-y-6">
-        <ViewHeader view={view} title={page.title} />
-        {view !== 'plans' && <MasterDataNav label={view === 'profiles' ? ENTRY_TABS_LABEL : undefined} />}
-        {view === 'profiles' && <ProfilesAreaTabs current={tab as ProfilesAreaTab} unitId={unitId} />}
-        <div data-testid={`panel-${active.value}`}>
-          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-            <active.Component />
-          </Suspense>
-        </div>
+        <PageHeader eyebrow="Daily operations" title={page.title} actions={<PlansHeaderFilters />} />
+        {panel}
       </div>
     </Page>
   );

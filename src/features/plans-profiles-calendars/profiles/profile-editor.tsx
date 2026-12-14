@@ -1,92 +1,111 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/features/ux-kit/controls/button';
-import { useCreateProfile, usePatchProfile } from '@/api/v2/queries/profile-commands';
+import { Link, useNavigate } from 'react-router-dom';
 import type { ProfileView } from '@/api/v2/types/profiles';
-import { useCapabilities } from '@/features/auth/use-capabilities';
-import { Section } from '@/features/ux-kit/page-layout';
-import { useSaveFeedback } from '@/features/ux-kit/save-result';
-import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { SaveRefusalAlert } from '../components/save-refusal-alert';
-import type { PlanningRefs } from '../hooks/use-planning-refs';
-import { profileFormHelp } from '../model/profile-page-help';
-import { emptyProfileForm, profileCreateBody, profileFormOf, profilePatchBody, validateProfileForm, type FieldErrors, type ProfileFormValues } from '../model/profile-form';
+import { Button } from '@/features/ux-kit/controls/button';
+import { describeError } from '@/features/ux-kit/errors';
+import { StepForm, useSteps, type StepOutcome } from '@/features/ux-kit/step-form';
+import { RefusalNotice } from '../components/refusal-notice';
 import { refusalOf } from '../model/refusal';
-import { profileCreatedResult } from './profile-created-result';
-import { ProfileKeyPart, RatesPart, ValidityPart, type ProfilePartProps } from './profile-form-parts';
+import type { PlanningRefs } from '../hooks/use-planning-refs';
+import { useProfileForm, type ProfileFormState } from '../hooks/use-profile-form';
+import { profileFormSteps, stepOfRefusal } from './profile-form-steps';
 
 export interface ProfileEditorProps {
   /** absent = create a draft */
   profile: ProfileView | null;
   refs: PlanningRefs;
-  /** Cancel, and for a create the result dialog's "Back to Profiles & rates": the list as the user left it */
+  /** Cancel, and the list link after a create: the list as the user left it */
   cancelTo: string;
-  /** after an edit, and when the result dialog of a create is dismissed: open the saved profile */
-  onSaved: (profile: ProfileView) => void;
+  /** the saved profile's page, keeping the list address (`?back=`) */
+  profileTo: (saved: ProfileView) => string;
+}
+
+interface OutcomeInput {
+  form: ProfileFormState;
+  refs: PlanningRefs;
+  editing: boolean;
+  cancelTo: string;
+  profileTo: (saved: ProfileView) => string;
+  addAnother: () => void;
+  backToStep: () => void;
+}
+
+/** A new draft: its page (primary), another profile, the list. An edited draft: back to the profile. */
+function savedOutcome(saved: ProfileView, { refs, editing, cancelTo, profileTo, addAnother }: OutcomeInput): StepOutcome {
+  const detail = `${refs.unitName(saved.unitId)} × ${refs.productName(saved.productId)} · version ${saved.version}`;
+  const view = (
+    <Button asChild>
+      <Link to={profileTo(saved)} data-testid="profile-saved-view">
+        View profile
+      </Link>
+    </Button>
+  );
+  if (editing) return { kind: 'success', title: 'Draft saved', detail, actions: view };
+  return {
+    kind: 'success',
+    title: 'Draft profile version created',
+    detail,
+    actions: (
+      <>
+        {view}
+        <Button type="button" variant="secondary" onClick={addAnother}>
+          New profile
+        </Button>
+        <Button asChild variant="secondary">
+          <Link to={cancelTo}>Profiles & rates</Link>
+        </Button>
+      </>
+    ),
+  };
+}
+
+/** The result screen after a save: the saved draft, or the refusal with the way back to the step of the refused field. */
+function outcomeOf(input: OutcomeInput): StepOutcome | null {
+  const { saved, failure } = input.form;
+  if (saved) return savedOutcome(saved, input);
+  if (failure === null) return null;
+  return {
+    kind: 'error',
+    title: 'The draft was not saved',
+    detail: refusalOf(failure) ? <RefusalNotice error={failure} timezone={input.refs.timezone} /> : describeError(failure).message,
+    actions: (
+      <Button type="button" onClick={input.backToStep} data-testid="profile-refused-back">
+        Back to the form
+      </Button>
+    ),
+  };
 }
 
 /**
- * Create a draft profile version or edit a draft (`If-Match`); approved versions are never edited. A create
- * ends in the result dialog (View profile · Add another · Back to Profiles & rates · Next), an edit in a
- * toast and the profile page; a refusal is the red alert at the top, input kept. The form is clean after a
- * save, so the dialog's links do not ask about unsaved changes.
+ * Create a draft profile version or edit a draft (`If-Match`) as a step form (owner 14 Dec 2026); approved versions are
+ * never edited. The last step saves; the success screen opens the profile, the failure screen leads back to the step
+ * holding the refused field, input kept. Same requests and checks as the one-page form.
  */
-export function ProfileEditor({ profile, refs, cancelTo, onSaved }: ProfileEditorProps) {
-  const [initial] = useState<ProfileFormValues>(() => (profile ? profileFormOf(profile, refs.timezone) : emptyProfileForm()));
-  const [values, setValues] = useState<ProfileFormValues>(initial);
-  const [baseline, setBaseline] = useState<ProfileFormValues>(initial);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const create = useCreateProfile();
-  const patch = usePatchProfile();
-  const feedback = useSaveFeedback();
-  const capabilities = useCapabilities();
-  const command = profile ? patch : create;
-  useUnsavedChangesGuard(hasUnsavedChanges(values, baseline, [command.isPending]));
-  const set: ProfilePartProps['set'] = (key, value) => setValues((prev) => ({ ...prev, [key]: value }));
-  const fieldError = (key: string) => errors[key] ?? refusalOf(feedback.failure)?.fieldErrors[key];
+export function ProfileEditor({ profile, refs, cancelTo, profileTo }: ProfileEditorProps) {
+  const navigate = useNavigate();
+  const form = useProfileForm(profile, refs);
+  const steps = profileFormSteps(form, refs, profile);
+  const state = useSteps(steps.length);
   const addAnother = () => {
-    const empty = emptyProfileForm();
-    setValues(empty);
-    setBaseline(empty);
-    setErrors({});
-    feedback.clearFailure();
+    form.startOver();
+    state.goTo(0);
   };
-
-  const submit = () => {
-    if (profile) return feedback.run(() => patch.submit({ profile, body: profilePatchBody(values, refs.timezone) }), 'Draft profile version updated');
-    return feedback.run(() => create.submit(profileCreateBody(values, refs.timezone)), (saved) =>
-      profileCreatedResult({ saved, refs, capabilities, onAddAnother: addAnother, onDismiss: () => onSaved(saved), listPath: cancelTo }),
-    );
+  const backToStep = () => {
+    const refused = Object.keys(form.serverErrors);
+    form.clearFailure();
+    state.goTo(Math.min(stepOfRefusal(refused, form.creating), state.reached));
   };
-
-  const save = async () => {
-    const found = validateProfileForm(values, refs.timezone, !profile);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    const saved = await submit().catch(() => null);
-    if (!saved) return;
-    setBaseline(values);
-    if (profile) onSaved(saved);
-  };
-
-  const fields = { values, refs, set, fieldError };
   return (
-    <Section framed title="Details" help={profileFormHelp()} attributes={{ 'data-testid': 'profile-editor' }}>
-      <div className="space-y-4">
-        <SaveRefusalAlert error={feedback.failure} timezone={refs.timezone} />
-        {!profile && <ProfileKeyPart {...fields} />}
-        <RatesPart {...fields} />
-        <ValidityPart {...fields} />
-        <div className="flex gap-2 border-t pt-4">
-          <Button onClick={save} disabled={command.isPending} data-testid="profile-save">
-            Save draft
-          </Button>
-          <Button asChild variant="outline">
-            <Link to={cancelTo}>Cancel</Link>
-          </Button>
-        </div>
-      </div>
-      {feedback.dialog}
-    </Section>
+    <div data-testid="profile-editor">
+      <StepForm
+        testId="profile-form"
+        steps={steps}
+        state={state}
+        submitLabel="Save draft"
+        onSubmit={() => void form.save()}
+        submitting={form.pending}
+        onCancel={() => void form.confirmLeave().then((leave) => leave && navigate(cancelTo))}
+        outcome={outcomeOf({ form, refs, editing: profile !== null, cancelTo, profileTo, addAnother, backToStep })}
+      />
+    </div>
   );
 }

@@ -21,7 +21,7 @@ export interface RotationDialogProps {
   onClose: (crewId?: string) => void;
 }
 
-const INFO = 'A cycle of shift names from cycle day 1; “-” is a day off.';
+const INFO = 'Shift names from cycle day 1; “-” is a day off.';
 const CYCLE_HINT = 'Shift names separated by commas; “-” is a day off.';
 
 /**
@@ -54,8 +54,8 @@ export function RotationDialog({ crewOptions, crewId: chosen, timezone, onClose 
         <FormField id="rotationCrew" label="Crew" required error={errors.crewId}>
           <NativeSelect size="form" id="rotationCrew" value={values.crewId} options={crewOptions} placeholder="Choose a crew" onChange={(crewId) => set({ crewId })} />
         </FormField>
-        <FormField id="rotationCycle" label="Shift cycle" required hint={CYCLE_HINT} error={errors.cycle}>
-          <Input id="rotationCycle" value={values.cycle} placeholder="A,A,B,B,C,C,-,-" onChange={(e) => set({ cycle: e.target.value })} />
+        <FormField id="rotationCycle" label="Shift cycle" required error={errors.cycle}>
+          <Input id="rotationCycle" className="w-72 max-w-full" title={CYCLE_HINT} value={values.cycle} placeholder="A,A,B,B,C,C,-,-" onChange={(e) => set({ cycle: e.target.value })} />
         </FormField>
         <div className="grid gap-3 sm:grid-cols-2">
           <DateInput id="rotationAnchor" label="Cycle day 1" required textEntry calendarPicker={picker} value={values.anchorDate} error={errors.anchorDate} onChange={(anchorDate) => set({ anchorDate })} />

@@ -2,14 +2,12 @@ import { useRateImportJob } from '@/api/v2/queries/profiles';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { ERROR_MESSAGES, isHumanMessage } from '@/features/ux-kit/errors';
 import { humanize } from '@/features/ux-kit/labels';
-import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { IMPORT_STATES, importCountsText } from '../model/rate-import';
+import { TableCard } from '../components/table-card';
+import { IMPORT_STATES, importCountsText, RATE_KIND_NAMES } from '../model/rate-import';
 import { RateImportDecision } from './rate-import-decision';
-
-const KIND_LABELS: Record<string, string> = { budget: 'Budget', forecast: 'Forecast', mpc: 'MPC' };
 
 interface ReportLine {
   line: number;
@@ -34,35 +32,37 @@ function StateBadge({ state }: { state: string }) {
   );
 }
 
+const kindName = (kind: string) => RATE_KIND_NAMES[kind as keyof typeof RATE_KIND_NAMES] ?? humanize(kind);
+
 /**
- * The Import status card (page 53 ruling 18; owner D24, Ask 53.2): the state as a status badge, the document and
- * revision, the counts in words (non-zero parts only), a return's reason, the second person's Approve… / Return…
- * while the import waits for approval, and the refused lines (20 per page).
+ * The Import status card (page 53 ruling 18; owner D24, Ask 53.2; full width, owner 14 Dec 2026): the state badge after
+ * the title, the second person's Approve… / Return… at the right end of the head while the import waits for approval,
+ * then the document and revision, the counts in words (non-zero parts only), a return's reason and the refused lines.
  */
 export function RateImportStatus({ importId, timezone }: { importId: string; timezone: string }) {
   const { number } = useNumberFormat();
   const job = useRateImportJob(importId);
   const view = job.data;
   return (
-    <Section framed title="Import status">
+    <TableCard
+      title="Import status"
+      badges={view ? <StateBadge state={view.state} /> : undefined}
+      actions={view ? <RateImportDecision view={view} timezone={timezone} onDecided={() => void job.refetch()} /> : undefined}
+    >
       {!view ? (
         <p className="text-sm" role="status">
           Import accepted: waiting to start…
         </p>
       ) : (
         <div className="space-y-3 text-sm" data-testid="rate-import-status" data-state={view.state}>
-          <p role="status" className="flex flex-wrap items-center gap-2">
-            <StateBadge state={view.state} />
-            <span>
-              {KIND_LABELS[view.kind] ?? humanize(view.kind)} {view.externalId}, revision {view.revision}
-            </span>
+          <p role="status">
+            {kindName(view.kind)} {view.externalId}, revision {view.revision}
           </p>
           {view.counts && <p data-testid="rate-import-counts">{importCountsText(view.counts, (value) => number(value))}</p>}
           {view.state === 'returned' && view.returnReason && <p data-testid="rate-import-return-reason">Returned: {view.returnReason}</p>}
-          <RateImportDecision view={view} timezone={timezone} onDecided={() => void job.refetch()} />
           {view.report.length > 0 && <DataTable caption="Refused lines" columns={COLUMNS} rows={view.report} getRowKey={(r) => `${r.line}-${r.code}`} density="compact" />}
         </div>
       )}
-    </Section>
+    </TableCard>
   );
 }

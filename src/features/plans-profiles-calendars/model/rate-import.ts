@@ -1,6 +1,19 @@
 /** The rate file's columns, in the order and spelling its first line must carry (the file format, UI review 53.6). */
 export const RATE_FILE_COLUMNS = ['unitCode', 'productCode', 'operatingMode', 'rate', 'timebase', 'effectiveFrom', 'effectiveTo'] as const;
 
+/** What a rate file holds: budget (monthly), forecast (daily) or MPC rates (stored as sustained rates). */
+export type ImportKind = 'budget' | 'forecast' | 'mpc';
+
+/** The kinds as the import names them (the kind select and the status card). */
+export const RATE_KIND_NAMES: Readonly<Record<ImportKind, string>> = { budget: 'Budget', forecast: 'Forecast', mpc: 'MPC' };
+
+/** The kind select's options, with the grain each file carries. */
+export const IMPORT_KIND_OPTIONS: readonly { value: ImportKind; label: string }[] = [
+  { value: 'budget', label: 'Budget (monthly)' },
+  { value: 'forecast', label: 'Forecast (daily)' },
+  { value: 'mpc', label: 'MPC (becomes sustained)' },
+];
+
 /** The paste field's placeholder: the first line, with zero-width spaces after the commas so it breaks only there. */
 export const RATE_FILE_PLACEHOLDER = RATE_FILE_COLUMNS.join(',\u200b');
 

@@ -20,7 +20,7 @@ export function AddTransitionStandard() {
     <>
       <UnitAddButton label="Add transition standard" testId="transition-standard-new" unitId={unitId} onClick={() => setAdding(true)} />
       {unitId && (
-        <FormDialog open={adding} onOpenChange={setAdding} title="Add transition standard" info="A draft entry of the grade-transition matrix; another manager approver approves it." wide testId="transition-standard-dialog">
+        <FormDialog open={adding} onOpenChange={setAdding} title="Add transition standard" info="Draft; another manager approver approves it" wide testId="transition-standard-dialog">
           <TransitionStandardForm unitId={unitId} productOptions={refs.productOptions} timezone={refs.timezone} onDone={() => setAdding(false)} />
         </FormDialog>
       )}

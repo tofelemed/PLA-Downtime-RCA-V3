@@ -4,7 +4,7 @@ import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table'
 import { labelOf, RATE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
 import { Quantity } from '@/features/ux-kit/quantity';
-import { VersionCell } from '../components/version-cell';
+import { VersionCell, VersionNumberCell, VersionStateCell } from '../components/version-cell';
 import { ProfileNotApprovedBadge } from './profile-not-approved-badge';
 import { retireInForceNote } from './version-actions-model';
 import { VersionActions } from './version-actions';
@@ -28,10 +28,18 @@ const rowMarker = (r: RateView, children: ReactNode) => (
   </div>
 );
 
-/** The version cell, then "Profile not approved yet" when the rate is approved on a draft profile version (S3). */
-const versionOf = (r: RateView, profile: ProfileView, timezone: string, marker?: (children: ReactNode) => ReactNode) => (
+/** The stacked phone row's version cell, then "Profile not approved yet" when the rate is approved on a draft profile version (S3). */
+const versionOf = (r: RateView, profile: ProfileView, timezone: string) => (
   <span className="inline-flex flex-wrap items-center gap-1.5">
-    <VersionCell version={r} timezone={timezone} marker={marker} />
+    <VersionCell version={r} timezone={timezone} />
+    <ProfileNotApprovedBadge rate={r} profile={profile} />
+  </span>
+);
+
+/** The State column: the state (or "In force"), "Imported", and "Profile not approved yet" (S3), as one badge row. */
+const stateOf = (r: RateView, profile: ProfileView) => (
+  <span className="inline-flex flex-wrap items-center gap-1.5">
+    <VersionStateCell version={r} />
     <ProfileNotApprovedBadge rate={r} profile={profile} />
   </span>
 );
@@ -53,12 +61,13 @@ const actionsOf = (r: RateView, timezone: string) => (
   />
 );
 
-/** Without approve rights the row marker moves to the Version cell, which holds the state, "Imported" and "In force". */
+/** Owner 14 Dec 2026, one value per cell: Kind · Version · State · Rate · Per second · Effective; without approve rights the row marker moves to the Version cell. */
 function wideColumns({ profile, timezone, withActions }: RateColumnsInput): Column[] {
   const uom = profile.quantityUom;
   const columns: Column[] = [
     { id: 'kind', header: 'Kind', cell: (r) => labelOf(RATE_KIND_LABELS, r.rateKind) },
-    { id: 'version', header: 'Version', cell: (r) => versionOf(r, profile, timezone, withActions ? undefined : (cell) => rowMarker(r, cell)) },
+    { id: 'version', header: 'Version', cell: (r) => <VersionNumberCell version={r} timezone={timezone} marker={withActions ? undefined : (cell) => rowMarker(r, cell)} /> },
+    { id: 'state', header: 'State', cell: (r) => stateOf(r, profile) },
     { id: 'rate', header: 'Rate', align: 'right', nowrap: true, cell: (r) => rateOf(r, uom) },
     { id: 'perSecond', header: 'Per second', align: 'right', nowrap: true, cell: (r) => perSecondOf(r, uom) },
     { id: 'effective', header: 'Effective', nowrap: true, cell: (r) => effectiveOf(r, timezone) },

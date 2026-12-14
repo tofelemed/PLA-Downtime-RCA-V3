@@ -18,6 +18,8 @@ export interface RetireButtonProps {
    * (`retireInForceNote`); the confirmation then warns "This is the version in force: …"
    */
   inForceNote?: string;
+  /** opt-in (owner 14 Dec 2026): the page header's 32 px button instead of the table row's 28 px one */
+  inHeader?: boolean;
 }
 
 /**
@@ -25,11 +27,11 @@ export interface RetireButtonProps {
  * one look for Retire in Configuration; the confirmation keeps its destructive button). A refusal shows inside the
  * dialog, which stays open.
  */
-export function RetireButton({ resource, disabled, feedback, timezone, onOpen, onConfirm, inForceNote }: RetireButtonProps) {
+export function RetireButton({ resource, disabled, feedback, timezone, onOpen, onConfirm, inForceNote, inHeader = false }: RetireButtonProps) {
   return (
     <ConfirmDialog
       trigger={
-        <Button size="sm" variant="outline" data-variant="outline" disabled={disabled}>
+        <Button size={inHeader ? 'default' : 'sm'} variant="outline" data-variant="outline" disabled={disabled}>
           Retire…
         </Button>
       }

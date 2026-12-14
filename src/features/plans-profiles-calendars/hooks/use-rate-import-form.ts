@@ -1,90 +1,55 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useCreateRateImport } from '@/api/v2/queries/profile-commands';
-import { useRateImportJob } from '@/api/v2/queries/profiles';
-import type { RateImportView } from '@/api/v2/types/profiles';
-import { useCapabilities } from '@/features/auth/use-capabilities';
-import { nextSetupLink, useSaveFeedback } from '@/features/ux-kit/save-result';
-import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
+import type { CsvCheck, CsvImporter } from '@/features/ux-kit/csv-import';
+import { plural } from '@/features/ux-kit/format/plural';
+import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { importBlockedReason, type RateImportInputs } from '../model/rate-import';
-import { rateImportResult } from '../profiles/rate-import-result';
+import { RATE_KIND_NAMES, type ImportKind } from '../model/rate-import';
 
-export type ImportKind = 'budget' | 'forecast' | 'mpc';
+export type { ImportKind } from '../model/rate-import';
 
-interface ImportFields {
-  kind: ImportKind;
-  externalId: string;
-  csv: string;
-  fileRef?: string;
-}
+const NO_REFERENCE = 'Enter the document reference first.';
+/** the list the import returns to */
+export const LIST_LABEL = 'Profiles & rates';
 
-const START: ImportFields = { kind: 'forecast', externalId: '', csv: '' };
-const LIST = '/setup/profiles';
-/** a job that ended with its rates stored (failed jobs keep the form for a corrected file) */
-const STORED = new Set(['completed', 'partial']);
-const inputsOf = ({ kind, externalId, csv }: ImportFields): RateImportInputs => ({ kind, externalId, csv });
+/** The data lines of the file: every non-empty line after the header. */
+const dataLines = (text: string) => text.split(/\r?\n/).slice(1).filter((line) => line.trim() !== '').length;
 
-/** Calls `onStored` once per import, when the server's job has stored its rates. */
-function useImportStored(importId: string | null, onStored: (view: RateImportView) => void) {
-  const view = useRateImportJob(importId).data;
-  const reported = useRef<string | null>(null);
-  useEffect(() => {
-    if (!view || !importId || reported.current === importId || !STORED.has(view.state)) return;
-    reported.current = importId;
-    onStored(view);
-    // reported once per import; `onStored` is a fresh closure each render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, importId]);
+/**
+ * "Check" of a rate file: the server has no dry run (its import job checks every line and lists the refused ones), so
+ * the lines are only counted here; nothing is refused that the server would accept, nothing is sent.
+ */
+function rateFileCheck(text: string, count: (value: number) => string): CsvCheck {
+  const lines = dataLines(text);
+  if (lines === 0) return { status: 'The file has no rate lines after its first line.', problems: [], ready: false };
+  return { status: `${plural(lines, 'rate line', 'rate lines', count)} ready to send; the server checks each line.`, problems: [], ready: true };
 }
 
 /**
- * State of the rate import page (DECISIONS 2026-10-22 "Save feedback"). An accepted file disables Import
- * until the file, reference or kind changes (no double import); when the server's job has stored the rates
- * the result dialog shows its counts and the form is cleared. A job that refused lines keeps the input
- * (its report lists them); a refused request is the red alert (`failure`), input kept.
+ * The rate import on the shared step-wise CSV import (owner 14 Dec 2026): the kind and the document reference first,
+ * then the file. "Import" sends the same `POST /rate-imports` as before (kind, document reference, the CSV text and
+ * the file name); the server's job then checks the lines and waits for another manager approver (`importId` follows it).
  */
-export function useRateImportForm(listPath: string = LIST) {
-  const [fields, setFields] = useState<ImportFields>(START);
-  const [sent, setSent] = useState<RateImportInputs | null>(null);
+export function useRateImporter(listPath: string) {
+  const [kind, setKind] = useState<ImportKind>('forecast');
+  const [externalId, setExternalId] = useState('');
   const [importId, setImportId] = useState<string | null>(null);
-  /** remounts the file input, which cannot be cleared through its value */
-  const [fileKey, setFileKey] = useState(0);
   const create = useCreateRateImport();
-  const feedback = useSaveFeedback();
-  const capabilities = useCapabilities();
+  // a typed document reference not sent yet: leaving asks first (P-5 re-test); the file text has its own guard
+  const { confirmLeave } = useUnsavedChangesGuard(externalId.trim() !== '' && importId === null && !create.isPending);
   const { number } = useNumberFormat();
-  const inputs = inputsOf(fields);
-  const blocked = importBlockedReason(inputs, sent);
-  const sentUnchanged = sent !== null && importBlockedReason(inputs) === null && blocked !== null;
-  useUnsavedChangesGuard(hasUnsavedChanges(inputs, inputsOf(START), [create.isPending, sentUnchanged]));
-
-  const clear = () => {
-    setFields(START);
-    setSent(null);
-    setFileKey((key) => key + 1);
-    feedback.clearFailure();
+  const count = (value: number) => number(value);
+  const importer: CsvImporter = {
+    check: async (text) => rateFileCheck(text, count),
+    submit: async (csv, source) => {
+      const fileRef = source?.fileName ?? undefined;
+      const accepted = await create.submit({ kind, externalId, csv, ...(fileRef ? { fileRef } : {}) });
+      setImportId(accepted.jobId);
+      return { title: 'Rate file sent', recordLabel: `${RATE_KIND_NAMES[kind]} ${externalId.trim()}`, message: 'Another manager approver approves it before the rates are stored.', listPath, listLabel: LIST_LABEL };
+    },
+    problemsOf: () => [],
+    lineLabel: 'Line',
+    pending: create.isPending,
   };
-  const addAnother = () => {
-    clear();
-    setImportId(null);
-  };
-
-  useImportStored(importId, (view) => {
-    feedback.openResult(rateImportResult({ view, count: (value) => number(value), next: nextSetupLink(LIST, { capabilities }), onAddAnother: addAnother, listPath }));
-    clear();
-  });
-
-  const set = (patch: Partial<ImportFields>) => setFields((current) => ({ ...current, ...patch }));
-  const readFile = async (file: File | undefined) => {
-    if (file) set({ fileRef: file.name, csv: await file.text() });
-  };
-  const submit = async () => {
-    const body = { kind: fields.kind, externalId: fields.externalId, csv: fields.csv, ...(fields.fileRef ? { fileRef: fields.fileRef } : {}) };
-    const accepted = await feedback.run(() => create.submit(body), null).catch(() => null);
-    if (!accepted) return;
-    setSent(inputs);
-    setImportId(accepted.jobId);
-  };
-
-  return { fields, set, readFile, submit, blocked, pending: create.isPending, importId, fileKey, failure: feedback.failure, dialog: feedback.dialog };
+  return { kind, setKind, externalId, setExternalId, importId, importer, leadBlocked: externalId.trim() ? null : NO_REFERENCE, confirmLeave };
 }

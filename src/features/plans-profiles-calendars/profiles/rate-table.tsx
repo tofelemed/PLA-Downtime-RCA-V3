@@ -6,12 +6,12 @@ import { RATE_KINDS, type ProfileView, type RateView } from '@/api/v2/types/prof
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { FocusedListNotice } from '@/features/ux-kit/focused-list-notice';
-import { Section } from '@/features/ux-kit/page-layout';
 import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { infiniteListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
 import { ActionIcon } from '@/lib/icons';
 import { FormDialog } from '../components/form-dialog';
+import { TableCard } from '../components/table-card';
 import { ratesHelp } from '../model/profile-page-help';
 import { rateColumns } from './rate-columns';
 import { RateForm } from './rate-form';
@@ -29,7 +29,8 @@ function byKind(rates: readonly RateView[]): RateView[] {
 
 /**
  * Effective-dated rate versions of a profile (20 per page): kind × version with the server's per-second
- * conversion; add a draft, approve (overlaps refused by the server with the conflicting version), retire.
+ * conversion; add a draft, approve (overlaps refused by the server with the conflicting version), retire. A full-width
+ * card, its "?" and "Add rate version" at the right end of the head (owner 14 Dec 2026).
  * A deep link (`#rate-<id>`) opens the page holding the version, sought on the server when not loaded.
  */
 export function RateTable({ profile, timezone }: RateTableProps) {
@@ -42,15 +43,15 @@ export function RateTable({ profile, timezone }: RateTableProps) {
   useSeekAnchor(anchor, infiniteListState(rates));
   const add = canWriteProfiles && (
     <Button size="sm" className="whitespace-nowrap" onClick={() => setAdding(true)} data-testid="rate-add">
-      <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
+      <ActionIcon.add aria-hidden="true" />
       Add rate version
     </Button>
   );
   return (
-    <Section framed title="Rates" actions={add || undefined} help={ratesHelp()} actionsBesideHelp>
+    <TableCard title="Rates" help={ratesHelp()} actions={add || undefined}>
       <div className="space-y-3" data-testid="rate-table">
         <FocusedListNotice anchor={anchor} what="rate versions" />
-        <FormDialog open={adding} onOpenChange={setAdding} title="Add rate version" info="A draft rate version of this profile; another manager approver approves it." testId="rate-dialog">
+        <FormDialog open={adding} onOpenChange={setAdding} title="Add rate version" info="Draft; another manager approver approves it" testId="rate-dialog">
           <RateForm profileId={profile.id} timebase={profile.rateTimebase} uom={profile.quantityUom} timezone={timezone} onDone={() => setAdding(false)} />
         </FormDialog>
         <DataTable
@@ -68,6 +69,6 @@ export function RateTable({ profile, timezone }: RateTableProps) {
           </Button>
         )}
       </div>
-    </Section>
+    </TableCard>
   );
 }

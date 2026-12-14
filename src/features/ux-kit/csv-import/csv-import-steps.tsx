@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/features/ux-kit/controls/button';
@@ -27,9 +28,15 @@ export interface CsvImportStepsProps {
   listPath: string;
   listLabel: string;
   onCancel: () => void;
+  /** opt-in: a step before the file (e.g. the document an import belongs to), with its own closed-Next reason */
+  leadStep?: FormStep;
+  /** opt-in: more label + value rows on the confirm step, after the file and the check */
+  confirmFacts?: readonly { label: string; value: ReactNode }[];
+  /** opt-in: the paste box's label (default "Or paste the rows") */
+  pasteLabel?: string;
 }
 
-type FileStepProps = Pick<CsvImportStepsProps, 'id' | 'columns' | 'columnHelp' | 'templateName' | 'example'> & { form: CsvImportStepsState };
+type FileStepProps = Pick<CsvImportStepsProps, 'id' | 'columns' | 'columnHelp' | 'templateName' | 'example' | 'pasteLabel'> & { form: CsvImportStepsState };
 
 const columnsHelp = (columnHelp: string): CardHelpContent => ({
   title: 'Expected columns',
@@ -37,7 +44,7 @@ const columnsHelp = (columnHelp: string): CardHelpContent => ({
 });
 
 /** Step 1: the expected header line with its format rule and template, then a .csv file or the pasted rows. */
-function FileStep({ id, columns, columnHelp, templateName, example, form }: FileStepProps) {
+function FileStep({ id, columns, columnHelp, templateName, example, pasteLabel = 'Or paste the rows', form }: FileStepProps) {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -53,7 +60,7 @@ function FileStep({ id, columns, columnHelp, templateName, example, form }: File
       <FormField id={`${id}-file`} label="CSV file">
         <Input id={`${id}-file`} type="file" accept=".csv,text/csv" className="w-auto max-w-md" onChange={(e) => void form.readFile(e.target.files?.[0])} />
       </FormField>
-      <FormField id={`${id}-csv`} label="Or paste the rows">
+      <FormField id={`${id}-csv`} label={pasteLabel}>
         <Textarea id={`${id}-csv`} rows={8} className="whitespace-pre-wrap break-all font-mono text-xs" value={form.text} onChange={(e) => form.setText(e.target.value)} placeholder={example ? `${columns.join(',')}\n${example}` : columns.join(',')} />
       </FormField>
     </div>
@@ -73,14 +80,20 @@ function CheckStep({ form, lineLabel }: { form: CsvImportStepsState; lineLabel: 
   );
 }
 
-/** Step 3: what is about to be imported, as label and value rows. */
-function ConfirmStep({ form }: { form: CsvImportStepsState }) {
+/** Step 3: what is about to be imported, as label and value rows (and the importer's own rows, `facts`). */
+function ConfirmStep({ form, facts = [] }: { form: CsvImportStepsState; facts?: CsvImportStepsProps['confirmFacts'] }) {
   return (
     <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]" data-testid="csv-confirm-step">
       <dt className="text-muted-foreground">Rows from</dt>
       <dd>{form.fileName ?? 'Pasted rows'}</dd>
       <dt className="text-muted-foreground">Check</dt>
       <dd>{form.dryRun.checked?.status ?? 'Not checked'}</dd>
+      {facts.map((fact) => (
+        <div key={fact.label} className="contents">
+          <dt className="text-muted-foreground">{fact.label}</dt>
+          <dd>{fact.value}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -115,20 +128,23 @@ function outcomeOf({ form, listPath, listLabel, lineLabel, restart }: OutcomeInp
 }
 
 /** Next on the file step runs the dry run, so the check step opens on its result. */
-function withCheckOnNext(state: StepsState, form: CsvImportStepsState): StepsState {
-  return { ...state, next: () => { if (state.current === 0) void form.check(); state.next(); } };
+function withCheckOnNext(state: StepsState, form: CsvImportStepsState, fileStep: number): StepsState {
+  return { ...state, next: () => { if (state.current === fileStep) void form.check(); state.next(); } };
 }
 
 /**
  * The shared CSV import as a step form (owner 14 Dec 2026): file → check (dry run, nothing stored) → confirm → the
  * success screen with the counts, or the failure screen with the row problems. Same importer calls as `CsvImportForm`.
  */
-export function CsvImportSteps({ id, columns, columnHelp, templateName, example, importer, listPath, listLabel, onCancel }: CsvImportStepsProps) {
+export function CsvImportSteps(props: CsvImportStepsProps) {
+  const { id, importer, listPath, listLabel, onCancel, leadStep } = props;
   const form = useCsvImportSteps(importer);
+  const fileStep = leadStep ? 1 : 0;
   const steps: FormStep[] = [
-    { key: 'file', label: 'File', content: <FileStep id={id} columns={columns} columnHelp={columnHelp} templateName={templateName} example={example} form={form} />, blockedReason: form.fileBlocked },
+    ...(leadStep ? [leadStep] : []),
+    { key: 'file', label: 'File', content: <FileStep {...props} form={form} />, blockedReason: form.fileBlocked },
     { key: 'check', label: 'Check', content: <CheckStep form={form} lineLabel={importer.lineLabel ?? 'Row'} />, blockedReason: form.dryRun.blocked },
-    { key: 'confirm', label: 'Confirm', content: <ConfirmStep form={form} /> },
+    { key: 'confirm', label: 'Confirm', content: <ConfirmStep form={form} facts={props.confirmFacts} /> },
   ];
   const state = useSteps(steps.length);
   const restart = () => {
@@ -141,7 +157,7 @@ export function CsvImportSteps({ id, columns, columnHelp, templateName, example,
     <StepForm
       testId={`${id}-import`}
       steps={steps}
-      state={withCheckOnNext(state, form)}
+      state={withCheckOnNext(state, form, fileStep)}
       submitLabel="Import"
       onSubmit={() => void form.submit()}
       submitting={importer.pending}
