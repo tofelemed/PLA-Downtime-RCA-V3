@@ -30,6 +30,8 @@ export interface AreaTabsProps {
   showSingle?: boolean;
   /** opt-in: the row's accessible name when a page has two rows (a Configuration entry's tabs above its own lists) */
   label?: string;
+  /** opt-in (owner 14 Dec 2026, as My work): the tabs sit top right in the page header, no rule under them */
+  inHeader?: boolean;
 }
 
 /** `data-more-start` / `data-more-end` on the side of an overflowing row that has more tabs (UI review 47.8). */
@@ -46,7 +48,7 @@ function edgeAttributes(edges: OverflowEdges) {
  * current tab brought into view, on the list pages and on their record / form sub-pages alike. On a phone the tabs snap
  * to their start and the side with more tabs fades (UI review 47.8). Nothing when the area has a single page.
  */
-export function AreaTabs({ tabs, current, end, showSingle = false, label = 'Pages of this setup area' }: AreaTabsProps) {
+export function AreaTabs({ tabs, current, end, showSingle = false, label = 'Pages of this setup area', inHeader = false }: AreaTabsProps) {
   const ref = useSelectedInView<HTMLElement>(current ?? '');
   const edges = useOverflowEdges(ref);
   if (tabs.length < (showSingle ? 1 : 2)) return null;
@@ -54,7 +56,7 @@ export function AreaTabs({ tabs, current, end, showSingle = false, label = 'Page
     <nav
       ref={ref}
       aria-label={label}
-      className={cn(TAB_ROW_CLASSES.nav, TAB_ROW_EDGE_CLASSES.nav, end && 'w-full sm:w-auto sm:min-w-0 sm:flex-1 sm:border-b-0')}
+      className={inHeader ? 'relative max-w-full overflow-x-auto' : cn(TAB_ROW_CLASSES.nav, TAB_ROW_EDGE_CLASSES.nav, end && 'w-full sm:w-auto sm:min-w-0 sm:flex-1 sm:border-b-0')}
       {...edgeAttributes(edges)}
     >
       <ul className={TAB_ROW_CLASSES.list}>

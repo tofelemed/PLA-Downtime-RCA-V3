@@ -47,12 +47,15 @@ beforeEach(() => { actAs('SuperAdmin'); vi.clearAllMocks(); sessionStorage.clear
 afterEach(() => { vi.unstubAllGlobals(); sessionStorage.clear(); });
 
 describe('page 43 readiness checks', () => {
-  it('card: a framed report card with Refresh checks and its help', async () => {
+  it('card: a framed card with its filters and Refresh checks (grey, small) in its head, no help', async () => {
     stubV2Fetch(() => jsonResponse(200, snapshot()));
     show();
     await within(card()).findByText('profile detail');
-    expect(within(card()).getByRole('button', { name: 'Refresh checks' })).toBeEnabled();
-    expect(within(card()).getByRole('button', { name: 'About this card: Readiness checks' })).toBeInTheDocument();
+    const refresh = within(card()).getByRole('button', { name: 'Refresh checks' });
+    expect(refresh).toBeEnabled();
+    expect(refresh).toHaveClass('bg-surface-raised');
+    expect(within(card()).getByTestId('readiness-filters')).toBeInTheDocument();
+    expect(within(card()).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.queryByText('Automatic readiness checks')).toBeNull();
   });
 
@@ -75,50 +78,72 @@ describe('page 43 readiness checks', () => {
     expect(screen.queryByText(/Last checked/)).toBeNull();
   });
 
-  it('always open: every check is listed with no disclosure, also when all passed', async () => {
+  it('always open: every check is a row of the shared table with no disclosure, also when all passed', async () => {
     stubV2Fetch(() => jsonResponse(200, snapshot([check('profile', 'profiles', 'ready', 1)])));
     show();
-    const list = await within(card()).findByRole('list', { name: 'Equipment readiness checks' });
-    expect(list).toBeVisible();
-    expect(within(list).getByText('profile label')).toBeVisible();
+    const table = await within(card()).findByRole('table', { name: 'Equipment readiness checks' });
+    expect(within(table).getByText('profile label')).toBeVisible();
     expect(card().querySelector('details')).toBeNull();
-    expect(within(list).getByText(/^Coverage 100(\.0)? %$/)).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Coverage' })).toBeInTheDocument();
+    expect(within(table).getByText(/^100(\.0)? %$/)).toBeInTheDocument();
   });
 
-  it('check link: flat with the exit glyph, named "Go to <page>", hidden for a role that cannot open the step', async () => {
+  it('check page: a small grey button named "Go to <page>", hidden for a role that cannot open the step', async () => {
     stubV2Fetch(() => jsonResponse(200, snapshot()));
     const { unmount } = show();
-    const list = await within(card()).findByRole('list', { name: 'Equipment readiness checks' });
+    const list = await within(card()).findByRole('table', { name: 'Equipment readiness checks' });
     const link = within(list).getAllByRole('link', { name: 'Go to Profiles & rates' })[0];
     expect(link).toHaveAttribute('href', '/setup/profiles');
     expect(link).toHaveTextContent('Profiles & rates');
-    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(link).toHaveClass('bg-surface-raised');
     // a check of a step the guide no longer lists (telemetry, owner 12 Dec 2026) is shown without a link
     expect(within(list).getByText('state_coverage label')).toBeInTheDocument();
     expect(within(list).queryByRole('link', { name: 'Go to Connectivity' })).toBeNull();
     unmount();
     actAs('manager_approver');
     show();
-    const reza = await within(card()).findByRole('list', { name: 'Equipment readiness checks' });
+    const reza = await within(card()).findByRole('table', { name: 'Equipment readiness checks' });
     expect(within(reza).queryByRole('link', { name: 'Go to Connectivity' })).toBeNull();
   });
 
-  it('invalid window: a window over 31 days marks the window field, sends nothing and disables Refresh checks with its reason', async () => {
-    const calls = stubV2Fetch(() => jsonResponse(200, snapshot()));
+  it('invalid window: a window over 31 days says so beside the window, sends nothing and disables Refresh checks with its reason', async () => {
+    // the calendar opens on the plant's own week start (Task 1.6)
+    const calls = stubV2Fetch((call) => jsonResponse(200, call.url.pathname.includes('readiness') ? snapshot() : { id: 'tenant-a', weekStart: 'saturday' }));
     show();
     await within(card()).findByText('profile detail');
-    const band = screen.getByRole('group', { name: 'Guide scope' });
-    const start = within(band).getByRole('textbox', { name: 'From' });
-    fireEvent.change(start, { target: { value: `${year}-04-01` } });
-    fireEvent.blur(start);
+    fireEvent.click(within(card()).getByRole('button', { name: /^To: .*Open calendar$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next month' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
     const sent = calls.filter((call) => call.url.pathname.includes('readiness')).length;
-    expect(within(band).getByRole('textbox', { name: 'To' })).toHaveAttribute('aria-invalid', 'true');
-    expect(within(band).getByText('Choose an ordered window of at most 31 whole days.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `${year}-08-20` }));
+    expect(await within(card()).findByTestId('readiness-window-error')).toHaveTextContent('Choose an ordered window of at most 31 whole days.');
     const refresh = within(card()).getByRole('button', { name: 'Refresh checks' });
     expect(refresh).toBeDisabled();
     expect(document.getElementById(refresh.getAttribute('aria-describedby')!)).toHaveTextContent('Choose a valid window first.');
-    expect(within(card()).queryByRole('list', { name: 'Equipment readiness checks' })).toBeNull();
+    expect(within(card()).queryByRole('table', { name: 'Equipment readiness checks' })).toBeNull();
     expect(calls.filter((call) => call.url.pathname.includes('readiness'))).toHaveLength(sent);
+  });
+
+  it('window: From and To are picked from a calendar only (no text entry), the rule on hover', async () => {
+    stubV2Fetch(() => jsonResponse(200, snapshot()));
+    show();
+    await within(card()).findByText('profile detail');
+    const window = within(card()).getByRole('group', { name: 'Window' });
+    expect(window).toHaveAttribute('title', 'Whole production days, at most 31.');
+    expect(within(window).queryAllByRole('textbox')).toHaveLength(0);
+    expect(within(window).getByRole('button', { name: /^From: .*Open calendar$/ })).toBeInTheDocument();
+    expect(within(window).getByRole('button', { name: /^To: .*Open calendar$/ })).toBeInTheDocument();
+  });
+
+  it('next step: the first required step the checks hold back has the primary button; its phase shows the worst badge', async () => {
+    stubV2Fetch(() => jsonResponse(200, snapshot()));
+    show();
+    await within(card()).findByText('profile detail');
+    const profiles = within(document.getElementById('setup-step-profiles')!.closest('li')!).getByRole('link', { name: 'Go to Profiles & rates' });
+    expect(profiles).toHaveAttribute('data-next-step');
+    expect(profiles).not.toHaveClass('bg-surface-raised');
+    expect(document.querySelectorAll('[data-next-step]')).toHaveLength(1);
+    expect(within(screen.getByTestId('setup-phase-rules')).getByLabelText('Phase readiness')).toHaveTextContent('Missing');
   });
 
   it('error: the alert with Retry, no check list, and the step badges cleared', async () => {
@@ -135,7 +160,7 @@ describe('page 43 readiness checks', () => {
     expect(document.getElementById('setup-step-profiles')!.closest('li')!.querySelector('[aria-label="Readiness check"]')).toBeNull();
   });
 
-  it('filters shared: the band product re-sends the request and only the filters are stored', async () => {
+  it('filters: the product in the card head re-sends the request and only the filters are stored', async () => {
     const products: string[] = [];
     stubV2Fetch((call) => {
       const product = call.url.searchParams.get('productId') ?? '';
@@ -144,14 +169,13 @@ describe('page 43 readiness checks', () => {
     });
     show();
     await within(card()).findByText('profile detail');
-    const band = screen.getByRole('group', { name: 'Guide scope' });
-    const select = within(band).getByRole('combobox', { name: 'Product grade' });
+    const select = within(card()).getByRole('combobox', { name: 'Product grade' });
     expect(within(select).getAllByRole('option')[0]).toHaveTextContent('Choose a product grade');
     fireEvent.change(select, { target: { value: productB } });
     await waitFor(() => expect(products).toContain(productB));
     const saved = JSON.parse(sessionStorage.getItem(storageKey)!);
     expect(saved.productId).toBe(productB);
     expect(saved.checks).toBeUndefined();
-    expect(within(band).getByLabelText('Operating mode')).toHaveValue('normal');
+    expect(within(card()).getByLabelText('Operating mode')).toHaveValue('normal');
   });
 });

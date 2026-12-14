@@ -55,23 +55,10 @@ export function DeleteButton({ name, kind, blockedReason, onConfirm }: DeleteBut
   );
 }
 
-/** "Edit" (ghost, named "Edit <kind> <name>") to the record's edit page. */
-export function EditLink({ kind, id, name }: { kind: Kind; id: string; name: string }) {
-  const path = kind === 'plant' ? `${PLANTS_PAGE}/${encodeURIComponent(id)}/edit` : `${PLANTS_PAGE}/organizations/${encodeURIComponent(id)}/edit`;
-  return (
-    <Button asChild variant="ghost" size="sm" className="whitespace-nowrap">
-      <Link to={path} aria-label={`Edit ${kind} ${name}`}>
-        <ActionIcon.edit aria-hidden="true" />
-        Edit
-      </Link>
-    </Button>
-  );
-}
-
-/** An organization row's "Add plant" with the add icon, named "Add plant to <organization>" (ruling 16, UI review 44.2). */
+/** An organization row's "Add plant" (grey, small) with the add icon, named "Add plant to <organization>" (UI review 44.2). */
 export function AddPlantLink({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {
   return (
-    <Button asChild variant="ghost" size="sm" className="whitespace-nowrap">
+    <Button asChild variant="secondary" size="sm" className="whitespace-nowrap">
       <Link to={`${PLANTS_PAGE}/new?organizationId=${encodeURIComponent(organizationId)}`} aria-label={`Add plant to ${organizationName}`}>
         <ActionIcon.add aria-hidden="true" />
         Add plant

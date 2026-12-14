@@ -6,7 +6,6 @@ import { useUnitLiveText } from '@/features/master-data/units/unit-live';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { Section } from '@/features/ux-kit/page-layout';
-import { goLiveHelp } from './go-live-help';
 
 const REASON_ID = 'go-live-reason';
 
@@ -62,7 +61,7 @@ function GoLiveBody({ check }: { check: GoLiveCheckV2View }) {
 function GoLiveGate({ unitId }: { unitId: string }) {
   const gate = useGoLiveCheck(unitId);
   return (
-    <Section framed title="Go live" help={goLiveHelp()} attributes={{ 'data-testid': 'go-live-card' }}>
+    <Section framed title="Go live" attributes={{ 'data-testid': 'go-live-card' }}>
       {gate.isError && <FriendlyErrorAlert error={gate.error} onRetry={() => void gate.refetch()} />}
       {gate.isPending && !gate.isError && <p role="status" className="text-sm text-muted-foreground">Running the go-live checks…</p>}
       {gate.data && <GoLiveBody check={gate.data} />}

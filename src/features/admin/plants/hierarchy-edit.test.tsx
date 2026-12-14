@@ -90,7 +90,7 @@ describe('organization and plant editing (Setup › Organizations & plants)', ()
     const code = screen.getByRole('group', { name: 'Code' });
     expect(within(code).getByText('OWN')).toHaveClass('font-mono');
     expect(within(code).queryByRole('textbox')).toBeNull();
-    expect(screen.getByText(/Codes can’t change after creation/)).toBeTruthy();
+    expect(code.closest('[title]')?.getAttribute('title')).toMatch(/Codes can’t change after creation/);
     respond = (call) => (call.method === 'PATCH' ? json(200, { ...ORG, name: 'Polymers Co', rowVersion: 4 }) : undefined);
     fireEvent.change(name, { target: { value: '  Polymers Co ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -105,7 +105,9 @@ describe('organization and plant editing (Setup › Organizations & plants)', ()
     wrap(<PlantEditPage />, '/setup/plants/tenant-a/edit', '/setup/plants/:plantId/edit');
     const zone = await screen.findByLabelText(/^Time zone/);
     expect(zone).toBeDisabled();
-    expect(screen.getByText(/already has production events/)).toBeTruthy();
+    // the server's reason: the card's "!" and the field's hover line
+    expect(screen.getByTestId('hierarchy-edit-notice')).toHaveAccessibleName(/already has production events/);
+    expect(zone.closest('[title]')?.getAttribute('title')).toMatch(/already has production events/);
     respond = (call) => (call.method === 'PATCH' ? json(200, { ...PLANT, description: null, rowVersion: 8 }) : undefined);
     fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -136,7 +138,7 @@ describe('organization and plant editing (Setup › Organizations & plants)', ()
   it('shows another organization read-only to an organization administrator (the server refuses edits)', async () => {
     actAs('OrgAdmin');
     wrap(<OrganizationEditPage />, '/setup/plants/organizations/o2/edit', '/setup/plants/organizations/:organizationId/edit');
-    expect(await screen.findByText(/Only a super administrator or the organization’s administrator can change this organization/)).toBeTruthy();
+    expect(await screen.findByTestId('hierarchy-edit-notice')).toHaveAccessibleName(/Only a super administrator or the organization’s administrator can change this organization/);
     // read-only users see the values as text, not disabled inputs (cleanup 25 Oct 2026)
     expect(within(screen.getByRole('group', { name: 'Name' })).getByText(OTHER_ORG.name)).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -150,13 +152,25 @@ describe('organization and plant editing (Setup › Organizations & plants)', ()
     expect(calls).toHaveLength(0);
   });
 
-  it('offers Edit only on rows the server marks editable', async () => {
+  it('opens the edit page from the whole row, only on rows the server marks editable', async () => {
     actAs('OrgAdmin');
-    wrap(<PlantsPage />, '/setup/plants', '/setup/plants');
-    expect(await screen.findByRole('link', { name: 'Edit organization Own organization' })).toHaveAttribute('href', '/setup/plants/organizations/o1/edit');
-    expect(screen.queryByRole('link', { name: 'Edit organization Other organization' })).toBeNull();
-    expect(await screen.findByRole('link', { name: 'Edit plant Own plant' })).toHaveAttribute('href', '/setup/plants/tenant-a/edit');
-    expect(screen.queryByRole('link', { name: 'Edit plant Foreign plant' })).toBeNull();
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/setup/plants']}>
+          <Routes>
+            <Route path="/setup/plants" element={<PlantsPage />} />
+            <Route path="/setup/plants/organizations/:organizationId/edit" element={<p>Organization o1 edit page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const own = await screen.findByRole('row', { name: /Own organization OWN/ });
+    expect(own).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('row', { name: /Other organization/ })).not.toHaveAttribute('tabindex');
+    expect(await screen.findByRole('row', { name: /^Edit plant Own plant/ })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('row', { name: /Foreign plant/ })).not.toHaveAttribute('tabindex');
+    fireEvent.click(own);
+    expect(await screen.findByText('Organization o1 edit page')).toBeTruthy();
   });
 
   it('links hierarchy tree nodes to the edit page for permitted users only', () => {

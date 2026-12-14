@@ -1,10 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useCreateSite, useRenameSite } from '@/api/v2/queries/sites';
 import { V2ApiError } from '@/api/v2/errors';
 import type { SiteV2View } from '@/api/v2/types/sites';
 import { Button } from '@/features/ux-kit/controls/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { focusFirstFieldOf } from '@/features/ux-kit/focus-first-field';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ReadOnlyField } from '@/features/master-data/components/read-only-field';
 import { TextField } from '@/features/master-data/components/text-field';
@@ -54,12 +53,30 @@ function PlantZoneField() {
   return <ReadOnlyField label="Time zone" value={zone.loading ? 'Loading…' : shown} />;
 }
 
+interface SiteFormProps {
+  formId: string;
+  site: SiteV2View | null;
+  draft: SiteDraft;
+  set: (patch: Partial<SiteDraft>) => void;
+  save: { errors: SiteErrors; busy: boolean; submit: (event: FormEvent) => void };
+}
+
+function SiteForm({ formId, site, draft, set, save }: SiteFormProps) {
+  return (
+    <form id={formId} onSubmit={save.submit} className="space-y-4" noValidate aria-label={site ? 'Rename site' : 'Add site'}>
+      <TextField id="site-name" label="Name" value={draft.name} onChange={(name) => set({ name })} error={save.errors.name} required maxLength={255} disabled={save.busy} />
+      {!site && <PlantZoneField />}
+    </form>
+  );
+}
+
 /**
  * Add a site to the selected plant (its name; the plant's time zone shown read-only; the production day start is the
- * plant calendar's, Task 1.5) or rename one (page 44 ruling 8): one muted line under the title, 40 px fields,
+ * plant calendar's, Task 1.5) or rename one: the shared dialog shell (P01 D6), no description line (owner 14 Dec 2026),
  * "Adding…" / "Renaming…" while the request runs.
  */
 export function SiteDialog({ site, plantName, onClose }: SiteDialogProps) {
+  const formId = useId();
   const [draft, setDraft] = useState<SiteDraft>({ name: site?.name ?? '' });
   const { save, errors, busy } = useSiteSave(site, onClose);
   const set = (patch: Partial<SiteDraft>) => setDraft((current) => ({ ...current, ...patch }));
@@ -67,26 +84,18 @@ export function SiteDialog({ site, plantName, onClose }: SiteDialogProps) {
     event.preventDefault();
     void save(draft);
   };
-  const primary = primaryLabel(site !== null, busy);
+  const footer = (
+    <>
+      <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+      <Button type="submit" form={formId} disabled={busy} aria-busy={busy || undefined}>
+        {busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
+        {primaryLabel(site !== null, busy)}
+      </Button>
+    </>
+  );
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[420px]" onOpenAutoFocus={focusFirstFieldOf}>
-        <DialogHeader>
-          <DialogTitle>{site ? `Rename ${site.name}` : `Add site to ${plantName}`}</DialogTitle>
-          <DialogDescription>{site ? 'Units on this site keep it; only the name changes.' : 'Sites use the plant’s time zone and production day; the plant calendar sets when the day starts.'}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="space-y-4" noValidate aria-label={site ? 'Rename site' : 'Add site'}>
-          <TextField id="site-name" label="Name" value={draft.name} onChange={(name) => set({ name })} error={errors.name} required maxLength={255} disabled={busy} />
-          {!site && <PlantZoneField />}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
-              {busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
-              {primary}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <DialogShell open onOpenChange={(open) => !open && !busy && onClose()} title={site ? `Rename ${site.name}` : `Add site to ${plantName}`} footer={footer} testId="site-dialog">
+      <SiteForm formId={formId} site={site} draft={draft} set={set} save={{ errors, busy, submit }} />
+    </DialogShell>
   );
 }

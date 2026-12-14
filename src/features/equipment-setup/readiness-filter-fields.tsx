@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
-import { DateRangeInput } from '@/features/ux-kit/date-inputs';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import type { ReadinessFilters } from './readiness-model';
+import { ReadinessWindowField } from './readiness-window-field';
 import { useProductOptions } from './use-product-options';
 import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
@@ -12,7 +12,7 @@ export interface ReadinessFilterFieldsProps {
   filters: ReadinessFilters;
   onChange: (filters: ReadinessFilters) => void;
   timezone: string;
-  /** a window out of order or longer than 31 days: the window field's danger border and this text under it */
+  /** a window out of order or longer than 31 days: said beside the window fields */
   windowError: string | null;
 }
 
@@ -25,7 +25,7 @@ function ProductField({ filters, onChange }: FieldProps) {
     <>
       <select
         aria-label="Product grade"
-        className={`${SELECT_CLASS} w-full sm:w-72`}
+        className={`${SELECT_CLASS} w-auto max-w-[16rem]`}
         value={filters.productId}
         disabled={products.isLoading}
         onChange={(event) => onChange({ ...filters, productId: event.target.value })}
@@ -39,15 +39,19 @@ function ProductField({ filters, onChange }: FieldProps) {
   );
 }
 
-/** A text field has no options to name it, so it keeps its label, beside it; applied when the field is left (as today). */
+/** The operating mode must match the production profile: said on hover; applied when the field is left (as before). */
+const MODE_RULE = 'Must match the production profile. Applied when you leave this field.';
+
+/** A text field has no options to name it, so it keeps its label, beside it. */
 function ModeField({ filters, onChange }: FieldProps) {
   const [modeDraft, setModeDraft] = useState(filters.operatingMode);
   return (
-    <div className="flex items-center gap-2">
-      <Label htmlFor="readiness-mode" className="whitespace-nowrap">Operating mode</Label>
+    <div className="flex items-center gap-2" title={MODE_RULE}>
+      <Label htmlFor="readiness-mode" className="whitespace-nowrap text-[13px] font-normal text-muted-foreground">Mode</Label>
       <Input
         id="readiness-mode"
-        className="w-40"
+        aria-label="Operating mode"
+        className="w-28"
         value={modeDraft}
         maxLength={64}
         onChange={(event) => setModeDraft(event.target.value)}
@@ -58,27 +62,15 @@ function ModeField({ filters, onChange }: FieldProps) {
 }
 
 /**
- * Product, operating mode and window of the readiness checks, the band's line 2 (page 43 ruling 3): the product named by
- * its options, the window showing the dates in force (typed in the plant date format, the plant calendar beside each
- * day), 36 px band controls.
+ * Product, operating mode and window of the readiness checks, in the readiness card's head (owner 14 Dec 2026): the
+ * product named by its options, the window's days picked from a calendar, 32 px controls sized to their content.
  */
 export function ReadinessFilterFields({ filters, onChange, timezone, windowError }: ReadinessFilterFieldsProps) {
   return (
-    <div className="contents" data-testid="readiness-filters">
+    <div className="flex flex-wrap items-center gap-2" data-testid="readiness-filters">
       <ProductField filters={filters} onChange={onChange} />
       <ModeField filters={filters} onChange={onChange} />
-      <DateRangeInput
-        label="Window"
-        timeZone={timezone}
-        value={filters.range}
-        onChange={(range) => onChange({ ...filters, range })}
-        toLabel="To"
-        textEntry
-        calendarPicker
-        toolbar
-        hideFieldLabels
-        error={windowError}
-      />
+      <ReadinessWindowField range={filters.range} timeZone={timezone} onChange={(range) => onChange({ ...filters, range })} error={windowError} />
     </div>
   );
 }

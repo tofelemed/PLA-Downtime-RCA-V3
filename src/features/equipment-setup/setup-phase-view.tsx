@@ -1,48 +1,44 @@
 import { useLocation } from 'react-router-dom';
-import { ViewRow } from '@/features/pla-analytics/components/view-row';
-import { resolveView, type ViewMode } from '@/features/pla-analytics/model/view-modes';
+import { resolveView } from '@/features/pla-analytics/model/view-modes';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { GoLiveCard } from './go-live-card';
+import { nextStepId } from './next-step';
+import { useReadinessChecks } from './readiness-context';
+import { SetupPhaseProgress, PHASE_VIEWS } from './setup-phase-progress';
 import { SetupStepCard } from './setup-step-card';
 import { SETUP_PHASES, stepsOfPhase, type SetupPhase } from './setup-steps';
-import { stepsHelp } from './steps-help';
-
-const PARAM = 'phase';
-/** The six phases in work order, named by their titles without numbers (ruling 6). */
-const PHASE_VIEWS: readonly ViewMode[] = SETUP_PHASES.map((phase) => ({ value: phase.id, label: phase.title }));
 
 function phaseOf(asked: string | null): SetupPhase {
-  const id = resolveView(PHASE_VIEWS, asked);
+  const id = resolveView(PHASE_VIEWS.options, asked);
   return SETUP_PHASES.find((phase) => phase.id === id) ?? SETUP_PHASES[0];
 }
 
-/** The chosen phase's steps in one titleless card: "n steps" and the help in its head (ruling 7). */
+/** The shown phase's steps, one compact row each; the guide's next step (from the unit's checks) has the primary button. */
 function PhaseSteps({ phase, unitId }: { phase: SetupPhase; unitId: string }) {
-  const { number } = useNumberFormat();
-  const steps = stepsOfPhase(phase.id);
-  const count = <span className="text-sm text-muted-foreground">{number(steps.length)} {steps.length === 1 ? 'step' : 'steps'}</span>;
+  const next = nextStepId(useReadinessChecks(), useCapabilities());
   return (
-    <Section framed titleHidden title={phase.title} titleAside={count} help={stepsHelp(phase, number)}>
-      <ol aria-label={`${phase.title} steps`}>
-        {steps.map((step) => <SetupStepCard key={step.id} step={step} unitId={unitId} />)}
-      </ol>
-    </Section>
+    <ol aria-label={`${phase.title} steps`} className="border-t pt-3">
+      {stepsOfPhase(phase.id).map((step) => (
+        <SetupStepCard key={step.id} step={step} unitId={unitId} next={step.id === next} />
+      ))}
+    </ol>
   );
 }
 
 /**
- * The guide's six phases as a view row (`?phase=`, page 43 rulings 6, 7 and 16): one phase at a time, the first by
- * default. After "Validate inputs" the go-live gate of the chosen unit (7.8).
+ * The guide's six phases (owner 14 Dec 2026): one card, the phases as a progress line on top (`?phase=`, the first by
+ * default) and the shown phase's steps under it. After "Validate inputs" the go-live gate of the chosen unit (7.8).
  */
 export function SetupPhaseView({ unitId }: { unitId: string }) {
   const location = useLocation();
-  const asked = new URLSearchParams(location.search).get(PARAM);
-  const phase = phaseOf(asked);
+  const phase = phaseOf(new URLSearchParams(location.search).get(PHASE_VIEWS.param));
   return (
     <>
-      <ViewRow label="Setup phases" param={PARAM} options={PHASE_VIEWS} />
-      <PhaseSteps phase={phase} unitId={unitId} />
+      <Section framed title="Setup phases" titleHidden attributes={{ 'data-testid': 'setup-phases-card' }}>
+        <SetupPhaseProgress current={phase} />
+        <PhaseSteps phase={phase} unitId={unitId} />
+      </Section>
       {phase.id === 'validation' && <GoLiveCard unitId={unitId} />}
     </>
   );

@@ -53,21 +53,19 @@ describe('automatic equipment readiness', () => {
     expect(screen.getByRole('combobox', { name: 'Product grade' })).toHaveClass('h-8');
     expect(screen.getByLabelText('Operating mode')).toHaveClass('h-8');
     expect(screen.getByTestId('readiness-filters')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /To approve/ })).toHaveAttribute('href', '/my-queue?tab=approve');
-    expect(within(screen.getByRole('list', { name: 'Equipment readiness checks' })).getAllByRole('link', { name: `Go to ${setupStep('profiles').page}` })[0]).toHaveAttribute('href', '/setup/profiles');
+    expect(screen.queryByRole('link', { name: /To approve/ })).toBeNull();
+    expect(within(screen.getByRole('table', { name: 'Equipment readiness checks' })).getAllByRole('link', { name: `Go to ${setupStep('profiles').page}` })[0]).toHaveAttribute('href', '/setup/profiles');
     fireEvent.click(screen.getByRole('button', { name: 'Refresh checks' }));
     await waitFor(() => expect(calls.length).toBeGreaterThan(1));
     expect(new Set(calls)).toEqual(new Set(['GET']));
   });
-  it('the help keeps every sentence of the former ⓘ', async () => {
+  it('no help dialog: the operating-mode and window rules are the hover lines of their fields', async () => {
     stubV2Fetch(() => jsonResponse(200, snapshot()));
     show();
     await screen.findByText('Approved profile covers the full window.');
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Readiness checks' }));
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Updates on return and every minute while this page is visible.');
-    expect(dialog).toHaveTextContent('Must match the production profile. Applied when you leave this field.');
-    expect(dialog).toHaveTextContent('Whole production days, at most 31.');
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(screen.getByLabelText('Operating mode').closest('[title]')).toHaveAttribute('title', 'Must match the production profile. Applied when you leave this field.');
+    expect(screen.getByRole('group', { name: 'Window' })).toHaveAttribute('title', 'Whole production days, at most 31.');
   });
   it('clears previously successful badges when refresh fails', async () => {
     let fail = false;
