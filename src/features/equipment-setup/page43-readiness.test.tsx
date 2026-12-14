@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import type { EquipmentReadinessView, ReadinessCheckView } from '@/api/v2/types/equipment-readiness';
 import { EquipmentSetupPage } from './equipment-setup-page';
+import { EquipmentSetupPhasePage } from './setup-phase-page';
 
 vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => null, useUnitPlanId: () => null }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -36,38 +37,52 @@ const check = (id: string, stepId: string, status: ReadinessCheckView['status'],
 const MIXED = [check('profile', 'profiles', 'ready', 1), check('planning_rate', 'profiles', 'missing', 0), check('state_coverage', 'telemetry', 'needs_attention', 0.8), check('events', 'events', 'not_checked')];
 const snapshot = (checks = MIXED, product = productId): EquipmentReadinessView => ({ tenantId: 'tenant-a', unitId, productId: product, operatingMode: 'normal', from, to, asOf, checks });
 
-function show(path = `/equipment-setup?unitId=${unitId}&phase=rules`) {
+function show(path = `/equipment-setup/phase/rules?unitId=${unitId}`) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><EquipmentSetupPage /></MemoryRouter></QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/equipment-setup" element={<EquipmentSetupPage />} />
+          <Route path="/equipment-setup/phase/:phaseKey" element={<EquipmentSetupPhasePage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
-const card = () => screen.getByRole('region', { name: 'Readiness checks' });
+const card = () => screen.getByRole('region', { name: 'Readiness' });
 const saveRange = (start: string, end: string) => sessionStorage.setItem(storageKey, JSON.stringify({ productId, operatingMode: 'normal', range: { from: start, to: end } }));
 
 beforeEach(() => { actAs('SuperAdmin'); vi.clearAllMocks(); sessionStorage.clear(); saveRange(from, to); });
 afterEach(() => { vi.unstubAllGlobals(); sessionStorage.clear(); });
 
 describe('page 43 readiness checks', () => {
-  it('card: a framed card with its filters and Refresh checks (grey, small) in its head, no help', async () => {
+  it('card: "Readiness" with its filters on the left of its head and Refresh checks (grey, small) at the right end, no help', async () => {
     stubV2Fetch(() => jsonResponse(200, snapshot()));
     show();
     await within(card()).findByText('profile detail');
     const refresh = within(card()).getByRole('button', { name: 'Refresh checks' });
     expect(refresh).toBeEnabled();
     expect(refresh).toHaveClass('bg-surface-raised');
-    expect(within(card()).getByTestId('readiness-filters')).toBeInTheDocument();
+    const filters = within(card()).getByTestId('readiness-filters');
+    // the filters follow the title; Refresh checks closes the head row
+    expect(within(card()).getByRole('heading', { level: 2, name: 'Readiness' }).parentElement).toContainElement(filters);
+    expect(refresh.parentElement?.lastElementChild).toBe(refresh);
     expect(within(card()).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.queryByText('Automatic readiness checks')).toBeNull();
   });
 
-  it('non-zero line: the parts in order of severity, zero parts left out', async () => {
+  it('only this phase\'s checks; the non-zero line counts them in order of severity, zero parts left out', async () => {
     stubV2Fetch(() => jsonResponse(200, snapshot()));
     const { unmount } = show();
-    expect(await within(card()).findByTestId('readiness-line')).toHaveTextContent('Missing 1 · Needs attention 1 · Not checked 1 · Passed 1');
+    expect(await within(card()).findByTestId('readiness-line')).toHaveTextContent('Missing 1 · Passed 1');
+    expect(within(card()).queryByText('events detail')).toBeNull();
     unmount();
     stubV2Fetch(() => jsonResponse(200, snapshot([check('a', 'unit', 'ready'), check('b', 'assets', 'ready'), check('c', 'products', 'ready'), check('d', 'codes', 'ready')])));
-    show();
+    show(`/equipment-setup/phase/equipment?unitId=${unitId}`);
+    // Codes & rules is a step of the next phase: its check is not this phase's
     const line = await within(card()).findByTestId('readiness-line');
-    expect(line).toHaveTextContent('Passed 4');
+    expect(line).toHaveTextContent('Passed 3');
     expect(line).not.toHaveTextContent('Missing');
   });
 
@@ -96,9 +111,6 @@ describe('page 43 readiness checks', () => {
     expect(link).toHaveAttribute('href', '/setup/profiles');
     expect(link).toHaveTextContent('Profiles & rates');
     expect(link).toHaveClass('bg-surface-raised');
-    // a check of a step the guide no longer lists (telemetry, owner 12 Dec 2026) is shown without a link
-    expect(within(list).getByText('state_coverage label')).toBeInTheDocument();
-    expect(within(list).queryByRole('link', { name: 'Go to Connectivity' })).toBeNull();
     unmount();
     actAs('manager_approver');
     show();
@@ -135,7 +147,7 @@ describe('page 43 readiness checks', () => {
     expect(within(window).getByRole('button', { name: /^To: .*Open calendar$/ })).toBeInTheDocument();
   });
 
-  it('next step: the first required step the checks hold back has the primary button; its phase shows the worst badge', async () => {
+  it('next step: the first required step the checks hold back has the primary button on its phase page', async () => {
     stubV2Fetch(() => jsonResponse(200, snapshot()));
     show();
     await within(card()).findByText('profile detail');
@@ -143,7 +155,39 @@ describe('page 43 readiness checks', () => {
     expect(profiles).toHaveAttribute('data-next-step');
     expect(profiles).not.toHaveClass('bg-surface-raised');
     expect(document.querySelectorAll('[data-next-step]')).toHaveLength(1);
-    expect(within(screen.getByTestId('setup-phase-rules')).getByLabelText('Phase readiness')).toHaveTextContent('Missing');
+  });
+
+  it('landing: the phase states from the checks and "Continue" to the next step\'s phase; no readiness table', async () => {
+    stubV2Fetch(() => jsonResponse(200, snapshot([...MIXED, check('codes', 'codes', 'ready'), check('unit', 'unit', 'missing'), check('assets', 'assets', 'missing')])));
+    show(`/equipment-setup?unitId=${unitId}`);
+    const next = await screen.findByTestId('setup-continue');
+    expect(next).toHaveTextContent('Continue: Production unit');
+    expect(next).toHaveAttribute('href', `/equipment-setup/phase/equipment?unitId=${unitId}`);
+    const state = (phase: string) => within(screen.getByTestId(`setup-phase-${phase}`)).getByLabelText('Phase state');
+    expect(state('equipment')).toHaveTextContent('Not started');
+    expect(state('rules')).toHaveTextContent('1 of 2 ready');
+    expect(state('rules').querySelector('[data-tone]')).toHaveAttribute('data-tone', 'warning');
+    expect(state('first-run')).toHaveTextContent('0 of 1 ready');
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('"Check readiness": a wide dialog with every check under a heading row per phase, its filters and Refresh checks; the window stays calendar-only', async () => {
+    const calls = stubV2Fetch(() => jsonResponse(200, snapshot()));
+    show(`/equipment-setup?unitId=${unitId}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Check readiness' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Readiness checks' });
+    expect(dialog.className).toContain('max-w-[880px]');
+    const table = await within(dialog).findByRole('table', { name: 'Equipment readiness checks' });
+    expect(within(table).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['2 · Define production rules', '5 · Complete the first production period', 'Other checks']);
+    // a check of a step the guide no longer lists (telemetry, owner 12 Dec 2026) is shown without a link
+    expect(within(table).getByText('state_coverage label')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('readiness-line')).toHaveTextContent('Missing 1 · Needs attention 1 · Not checked 1 · Passed 1');
+    expect(within(dialog).getByTestId('readiness-filters')).toBeInTheDocument();
+    expect(within(within(dialog).getByRole('group', { name: 'Window' })).queryAllByRole('textbox')).toHaveLength(0);
+    const before = calls.length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Refresh checks' }));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(before));
+    expect(new Set(calls.map((call) => call.method))).toEqual(new Set(['GET']));
   });
 
   it('error: the alert with Retry, no check list, and the step badges cleared', async () => {

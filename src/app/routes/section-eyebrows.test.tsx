@@ -28,6 +28,7 @@ describe('section eyebrows on the refusal pages', () => {
   it('the other Configuration routes: setup guide, organizations and plants, valuation, profiles and calendars', () => {
     const paths = [
       '/equipment-setup',
+      '/equipment-setup/phase/:phaseKey',
       '/setup/plants',
       '/setup/plants/new',
       '/setup/plants/:plantId/edit',

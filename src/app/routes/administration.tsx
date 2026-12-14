@@ -60,6 +60,8 @@ const AuditLog = lazyNamedWithPreload(() => import('@/features/audit/audit-page'
 const AuditEntry = lazyNamedWithPreload(() => import('@/features/audit/audit-entry-page'), 'AuditEntryPage');
 /** Cross-page equipment setup guide, listed separately under Administration. */
 const EquipmentSetup = lazyNamedWithPreload(() => import('@/features/equipment-setup/equipment-setup-page'), 'EquipmentSetupPage');
+/** A phase of the guide on its own sub page (owner 14 Dec 2026). */
+const EquipmentSetupPhase = lazyNamedWithPreload(() => import('@/features/equipment-setup/setup-phase-page'), 'EquipmentSetupPhasePage');
 
 /** Organizations & plants keeps the gate and name it had as its own menu entry (owner 10 Dec 2026). */
 const PLANTS_GATE = { requires: 'canAdministerTenant', gateTitle: 'Organizations & plants' } as const;
@@ -69,6 +71,7 @@ const ROUTES: readonly AppRoute[] = [
   // page 43 Ask 43.1: the overview merged into the setup guide (its counts are the guide's Plant records card)
   { path: '/master-data', element: <AdministrationRedirect kind="setup" /> },
   { path: '/equipment-setup', element: <EquipmentSetup />, preload: EquipmentSetup.preload },
+  { path: '/equipment-setup/phase/:phaseKey', element: <EquipmentSetupPhase />, preload: EquipmentSetupPhase.preload },
   { path: '/master-data/setup', element: <AdministrationRedirect kind="setup" /> },
   { path: '/master-data/units', element: <Units />, preload: Units.preload },
   { path: '/master-data/units/new', element: <UnitDetail />, preload: UnitDetail.preload },

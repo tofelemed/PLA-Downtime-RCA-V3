@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import type { EquipmentReadinessView } from '@/api/v2/types/equipment-readiness';
-import { EquipmentSetupPage } from './equipment-setup-page';
+import { EquipmentSetupPhasePage } from './setup-phase-page';
 import { stepReadiness } from './readiness-model';
 import { setupStep } from './setup-steps';
 
@@ -28,8 +28,8 @@ const snapshot = (tenantId = 'tenant-a', product = productId): EquipmentReadines
 ] });
 function show(value = unitId) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-  const path = value ? `/equipment-setup?unitId=${value}&phase=rules` : '/equipment-setup?phase=rules';
-  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><EquipmentSetupPage /></MemoryRouter></QueryClientProvider>);
+  const path = value ? `/equipment-setup/phase/rules?unitId=${value}` : '/equipment-setup/phase/rules';
+  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><Routes><Route path="/equipment-setup/phase/:phaseKey" element={<EquipmentSetupPhasePage />} /></Routes></MemoryRouter></QueryClientProvider>);
 }
 const stepBadge = () => document.getElementById('setup-step-profiles')!.closest('li')!.querySelector('[aria-label="Readiness check"]');
 beforeEach(() => {
@@ -44,7 +44,7 @@ describe('automatic equipment readiness', () => {
     stubV2Fetch((call) => { calls.push(call.method); return jsonResponse(200, snapshot()); });
     show();
     await screen.findByText('Approved profile covers the full window.');
-    expect(screen.getByTestId('readiness-line')).toHaveTextContent('Missing 1 · Needs attention 1 · Not checked 1 · Passed 1');
+    expect(screen.getByTestId('readiness-line')).toHaveTextContent('Missing 1 · Needs attention 1 · Passed 1');
     expect(stepBadge()).toHaveTextContent('Missing');
     // the "As of" time names no zone; the explanation and the operating-mode rule are in the card's help
     expect(screen.getByText(/^As of /)).not.toHaveTextContent('Asia/Dubai');
@@ -79,7 +79,7 @@ describe('automatic equipment readiness', () => {
   it('requires an actual selected unit before issuing any readiness request', () => {
     const calls: string[] = []; stubV2Fetch((call) => { if (call.url.pathname.includes('readiness')) calls.push(call.method); return jsonResponse(200, snapshot()); });
     show('');
-    expect(screen.queryByRole('region', { name: 'Readiness checks' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Readiness' })).toBeNull();
     expect(calls).toEqual([]); expect(stepBadge()).toBeNull();
   });
   it('keeps unresolved checks visible instead of calling a partly checked step complete', () => {
