@@ -1,12 +1,8 @@
-import { Link } from 'react-router-dom';
 import type { AuditEntryView } from '@/api/v2/types/administration';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { AUDIT_ACTION_LABELS, auditEntityLabel, labelOf, resolvedActorText } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
-import type { AuditRecordLink } from '../model/audit-record-links';
 
 const NOT_RECORDED = 'Not recorded';
 
@@ -27,51 +23,22 @@ export interface AuditColumnsOptions {
   formatDateTime: (iso: string) => string;
   /** from 640 px a table; below, one stacked column (ruling 8) */
   wide: boolean;
-  recordLink: (entry: AuditEntryView) => AuditRecordLink | null;
 }
 
 /** The action as one neutral classification badge with its word (R-1, ruling 7). */
 export const actionBadge = (entry: Pick<AuditEntryView, 'action'>) => <StatusBadge tone="neutral">{actionLabel(entry.action)}</StatusBadge>;
 
-/** "Task · UI review test task (page 28)": the record type, then its name when the server sends one (63.4). */
-const recordText = (entry: AuditEntryView) => [entityLabel(entry.entityType), entry.recordName].filter(Boolean).join(' · ');
-
-/**
- * The record's page with the exit glyph where it has one (Ask 63.1), else the record as text; never the id. In the
- * table a long name is cut to one line with the whole text on hover; a phone row lets it wrap.
- */
-function recordCell(entry: AuditEntryView, link: AuditRecordLink | null, oneLine: boolean) {
-  const text = recordText(entry);
-  const words = (
-    <span className={cn(oneLine && 'block min-w-0 max-w-xs truncate')} title={oneLine ? text : undefined}>
-      {text}
-    </span>
-  );
-  if (!link) return words;
-  return (
-    <Link
-      to={link.to}
-      className={cn('font-medium text-action-primary hover:underline', oneLine && 'inline-flex max-w-full items-center')}
-      onClick={(event) => event.stopPropagation()}
-    >
-      {words}
-      <ExitGlyph />
-    </Link>
-  );
-}
-
 /** One line, the full text on hover and for screen readers (design system §13 rule 15); empty when nothing is left. */
-function summaryCell(entry: AuditEntryView) {
-  const text = summaryRestOf(entry);
+function oneLine(text: string | null, className: string) {
   if (!text) return null;
   return (
-    <span className="line-clamp-1 max-w-md text-xs text-muted-foreground" title={text}>
+    <span className={cn('block min-w-0 truncate', className)} title={text}>
       {text}
     </span>
   );
 }
 
-function stackedColumn({ formatDateTime, recordLink }: AuditColumnsOptions): DataTableColumn<AuditEntryView> {
+function stackedColumn({ formatDateTime }: AuditColumnsOptions): DataTableColumn<AuditEntryView> {
   const cell = (entry: AuditEntryView) => {
     const rest = summaryRestOf(entry);
     return (
@@ -80,7 +47,7 @@ function stackedColumn({ formatDateTime, recordLink }: AuditColumnsOptions): Dat
         lines={[
           { parts: [formatDateTime(entry.timestamp)], tone: 'muted', keepWhole: true },
           { parts: [resolvedActorText(entry.actorId, entry.actorName)], badge: actionBadge(entry), tone: 'strong' },
-          { parts: [recordCell(entry, recordLink(entry), false)] },
+          { parts: [entityLabel(entry.entityType), ...(entry.recordName ? [entry.recordName] : [])] },
           { parts: rest ? [rest] : [], tone: 'muted' },
         ]}
       />
@@ -89,21 +56,18 @@ function stackedColumn({ formatDateTime, recordLink }: AuditColumnsOptions): Dat
   return { id: 'entry', header: 'Entry', cell };
 }
 
-/** Columns of the audit table (page 63 rulings 7, 8): Time · User · Action · Record · Summary · open; stacked on a phone. */
+/**
+ * Columns of the audit table (owner 14 Dec 2026: one value per cell, the whole row opens the entry): Time · User ·
+ * Action · Record type · Record · Summary; stacked on a phone. The record's own page opens from the entry.
+ */
 export function auditColumns(options: AuditColumnsOptions): ReadonlyArray<DataTableColumn<AuditEntryView>> {
   if (!options.wide) return [stackedColumn(options)];
   return [
     { id: 'time', header: 'Time', cell: (entry) => options.formatDateTime(entry.timestamp), nowrap: true },
-    { id: 'user', header: 'User', cell: (entry) => resolvedActorText(entry.actorId, entry.actorName) },
+    { id: 'user', header: 'User', cell: (entry) => resolvedActorText(entry.actorId, entry.actorName), nowrap: true },
     { id: 'action', header: 'Action', cell: actionBadge, nowrap: true },
-    { id: 'entity', header: 'Record', cell: (entry) => recordCell(entry, options.recordLink(entry), true), nowrap: true },
-    { id: 'summary', header: 'Summary', cell: summaryCell },
-    {
-      id: 'open',
-      header: <span className="sr-only">Open</span>,
-      headerLabel: 'Open',
-      cell: () => <UiIcon.next aria-hidden="true" className="h-4 w-4 text-muted-foreground" />,
-      width: '2.5rem',
-    },
+    { id: 'entity', header: 'Record type', cell: (entry) => entityLabel(entry.entityType), nowrap: true },
+    { id: 'record', header: 'Record', cell: (entry) => oneLine(entry.recordName, 'max-w-xs') },
+    { id: 'summary', header: 'Summary', cell: (entry) => oneLine(summaryRestOf(entry), 'max-w-md text-muted-foreground') },
   ];
 }

@@ -27,8 +27,8 @@ export interface ExportAuditButtonProps {
 
 /**
  * Downloads the filtered entries as CSV, built by the server (newest first, at most 10 000 rows; the limits are in the
- * entry list's help). It stays in place: disabled while the request is not known, and with its reason when nothing can
- * be exported.
+ * entry list's help). Small and grey at the end of the entry list's head, where the filters are decided (owner 14 Dec
+ * 2026): disabled while the request is not known, and with its reason on hover when nothing can be exported.
  */
 export function ExportAuditButton({ filters, timezone, waiting = false, reason = null }: ExportAuditButtonProps) {
   const { toast } = useToast();
@@ -47,7 +47,8 @@ export function ExportAuditButton({ filters, timezone, waiting = false, reason =
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
-        variant="outline"
+        size="sm"
+        variant="secondary"
         onClick={() => void run()}
         disabled={busy || waiting || Boolean(reason)}
         aria-busy={busy || waiting || undefined}

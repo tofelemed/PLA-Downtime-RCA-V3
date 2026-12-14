@@ -7,7 +7,7 @@ import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { Button } from '@/features/ux-kit/controls/button';
 import { labelOf, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
@@ -44,15 +44,14 @@ function Counts({ title, items, labels }: { title: string; items: readonly Activ
   );
 }
 
-/** The list's own page, flat with the exit glyph, for readers who may open it (ruling 12). */
+/** The list's own page as a small grey button in the card head, for readers who may open it (ruling 12, owner 14 Dec 2026). */
 function ListExit({ to, label }: { to: string; label: string }) {
   const canReach = useCrumbReach();
   if (!canReach(to)) return null;
   return (
-    <Link to={to} className="text-sm font-medium text-action-primary hover:underline">
-      {label}
-      <ExitGlyph />
-    </Link>
+    <Button asChild size="sm" variant="secondary">
+      <Link to={to}>{label}</Link>
+    </Button>
   );
 }
 
@@ -68,7 +67,7 @@ interface WorkItemsProps {
 function WorkItems({ title, testId, summary, overdueLabel, statusLabels, exit }: WorkItemsProps) {
   const { number } = useNumberFormat();
   return (
-    <Section framed title={title} actions={<ListExit {...exit} />} help={workSummaryHelp()} attributes={{ 'data-testid': testId }}>
+    <Section framed title={title} actions={<ListExit {...exit} />} help={workSummaryHelp()} actionsBesideHelp attributes={{ 'data-testid': testId }}>
       <p className="text-sm" data-total={summary.total}>
         <strong>{number(summary.total)}</strong> created · <strong>{number(summary.open)}</strong> still open · <strong>{number(summary.overdue)}</strong> {overdueLabel}
       </p>

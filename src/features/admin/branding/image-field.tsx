@@ -11,6 +11,9 @@ const WEB_IMAGES = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'i
 /** Inline images must stay small: the branding request is limited to 1 MiB in total. */
 const MAX_IMAGE_BYTES = 280 * 1024;
 
+/** An uploaded image's address field, on hover (owner 14 Dec 2026: no hint text under fields). */
+const UPLOADED_HINT = 'An uploaded image is used. Clear to use an address.';
+
 export interface ImageFieldProps {
   label: string;
   value: string;
@@ -36,8 +39,8 @@ export function ImageField({ label, value, disabled, onChange }: ImageFieldProps
   };
   return (
     <div className="space-y-2">
-      <FormField htmlFor={ids.url} label={`${label} address`} hint={inline ? 'An uploaded image is used. Clear to use an address.' : undefined} error={error}>
-        <Input id={ids.url} placeholder="https://…" value={inline ? 'Uploaded image' : value} disabled={disabled || inline} onChange={(e) => onChange(e.target.value)} />
+      <FormField htmlFor={ids.url} label={`${label} address`} error={error}>
+        <Input id={ids.url} placeholder="https://…" title={inline ? UPLOADED_HINT : undefined} className="w-96 max-w-full" value={inline ? 'Uploaded image' : value} disabled={disabled || inline} onChange={(e) => onChange(e.target.value)} />
       </FormField>
       <div className="flex flex-wrap items-center gap-3">
         <Label htmlFor={ids.file} className="sr-only">{`Upload ${label.toLowerCase()}`}</Label>

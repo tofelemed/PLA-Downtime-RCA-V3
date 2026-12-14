@@ -40,9 +40,15 @@ const SETTINGS_CHANGE = 'Changed plant settings of Marun HDPE: week start monday
 export const TASK_ENTRY = entry('e1', { action: 'CREATE', entityType: 'Task', entityId: 't1', message: 'Created task · Replace seal', recordName: 'Replace seal' });
 export const SESSION_ENTRY = entry('e4', { action: 'LOGIN', entityType: 'USER', entityId: 'admin', message: 'Signed in', summaryRest: 'Signed in' });
 const ADDED = 'Added action to investigation · Re-calibrate the knife pressure regulator';
+/** A settings change with its fields before and after (`recordChange` on the server) and the client's address. */
+export const SETTINGS_ENTRY = entry('e2', {
+  message: SETTINGS_CHANGE,
+  summaryRest: SETTINGS_CHANGE,
+  details: JSON.stringify({ message: SETTINGS_CHANGE, changes: { weekStart: { from: 'monday', to: 'saturday' }, timezone: { from: null, to: 'Asia/Tehran' } }, ipAddress: '10.0.0.7' }, null, 2),
+});
 export const ENTRIES = [
   TASK_ENTRY,
-  entry('e2', { message: SETTINGS_CHANGE, summaryRest: SETTINGS_CHANGE }),
+  SETTINGS_ENTRY,
   entry('e3', { action: 'CREATE', entityType: 'UserScope', entityId: 'g1', message: null }),
   SESSION_ENTRY,
   entry('e5', { action: 'CREATE', entityType: 'RCA', entityId: 'c1', message: ADDED, summaryRest: ADDED }),
@@ -58,11 +64,18 @@ export interface AuditWorld {
   summary?: typeof SUMMARY;
 }
 
-const ONE: Readonly<Record<string, unknown>> = { '/audit-logs/e1': TASK_ENTRY, '/audit-logs/e4': SESSION_ENTRY };
+const ONE: Readonly<Record<string, unknown>> = { '/audit-logs/e1': TASK_ENTRY, '/audit-logs/e2': SETTINGS_ENTRY, '/audit-logs/e4': SESSION_ENTRY };
+
+/** The plant's members, the User filter's choices. */
+export const MEMBERS = [
+  { id: 'admin', name: 'HDPE-TRAIN administrator', isActive: true },
+  { id: 'reza', name: 'Reza', isActive: true },
+];
 
 function reply(call: V2Call, world: AuditWorld): Response | undefined {
   const path = call.url.pathname.replace('/api/v2', '');
   if (path === '/audit-logs/summary') return jsonResponse(200, world.summary ?? SUMMARY);
+  if (path === '/users/directory') return jsonResponse(200, listPage(MEMBERS));
   if (path === '/audit-logs') return world.failEntries ? jsonResponse(500, errorBody('INTERNAL', 'Failed')) : jsonResponse(200, listPage(world.entries ?? ENTRIES));
   return ONE[path] ? jsonResponse(200, ONE[path]) : undefined;
 }

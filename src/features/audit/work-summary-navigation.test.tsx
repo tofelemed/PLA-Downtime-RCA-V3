@@ -118,10 +118,11 @@ describe('Work summary under Audit Logs', () => {
     expect(screen.queryByText(/Activity uses the selected period/)).toBeNull();
     ['Search actions, records and details', 'Action', 'Record'].forEach((name) => expect(screen.queryByText(name, { selector: 'label' })).toBeNull());
     expect(screen.getByRole('searchbox', { name: 'Search actions, records and details' })).toBeInTheDocument();
-    expect(within(screen.getByTestId('audit-filters')).getByLabelText('From')).toBeInTheDocument();
+    // owner 14 Dec 2026: the window is the header's (the link's dates until cleared), no date fields on the page
+    expect(within(screen.getByTestId('audit-filters')).queryByLabelText('From')).toBeNull();
     const activity = screen.getByTestId('audit-activity');
     expect(within(activity).getByRole('button', { name: 'About this card: Activity' })).toBeInTheDocument();
-    await waitFor(() => expect(within(activity).getByText('3 entries in this period, sign-ins and views included')).toBeInTheDocument());
+    await waitFor(() => expect(within(activity).getByTestId('audit-total')).toHaveTextContent('3 entries'));
     const toggle = within(activity).getByRole('button', { name: 'Show charts' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
@@ -130,18 +131,18 @@ describe('Work summary under Audit Logs', () => {
     expect(await within(screen.getByTestId('audit-entries')).findByText('Nothing was recorded for these filters.')).toBeInTheDocument();
   });
 
-  it('work summary: no intro paragraph (one help per card); only the period in the band; the cards link their lists (page 63)', async () => {
+  it('work summary: no intro paragraph (one help per card); no filter row; the cards link their lists (page 63)', async () => {
     open(`/audit?view=work-summary&${WINDOW}`);
     expect(await screen.findByText('Investigations')).toBeInTheDocument();
     expect(screen.queryByText(/Records created on the chosen dates/)).toBeNull();
     expect(screen.getByRole('button', { name: 'About this card: Investigations' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /RCA analysis/ })).toHaveAttribute('href', '/rca');
-    expect(screen.getByRole('link', { name: /^Tasks/ }).querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '/tasks');
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Tasks' }));
     expect(await screen.findByRole('dialog', { name: 'About work summary' })).toHaveTextContent('Records created on the chosen dates');
     expect(within(screen.getByTestId('report-task-summary')).getAllByText('None')).toHaveLength(2);
     expect(screen.queryByLabelText('Search actions, records and details')).toBeNull();
-    expect(within(screen.getByTestId('audit-filters')).getByLabelText('From')).toBeInTheDocument();
+    expect(screen.queryByTestId('audit-filters')).toBeNull();
   });
 
   it('removes Work summary from Reports while retaining the production reports', async () => {

@@ -46,6 +46,8 @@ describe('page 62: the Admin panel', () => {
     show();
     await screen.findByRole('heading', { name: 'Attribute list' });
     expect(tabLinks().map((link) => link.textContent)).toEqual(['Custom attributes', 'Branding']);
+    // owner 14 Dec 2026: the tabs sit top right in the page header
+    expect(screen.getByRole('navigation', { name: 'Admin panel' }).closest('header')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Custom attributes' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText('Status automation')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
@@ -96,11 +98,13 @@ describe('page 62: the Admin panel', () => {
     expect(screen.getByText('Your roles in this plant do not include Admin panel.')).toBeInTheDocument();
   });
 
-  it('no tab has a foot strip (owner 9 Dec 2026)', async () => {
+  it('no tab has a foot strip (owner 9 Dec 2026); Branding puts Reset to defaults in the header, before the tabs', async () => {
     actAs('SuperAdmin');
     show('/admin?tab=branding');
-    expect(await screen.findByRole('heading', { name: 'Branding' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Logo frame' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
+    const header = screen.getByRole('heading', { level: 1, name: 'Admin panel' }).closest('header') as HTMLElement;
+    expect(await within(header).findByRole('button', { name: 'Reset to defaults' })).toBeInTheDocument();
   });
 
   it('old addresses: Status automation opens Codes & failures › Rules; Plants opens Organizations & plants', async () => {
