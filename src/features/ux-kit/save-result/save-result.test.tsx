@@ -192,12 +192,12 @@ describe('nextSetupLink', () => {
     expect(nextSetupLink('/master-data/codes-rules', { capabilities: analyst })?.path).toBe('/master-data/stop-policy');
     // an operator writes the standby log, the next rules page it may open
     expect(nextSetupLink('/master-data/codes-rules', { capabilities: capabilitiesOf(['operator']) })?.path).toBe('/master-data/standby-equipment');
-    expect(nextSetupLink('/master-data/standby-equipment', { capabilities: capabilitiesOf(['operator']) })?.path).toBe('/events');
+    expect(nextSetupLink('/master-data/standby-equipment', { capabilities: capabilitiesOf(['operator']) })?.path).toBe('/master-data/rca/triggers');
   });
 
-  it('the RCA library tabs lead on to Connectivity; outside the sequence the next tab of the row, else null', () => {
+  it('the RCA library tabs lead on to RCA triggers (moved there from Events), then Connectivity; outside the sequence the next tab of the row, else null', () => {
     expect(nextSetupLink('/master-data/rca/templates/new')).toEqual({ label: 'Cause library', path: '/master-data/rca/causes' });
-    expect(nextSetupLink('/master-data/rca/checklists')).toEqual({ label: 'Connectivity', path: '/connectivity' });
+    expect(nextSetupLink('/master-data/rca/checklists')).toEqual({ label: 'RCA triggers', path: '/master-data/rca/triggers' });
     expect(nextSetupLink('/master-data/work-orders')).toBeNull();
     expect(nextSetupLink('/downtime')).toBeNull();
     expect(nextSetupLink('/nowhere')).toBeNull();
