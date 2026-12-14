@@ -4,6 +4,7 @@ import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table'
 import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_RECOMMENDATION_STATUS_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { RCA_RECOMMENDATION_STATUS_TONES } from '@/features/ux-kit/labels/status-tones';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { priorityBadgeText, priorityText } from '../../model/absence-words';
@@ -43,7 +44,7 @@ function wideColumns({ owner, day, readOnly, basePath, money }: RecommendationCo
     { id: 'priority', header: 'Priority', cell: (row) => (row.priority ? row.priority : muted(priorityText(null))), nowrap: true },
     { id: 'owner', header: 'Owner', cell: (row) => (row.ownerId ? owner(row.ownerId) : muted('No owner')) },
     { id: 'due', header: 'Due', cell: (row) => (row.dueDate ? day(row.dueDate) : muted('No due date')), nowrap: true },
-    ...(money ? [{ id: 'cost', header: 'Est. cost', cell: (row: Row) => row.estimatedCost ?? <span className="text-muted-foreground">Not stated</span>, align: 'right' as const, nowrap: true }] : []),
+    ...(money ? [{ id: 'cost', header: `Est. cost (${REPORTING_CURRENCY})`, cell: (row: Row) => row.estimatedCost ?? <span className="text-muted-foreground">Not stated</span>, align: 'right' as const, nowrap: true }] : []),
     { id: 'actions', header: 'Actions', cell: (row) => <RecommendationActions recommendation={row} basePath={basePath} readOnly={readOnly} /> },
   ];
 }

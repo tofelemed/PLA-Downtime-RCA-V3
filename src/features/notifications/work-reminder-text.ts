@@ -1,6 +1,7 @@
 import type { NotificationView } from '@/api/v2/types/notifications';
 import { plural } from '@/features/ux-kit/format/plural';
 import { formatOperationalDate, formatShortDate, toDigits, type CalendarDisplayOptions } from '@/lib/dates';
+import { actionHrefOf } from '@/features/rca/model/action-anchor';
 
 /** Same shape as `NotificationText` in `notification-text.ts` (kept separate to avoid an import cycle). */
 interface ReminderText {
@@ -30,7 +31,7 @@ function workItemText(n: NotificationView): ReminderText {
   const caseTitle = text(d.caseTitle);
   const body = [text(d.title) ?? noun, caseTitle ? `in “${caseTitle}”` : null].filter(Boolean).join(' ');
   const rcaId = text(d.rcaId);
-  const href = isAction ? (rcaId ? `/rca/${encodeURIComponent(rcaId)}/actions` : null) : `/tasks/${encodeURIComponent(n.entityId)}`;
+  const href = isAction ? (rcaId ? actionHrefOf(rcaId, n.entityId) : null) : `/tasks/${encodeURIComponent(n.entityId)}`;
   return { title, body, href };
 }
 

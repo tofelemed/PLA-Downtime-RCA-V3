@@ -69,7 +69,7 @@ describe('evidence and recommendation forms', () => {
     expect(recommendationFormOf(unset, 'UTC').priority).toBe('');
     expect(recommendationItemOf(recommendationFormOf(unset, 'UTC'), 'rec-1', 'UTC').priority).toBeNull();
     expect(recommendationItemOf({ ...EMPTY_RECOMMENDATION_FORM, title: 'Fix', priority: 'High' }, 'rec-1', 'UTC').priority).toBe('High');
-    expect(EMPTY_RECOMMENDATION_FORM.priority).toBe('Medium');
+    expect(EMPTY_RECOMMENDATION_FORM.priority).toBe('');
   });
 });
 

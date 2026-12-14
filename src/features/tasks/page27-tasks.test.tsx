@@ -159,7 +159,7 @@ describe('page 27: the list card (rulings 5, 7, 11–19)', () => {
     const critical = await rowOf('Order a spare drive-end bearing for the gear pump');
     expect(within(critical).getByText('Critical').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
     const link = within(row).getByRole('link', { name: 'Investigation action' });
-    expect(link).toHaveAttribute('href', '/rca/c1/actions#action-a1');
+    expect(link).toHaveAttribute('href', '/rca/c1/actions/a1');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
     const undated = await rowOf('Update the start-up checklist after grade change');
     expect(within(undated).getByText('No due date')).toBeInTheDocument();

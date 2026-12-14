@@ -153,7 +153,7 @@ describe('Marun E2E RCA fixes: screens', () => {
     routes['/rca-actions'] = list([{ ...ACTION, case: { id: 'c1', title: 'Gearbox trip', status: 'Monitoring', unitId: 'u1' } }]);
     wrap(<RcaListPage />);
     expect(await screen.findByTestId('rca-owner-actions')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Gearbox trip' })).toHaveAttribute('href', '/rca/c1/actions#action-a1');
+    expect(await screen.findByRole('link', { name: 'Gearbox trip' })).toHaveAttribute('href', '/rca/c1/actions/a1');
     expect(screen.queryByTestId('new-case')).toBeNull();
     // page 18 ruling 21: the description moved into the card's help
     expect(screen.queryByText(/Corrective and preventive actions you own/)).toBeNull();

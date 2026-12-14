@@ -34,6 +34,8 @@ const ACTION = {
   cancelReason: null, cancelledBy: null, cancelledAt: null, recommendationId: null, linkedTask: null, taskCompletedAt: null,
   createdAt: '2026-10-01T00:00:00Z', rowVersion: 2,
 } as unknown as RcaActionView;
+/** the tab is a lazy chunk: its first render may take longer than the default second under load */
+const LAZY = { timeout: 15000 };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 function Location() {
@@ -83,52 +85,54 @@ afterEach(() => {
 });
 
 describe('recommendations (RCA detail redesign)', () => {
-  it('sits in a card without a count (page 19 ruling 32) and a filter row of h-9 controls named by their options', async () => {
+  it('sits in a card without a count (page 19 ruling 32), its filters in the card head named by their options', async () => {
     render(app('/rca/c1/actions'));
-    const card = await screen.findByTestId('recommendations-card');
+    const card = await screen.findByTestId('recommendations-card', {}, LAZY);
     expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     expect(within(card).getByRole('heading', { level: 2, name: 'Recommendations' })).toBeInTheDocument();
     expect(within(card).queryByTestId('card-count')).toBeNull();
     expect(within(card).getByRole('searchbox', { name: 'Search recommendations' })).toBeInTheDocument();
-    expect(within(card).getByLabelText('Status')).toHaveClass('h-8');
-    expect(within(card).getByLabelText('Priority')).toHaveClass('h-8');
+    expect(within(card).getByLabelText('Status')).toHaveClass('h-7');
+    expect(within(card).getByLabelText('Priority')).toHaveClass('h-7');
     expect(within(card).getByTestId('rec')).toHaveTextContent('Realign the coupling');
   });
 
-  it('keeps its own empty messages: add when there is none, clear filters when none matches', async () => {
+  it('keeps its own empty messages: clear filters when none matches', async () => {
     render(app('/rca/c1/actions'));
-    fireEvent.change(await screen.findByLabelText('Search recommendations'), { target: { value: 'zzz' } });
+    fireEvent.change(await screen.findByLabelText('Search recommendations', {}, LAZY), { target: { value: 'zzz' } });
     const empty = await within(screen.getByTestId('recommendations-card')).findByTestId('own-empty');
     expect(empty).toHaveTextContent('None matches the filters.');
     fireEvent.click(within(empty).getByRole('button', { name: 'Clear filters' }));
     await waitFor(() => expect(screen.getByTestId('rec')).toHaveTextContent('Train the fitters'));
   });
 
-  it('with no recommendation, the empty message offers to add one', async () => {
+  it('with no recommendation, the empty message says so; "Add recommendation" stays in the card head only', async () => {
     query.rca = { ...structuredClone(CASE), recommendations: [] };
     render(app('/rca/c1/actions'));
-    const empty = await within(await screen.findByTestId('recommendations-card')).findByTestId('own-empty');
+    const card = await screen.findByTestId('recommendations-card', {}, LAZY);
+    const empty = await within(card).findByTestId('own-empty');
     expect(empty).toHaveTextContent('No recommendation yet.');
-    expect(within(empty).getByRole('link', { name: /Add recommendation/ })).toHaveAttribute('href', '/rca/c1/actions/recommendations/new');
+    expect(within(empty).queryByRole('link', { name: /Add recommendation/ })).toBeNull();
+    expect(within(card).getByRole('link', { name: 'Add recommendation' })).toHaveAttribute('href', '/rca/c1/actions/recommendations/new');
   });
 });
 
-describe('recommendation form (RCA detail redesign)', () => {
+describe('recommendation dialog (P03 D10)', () => {
   it('shows the cost message under its field and a footer with Delete left, Cancel then Save right', async () => {
     render(app('/rca/c1/actions/recommendations/rec-1/edit'));
-    const cost = await screen.findByLabelText('Estimated cost');
-    expect(cost).toHaveClass('h-8');
+    const dialog = await screen.findByRole('dialog', { name: 'Edit recommendation' }, LAZY);
+    const cost = within(dialog).getByLabelText('Estimated cost (USD)');
     fireEvent.change(cost, { target: { value: 'lots' } });
     expect(screen.getByTestId('field-error-rec-cost')).toHaveTextContent('Enter the estimated cost as a number, e.g. 1250.50.');
     expect(cost).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByTestId('save-recommendation')).toBeDisabled();
-    const footer = screen.getByTestId('form-footer');
+    const footer = within(dialog).getByTestId('save-recommendation').parentElement as HTMLElement;
     expect(within(footer).getAllByRole('button').map((button) => button.textContent)).toEqual(['Delete', 'Cancel', 'Save recommendation']);
   });
 
   it('delete confirm: title, buttons, Esc closes without deleting', async () => {
     render(app('/rca/c1/actions/recommendations/rec-1/edit'));
-    fireEvent.click(within(await screen.findByTestId('form-footer')).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(await screen.findByTestId('delete-recommendation', {}, LAZY));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Delete this recommendation?' })).toBeInTheDocument();
     expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Delete recommendation']);
@@ -138,40 +142,35 @@ describe('recommendation form (RCA detail redesign)', () => {
   });
 });
 
-describe('actions (RCA detail redesign)', () => {
-  it('sits in a card without a count (page 19 ruling 34); each action shows its facts as a definition list', async () => {
+describe('actions (P03 D9)', () => {
+  it('sits in a card without a count (page 19 ruling 34); each action is a table row with a row-size status select', async () => {
     render(app('/rca/c1/actions'));
-    const card = await screen.findByTestId('actions-card');
+    const card = await screen.findByTestId('actions-card', {}, LAZY);
     expect(within(card).getByRole('heading', { level: 2, name: 'Actions' })).toBeInTheDocument();
     expect(within(card).queryByTestId('card-count')).toBeNull();
-    const meta = within(card).getByTestId('action-meta');
+    const row = within(card).getByText('Align the coupling').closest('tr') as HTMLElement;
+    expect(within(row).getByLabelText('Status of Align the coupling')).toHaveClass('h-6');
+  });
+
+  it('the action page shows its plan as a definition list', async () => {
+    render(app('/rca/c1/actions/a1'));
+    const meta = await screen.findByTestId('action-meta', {}, LAZY);
     expect(meta.tagName).toBe('DL');
-    expect(within(meta).getByText('Verification method').tagName).toBe('DT');
+    expect(within(meta).getByText('Method').tagName).toBe('DT');
     expect(within(meta).getByText('Laser check').tagName).toBe('DD');
-    expect(within(card).getByLabelText('Status of Align the coupling')).toHaveClass('h-8');
   });
 
-  it('new action form: the baseline note is a field hint (page 19 ruling 9), the controls 40 px', async () => {
-    render(app('/rca/c1/actions'));
-    const form = await screen.findByTestId('action-form');
-    expect(within(form).queryByText(/by the server/)).toBeNull();
-    expect(within(form).queryByRole('button', { name: 'About Baseline metric' })).toBeNull();
-    expect(within(form).getByText('Counted from the same-mode history before the verification window.')).toBeInTheDocument();
-    expect(within(form).getByLabelText(/^Action/)).toHaveClass('h-8');
-    expect(within(form).getByLabelText('Type of action')).toHaveClass('h-8');
-  });
-
-  it('edit action form: Cancel left of Save changes', async () => {
-    render(app('/rca/c1/actions'));
-    fireEvent.click(await screen.findByTestId('edit-action'));
-    const form = screen.getByTestId('action-edit-form');
-    const footer = within(form).getByTestId('form-footer');
+  it('edit action dialog: Cancel left of Save changes', async () => {
+    render(app('/rca/c1/actions/a1'));
+    fireEvent.click(await screen.findByTestId('edit-action', {}, LAZY));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit action' });
+    const footer = within(dialog).getByTestId('save-action-edit').parentElement as HTMLElement;
     expect(within(footer).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Save changes']);
   });
 
   it('cancel dialog: title, labelled reason focused, Keep then Cancel action, Esc closes without a PATCH', async () => {
     render(app('/rca/c1/actions'));
-    fireEvent.change(await screen.findByLabelText('Status of Align the coupling'), { target: { value: 'cancelled' } });
+    fireEvent.change(await screen.findByLabelText('Status of Align the coupling', {}, LAZY), { target: { value: 'cancelled' } });
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Cancel "Align the coupling"?' })).toBeInTheDocument();
     expect(dialog).toHaveTextContent('It counts as finished for closure and is left out of the effectiveness verdict; set it back to open to resume it.');
@@ -188,18 +187,18 @@ describe('actions (RCA detail redesign)', () => {
 describe('closed investigation (RCA detail redesign)', () => {
   const closed = () => ({ ...structuredClone(CASE), status: 'Closed', actualCloseDate: '2026-10-18T14:41:00Z' } as RcaCaseView);
 
-  it('actions page: recommendations and actions as text, with no add, create, edit, delete or add-action disclosure', async () => {
+  it('actions page: recommendations and actions as text, with no add, create, edit or delete', async () => {
     query.rca = closed();
     query.actions = [ACTION];
     render(app('/rca/c1/actions'));
-    const recommendations = await screen.findByTestId('recommendations-card');
+    const recommendations = await screen.findByTestId('recommendations-card', {}, LAZY);
     expect(within(recommendations).getAllByTestId('rec')[0]).toHaveTextContent('Realign the coupling');
     expect(screen.queryByRole('link', { name: /Add recommendation/ })).toBeNull();
     expect(screen.queryByTestId('create-action-for-recommendation')).toBeNull();
     const actions = screen.getByTestId('actions-card');
-    expect(within(actions).getByTestId('action-row')).toHaveTextContent('Align the coupling');
-    expect(screen.queryByTestId('edit-action')).toBeNull();
-    expect(screen.queryByTestId('new-action-disclosure')).toBeNull();
+    expect(actions).toHaveTextContent('Align the coupling');
+    expect(within(actions).queryByRole('link', { name: 'Add action' })).toBeNull();
+    expect(within(actions).queryByRole('combobox', { name: 'Status of Align the coupling' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull();
     expect(writes).toHaveLength(0);
   });
@@ -208,6 +207,6 @@ describe('closed investigation (RCA detail redesign)', () => {
     query.rca = closed();
     render(app('/rca/c1/actions/recommendations/rec-1/edit'));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/rca\/c1\/actions$/));
-    expect(screen.queryByTestId('form-footer')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

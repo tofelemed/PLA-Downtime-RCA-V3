@@ -9,7 +9,7 @@ export const RECOMMENDATION_STATUSES = ['Open', 'Planned', 'In Progress', 'Compl
 export const RECOMMENDATION_STATUS_OPTIONS = RECOMMENDATION_STATUSES.map((value) => ({ value, label: labelOf(RCA_RECOMMENDATION_STATUS_LABELS, value) }));
 export const RECOMMENDATION_PRIORITIES = ['Low', 'Medium', 'High'] as const;
 
-/** An unset priority stays unset (R-1: "Not set", never "Medium"); a new recommendation still starts at Medium. */
+/** An unset priority stays unset (R-1: "Not set", never "Medium"); a new recommendation starts unset too (P03 D11). */
 export const PRIORITY_NOT_SET = 'Not set';
 
 /** The recommendation page form; text fields hold '' for "not stated". */
@@ -28,7 +28,7 @@ export interface RecommendationForm {
 export const EMPTY_RECOMMENDATION_FORM: RecommendationForm = {
   title: '',
   description: '',
-  priority: 'Medium',
+  priority: '',
   ownerId: '',
   dueDate: '',
   status: 'Open',

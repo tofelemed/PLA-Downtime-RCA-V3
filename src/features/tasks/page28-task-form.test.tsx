@@ -80,7 +80,7 @@ describe('page 28: linked record (ruling 7)', () => {
     await loaded();
     const part = within(card()).getByRole('group', { name: 'Linked record' });
     const link = within(part).getByRole('link', { name: 'Investigation action' });
-    expect(link).toHaveAttribute('href', '/rca/c1/actions#action-a1');
+    expect(link).toHaveAttribute('href', '/rca/c1/actions/a1');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
     fireEvent.click(within(part).getByRole('button', { name: 'Remove link' }));
     fireEvent.click(within(card()).getByRole('button', { name: 'Save changes' }));

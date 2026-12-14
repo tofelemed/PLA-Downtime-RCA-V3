@@ -19,7 +19,7 @@ interface ColumnContext {
   showOwner: boolean;
 }
 
-/** The action on its investigation's Recommendations & actions, where its row is a deep-link target (page 19 phase E). */
+/** The action's own record page on its investigation (P03 D9). */
 const actionsPath = (action: Row) => actionHrefOf(action.case.id, action.id);
 const caseTitle = (action: Row) => action.case.title || 'Untitled investigation';
 
@@ -82,7 +82,7 @@ export interface ActionQueueTableProps {
 
 /**
  * F-7: actions across the investigations of the scope (`GET /v2/rca-actions`), due date first, keyset pages. A row opens
- * the action on its investigation's actions, as its Investigation link does (page 18 ruling 16, its build-tasks item 2);
+ * the action's record page, as its Investigation link does (P03 D9);
  * the rows stack below 640 px.
  */
 export function ActionQueueTable({ filters, empty, pageSize, caption = 'Actions', showOwner = true }: ActionQueueTableProps) {
@@ -107,7 +107,7 @@ export function ActionQueueTable({ filters, empty, pageSize, caption = 'Actions'
       empty={empty}
       onRowClick={(row) => navigate(actionsPath(row))}
       rowsHaveLink
-      rowLabel={(row) => `Open the actions of ${caseTitle(row)}`}
+      rowLabel={(row) => `Open action ${row.title}`}
     />
   );
 }
