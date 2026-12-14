@@ -25,6 +25,12 @@ describe('Event Hub header window', () => {
     expect(state.headerWindow).toBe('stepped');
   });
 
+  it('1 year lists whole plant months: from the day start of 1 Jan to now plus the look-ahead (owner 14 Dec 2026)', () => {
+    const clock = { timeZone: 'Asia/Tehran', dayStart: '06:00', calendarSystem: 'gregorian' as const };
+    const state = withHeaderWindow(parsed(), { key: '1y', offset: 0, custom: null }, NOW, clock);
+    expect([state.from, state.to, state.windowLabel, state.headerWindow]).toEqual(['2026-01-01T02:30:00.000Z', '2026-12-07T16:41:00.000Z', '1 year', 'live']);
+  });
+
   it("the header's custom range lists exactly the picked production days and is never written to the address", () => {
     const custom = { from: '2026-11-12T02:30:00.000Z', to: '2026-11-21T02:30:00.000Z', start: '2026-11-12', end: '2026-11-20' };
     const state = withHeaderWindow(parsed(), { key: '7d', offset: 0, custom }, NOW);

@@ -31,21 +31,26 @@ export interface ReasonParetoBarsProps {
   labelOf: (group: DowntimeGroupView) => string;
   /** the same as choosing the bar's table row: one level down, or its stops */
   onBar: (group: DowntimeGroupView) => void;
+  /** what a bar stands for, in the chart's caption (default reasons; the Assets view: assets) */
+  noun?: { one: string; many: string };
 }
+
+const REASON_NOUN = { one: 'reason', many: 'reasons' };
 
 /**
  * The reason ranking's chart (owner 13 Dec 2026, as the PLA loss tree): the ten largest reasons as horizontal bars in the
  * loss red, largest on top, in the server's order and figures; 18 px bars on 36 px rows with a wide two-line name column.
- * A zero row is not drawn. The cumulative share is the table's column, not a line here.
+ * A zero row is not drawn. The cumulative share is the table's column, not a line here. Causes › Assets draws its ten
+ * largest assets with it (owner 14 Dec 2026, `noun`).
  */
-export function ReasonParetoBars({ groups, unit, nameOf, labelOf, onBar }: ReasonParetoBarsProps) {
+export function ReasonParetoBars({ groups, unit, nameOf, labelOf, onBar, noun = REASON_NOUN }: ReasonParetoBarsProps) {
   const { digits } = useNumberFormat();
   const points: BarPoint[] = groups
     .flatMap((group) => (Number(group.value) > 0 ? [{ name: nameOf(group), size: Number(group.value), group }] : []))
     .slice(0, REASON_BARS);
   if (points.length === 0) return null;
   const format = (value: unknown) => (unit === 's' ? formatDuration(Number(value), 'long', digits) : formatCount(String(value), digits));
-  const caption = `Bar chart of the ${plural(points.length, 'largest reason', 'largest reasons')} by ${unit === 's' ? 'stop time' : 'stop count'}, largest first; the table lists every reason with its figures.`;
+  const caption = `Bar chart of the ${plural(points.length, `largest ${noun.one}`, `largest ${noun.many}`)} by ${unit === 's' ? 'stop time' : 'stop count'}, largest first; the table lists every ${noun.one} with its figures.`;
   return (
     <ChartFigure caption={caption} chartClassName="w-full" testId="pareto-chart">
       <ResponsiveContainer width="100%" height={paretoPlotHeight(points.length)}>

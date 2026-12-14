@@ -10,7 +10,9 @@ import { useDashboardScope } from './use-dashboard-scope';
 
 type Selection = { organization?: { id: string }; tenant?: { id: string }; unit?: { id: string }; asset?: { id: string } } | null;
 let selection: Selection = null;
-vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection }) }));
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection }), useOptionalPlantSelection: () => ({ selection, loading: false }) }));
+// the plant clock (month presets) is not answered here: the presets keep their rolling length
+vi.mock('@/api/v2/queries/plant-clock', () => ({ usePlantClock: () => ({ clock: null, loading: false, error: null, refetch: () => undefined }) }));
 
 const at = (entry: string) =>
   function Wrapper({ children }: { children: ReactNode }) {

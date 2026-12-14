@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StartRcaLink } from '@/features/rca/components/start-rca-link';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
@@ -18,6 +19,10 @@ import { noPeriodText } from '../model/empty-text';
 import { formatCount, formatRatio } from '../model/kpi-display';
 import { assetStartRca } from '../model/start-rca-context';
 import { ReportCard } from './report-card';
+
+const ReasonParetoBars = lazy(() => import('./charts/reason-pareto-bars').then((module) => ({ default: module.ReasonParetoBars })));
+
+const ASSET_NOUN = { one: 'asset', many: 'assets' };
 
 interface ActorRow {
   group: DowntimeGroupView;
@@ -52,6 +57,9 @@ function AssetName({ group, filters }: { group: DowntimeGroupView; filters: Down
     </Link>
   );
 }
+
+/** The asset's name beside its bar and in its tooltip, as its table row names it. */
+const assetLabel = (group: DowntimeGroupView) => group.label ?? (group.key === null ? 'No asset' : 'Unknown asset');
 
 /** Several rows can come without an asset (e.g. "No asset" and an asset no longer in the register): their label and figure tell them apart. */
 const rowKey = (row: ActorRow) => row.group.key ?? `none:${row.group.label ?? ''}:${row.group.value}`;
@@ -96,6 +104,14 @@ const stackedColumns = (context: CellContext): DataTableColumn<ActorRow>[] => [
   },
 ];
 
+/** The snapshot's asset downtime groups (server order, largest first) and each row with its stop count beside it. */
+function actorRowsOf(bundle: DowntimeBundleResult, views: PageViews): { groups: readonly DowntimeGroupView[]; rows: ActorRow[] } {
+  const groups = viewOf(bundle.data?.data, views.assetDuration)?.groups ?? [];
+  const frequency = viewOf(bundle.data?.data, views.assetFrequency);
+  const stops = new Map((frequency?.groups ?? []).map((group) => [group.key, group.value]));
+  return { groups, rows: groups.map((group) => ({ group, stops: stops.get(group.key) })) };
+}
+
 export interface BadActorsProps {
   bundle: DowntimeBundleResult;
   views: PageViews;
@@ -107,20 +123,21 @@ export interface BadActorsProps {
 /**
  * Downtime by asset (AN01; owner 13 Dec 2026): downtime per asset, largest first, with the stop count beside it — both
  * from the page snapshot — as the global table, the whole row opening the asset's stops. The breakdown is allocated, so
- * the asset rows add up to the unit downtime (decision 2.7, the "?"). The slim head holds the snapshot's badge, the "?"
- * and ONE "!" (incomplete totals).
+ * the asset rows add up to the unit downtime (decision 2.7, the "?"). The ten largest assets first as the reasons view's
+ * red horizontal bars (owner 14 Dec 2026), a bar doing what its row does. The slim head holds the snapshot's badge, the
+ * "?" and ONE "!" (incomplete totals).
  */
 export function BadActors({ bundle, views, filters, status }: BadActorsProps) {
   const { digits } = useNumberFormat();
   const navigate = useNavigate();
   const windowText = useRcaWindowText(filters);
   const wide = useMediaQuery('(min-width: 640px)', true);
-  const duration = viewOf(bundle.data?.data, views.assetDuration);
-  const frequency = viewOf(bundle.data?.data, views.assetFrequency);
-  const stops = new Map((frequency?.groups ?? []).map((group) => [group.key, group.value]));
-  const rows = (duration?.groups ?? []).map((group) => ({ group, stops: stops.get(group.key) }));
+  const { groups, rows } = actorRowsOf(bundle, views);
   const context = { digits, filters, windowText };
   const notices = noticeLines([incompleteNotice({ response: bundle.data, approvedOnly: filters.approvedOnly, digits })]);
+  const openAsset = (group: DowntimeGroupView) => {
+    if (group.key !== null) navigate(assetStopsHref(filters, group.key));
+  };
   return (
     <ReportCard
       title="Downtime by asset"
@@ -135,15 +152,16 @@ export function BadActors({ bundle, views, filters, status }: BadActorsProps) {
       isEmpty={rows.length === 0}
       help={BAD_ACTORS_HELP}
     >
+      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+        <ReasonParetoBars groups={groups} unit="s" nameOf={assetLabel} labelOf={assetLabel} onBar={openAsset} noun={ASSET_NOUN} />
+      </Suspense>
       <DataTable
         caption="Downtime by asset"
         columns={wide ? wideColumns(context) : stackedColumns(context)}
         rows={rows}
         getRowKey={rowKey}
         density="compact"
-        onRowClick={(row) => {
-          if (row.group.key !== null) navigate(assetStopsHref(filters, row.group.key));
-        }}
+        onRowClick={(row) => openAsset(row.group)}
         canActivateRow={(row) => row.group.key !== null}
         rowsHaveLink
       />

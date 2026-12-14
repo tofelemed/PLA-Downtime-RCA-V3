@@ -1,6 +1,5 @@
-import { HOUR_MS, rollingWindow } from '@/api/v2/queries/time-window';
 import { relativeWindowOf } from '@/features/event-hub/model/relative-window';
-import { windowEnd, windowKeyOf, windowPresetOf, type GlobalWindow } from '@/features/ux-kit/global-window';
+import { presetBounds, windowKeyOf, windowPresetOf, type GlobalWindow, type PlantMonthClock } from '@/features/ux-kit/global-window';
 import { hasAbsoluteWindow, presetWindow, type DowntimeFilters } from './downtime-filters';
 
 /** The label of production days picked in the header's "Custom range" (the downtime pages' chosen-dates words). */
@@ -21,14 +20,15 @@ type WindowFields = Pick<DowntimeFilters, 'from' | 'to' | 'windowLabel' | 'relat
 /**
  * The header's window on the downtime pages (owner P01 D2; round 3): the production days picked in its custom range;
  * else its preset ending now — kept rolling under the shared key where the pages know one (24 h, 7 and 30 days), so
- * links carry the key — or, for longer or stepped-back presets, explicit minute-stable bounds. Never written to the URL.
+ * links carry the key — or, for the month presets (whole plant months, owner 14 Dec 2026; `clock`) and stepped-back
+ * presets, explicit bounds from the shared `presetBounds`. Never written to the URL.
  */
-export function headerWindowOf(header: GlobalWindow, now: number): WindowFields {
+export function headerWindowOf(header: GlobalWindow, now: number, clock?: PlantMonthClock | null): WindowFields {
   if (header.custom) return { from: header.custom.from, to: header.custom.to, windowLabel: CHOSEN_DATES, relativeWindow: null, headerWindow: true };
   const rolling = header.offset > 0 ? null : relativeWindowOf(header.key);
   if (rolling) return { ...presetWindow(rolling.hours, now), windowLabel: rolling.label, relativeWindow: rolling.key, headerWindow: true };
   const preset = windowPresetOf(header.key);
-  const bounds = rollingWindow(preset.hours * HOUR_MS, windowEnd(header.key, header.offset, now));
+  const bounds = presetBounds(header, now, clock);
   return { ...bounds, windowLabel: preset.label, relativeWindow: null, headerWindow: true };
 }
 

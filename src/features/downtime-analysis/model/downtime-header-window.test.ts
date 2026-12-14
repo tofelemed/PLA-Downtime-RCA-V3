@@ -25,6 +25,12 @@ describe('Downtime header window', () => {
     expect(toSearchParams(quarter).has('from')).toBe(false);
   });
 
+  it('a month preset is whole plant months from the plant clock: 1 year = 1 Jan 06:00 → now (owner 14 Dec 2026)', () => {
+    const clock = { timeZone: 'Asia/Tehran', dayStart: '06:00', calendarSystem: 'gregorian' as const };
+    const year = headerWindowOf({ key: '1y', offset: 0, custom: null }, NOW, clock);
+    expect([year.from, year.to, year.windowLabel, year.relativeWindow]).toEqual(['2026-01-01T02:30:00.000Z', '2026-12-07T15:41:00.000Z', '1 year', null]);
+  });
+
   it("the previous-window comparison is the page's own dates, so its drills carry them", () => {
     const previous = previousWindow(withHeader({ key: '30d', offset: 0, custom: PICKED }));
     expect(toSearchParams(previous).get('to')).toBe(PICKED.from);

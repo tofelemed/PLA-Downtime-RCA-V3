@@ -10,6 +10,11 @@ describe('trend span', () => {
     expect(trendSpan(YEAR, 'month', PLANT)).toEqual({ first: '2025-12', last: '2026-12' });
   });
 
+  it('a whole-month year gives exactly its 12 months, also before the day start of the next 1st (owner 14 Dec 2026)', () => {
+    expect(trendSpan({ from: '2026-01-01T02:30:00.000Z', to: '2026-12-14T08:30:00.000Z' }, 'month', PLANT)).toEqual({ first: '2026-01', last: '2026-12' });
+    expect(trendSpan({ from: '2026-01-01T02:30:00.000Z', to: '2027-01-01T01:30:00.000Z' }, 'month', PLANT)).toEqual({ first: '2026-01', last: '2026-12' });
+  });
+
   it('a day trend runs over the window’s production days', () => {
     expect(trendSpan(YEAR, 'day', PLANT)).toEqual({ first: '2025-12-13', last: '2026-12-13' });
     expect(trendSpan(YEAR, 'day', { ...PLANT, dayStart: null })).toEqual({ first: '2025-12-14', last: '2026-12-13' });

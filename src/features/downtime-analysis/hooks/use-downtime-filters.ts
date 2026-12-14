@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { useWindowClock } from '@/features/event-hub/hooks/use-window-clock';
-import { useGlobalWindow, windowSignature } from '@/features/ux-kit/global-window';
+import { useGlobalWindow, usePlantMonthClock, windowSignature } from '@/features/ux-kit/global-window';
 import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import { hasPageWindow, headerWindowOf, withoutPageWindow } from '../model/downtime-header-window';
@@ -34,7 +34,8 @@ function useHeaderChangeDropsPageWindow(signature: string, setParams: SetParams)
 function useReadFilters(now: number) {
   const { key, offset, custom } = useGlobalWindow();
   const timeZone = usePlantClock().clock?.timeZone;
-  const header = useMemo(() => headerWindowOf({ key, offset, custom }, now), [key, offset, custom, now]);
+  const monthClock = usePlantMonthClock();
+  const header = useMemo(() => headerWindowOf({ key, offset, custom }, now, monthClock), [key, offset, custom, now, monthClock]);
   const read = useCallback(
     (source: URLSearchParams, own: boolean): DowntimeFilters => {
       const parsed = parseFilters(source, now, timeZone);

@@ -362,6 +362,14 @@ describe('page 15: assets, empty states and roles (rulings 18, 21, 28)', () => {
     expect(paramsOf(await within(unplanned).findByRole('link', { name: 'Gear pump' })).get('classes')).toBe('unplanned');
   });
 
+  it('the ten largest assets as the reasons view\'s red bars, above the table (owner 14 Dec 2026)', async () => {
+    open('&analysis=assets');
+    const chart = await screen.findByTestId('pareto-chart', {}, LONG);
+    const table = await screen.findByRole('table', { name: 'Downtime by asset' }, LONG);
+    expect(chart).toHaveAccessibleName('Bar chart of the 3 largest assets by stop time, largest first; the table lists every asset with its figures.');
+    expect(chart.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it.each([
     ['', 'No availability losses in this scope.'],
     ['&analysis=reasons', 'No coded or uncoded downtime in the calculated periods.'],

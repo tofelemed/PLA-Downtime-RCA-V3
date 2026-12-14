@@ -1,26 +1,23 @@
-import { HOUR_MS, rollingWindow } from '@/api/v2/queries/time-window';
-import { windowEnd, windowPresetOf, type GlobalWindow } from '@/features/ux-kit/global-window';
-import { presetWindow, type EventFilterState } from './event-filters';
+import { presetBounds, windowPresetOf, type GlobalWindow, type PlantMonthClock } from '@/features/ux-kit/global-window';
+import { EVENT_WINDOW_LOOKAHEAD_MS, type EventFilterState } from './event-filters';
 
 /** The list's label for production days picked in the header's "Custom range". */
 export const CUSTOM_RANGE = 'Custom range';
 
 /**
  * The list under the header's window (owner P01 D2): the production days picked in its "Custom range" (owner 13 Dec
- * 2026, round 3), else the preset ending now, with the rolling look-ahead so stops that start before the next
- * re-resolve stay listed, or, stepped back, ending whole window lengths earlier.
+ * 2026, round 3), else the preset from the shared `presetBounds` (month presets = whole plant months of `clock`, owner
+ * 14 Dec 2026) ending now, with the rolling look-ahead so stops that start before the next re-resolve stay listed, or,
+ * stepped back, ending earlier.
  */
-export function withHeaderWindow(state: EventFilterState, header: GlobalWindow, now: number): EventFilterState {
+export function withHeaderWindow(state: EventFilterState, header: GlobalWindow, now: number, clock?: PlantMonthClock | null): EventFilterState {
   if (header.custom) {
     return { ...state, from: header.custom.from, to: header.custom.to, windowLabel: CUSTOM_RANGE, relativeWindow: null, headerWindow: 'custom' };
   }
-  const preset = windowPresetOf(header.key);
-  if (header.offset <= 0) {
-    const live = presetWindow(preset.hours, preset.label, now);
-    return { ...state, from: live.from, to: live.to, windowLabel: preset.label, relativeWindow: null, headerWindow: 'live' };
-  }
-  const stepped = rollingWindow(preset.hours * HOUR_MS, windowEnd(header.key, header.offset, now));
-  return { ...state, from: stepped.from, to: stepped.to, windowLabel: preset.label, relativeWindow: null, headerWindow: 'stepped' };
+  const label = windowPresetOf(header.key).label;
+  const live = header.offset <= 0;
+  const bounds = presetBounds(header, now, clock, live ? EVENT_WINDOW_LOOKAHEAD_MS : 0);
+  return { ...state, from: bounds.from, to: bounds.to, windowLabel: label, relativeWindow: null, headerWindow: live ? 'live' : 'stepped' };
 }
 
 /** The URL parameters of the page's own window; dropping them puts the header's window back. */

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { PlantDay } from '@/api/v2/types/plant-clock';
-import { useGlobalWindow, windowEnd, windowPresetOf, windowSignature, type GlobalWindow } from '@/features/ux-kit/global-window';
+import { useGlobalWindow, usePlantMonthClock, windowPresetOf, windowSignature, type GlobalWindow } from '@/features/ux-kit/global-window';
 import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import { CHOSEN_DATES, parseScope, scopeToParams, type AnalyticsScope } from '../model/analytics-scope';
-import { headerWindowBounds, isCustomRange, withoutCustomRange } from './report-window';
+import { headerWindowBounds, isCustomRange, withoutCustomRange, type HeaderWindowPlant } from './report-window';
 
 export interface ReportScopeState {
   scope: AnalyticsScope;
@@ -24,11 +24,11 @@ const paramsOf = (scope: AnalyticsScope, withRange: boolean, approvedByDefault: 
 
 /**
  * The header window's bounds on these pages: the production days picked in its "Custom range" (cut by the server), else
- * the preset ending at `end` (Reports: as whole production days, `days`).
+ * the preset ending at `end` (month presets: whole plant months; Reports: as whole production days, `plant.days`).
  */
-function headerScope(header: GlobalWindow, end: number, days: readonly PlantDay[] | undefined): Pick<AnalyticsScope, 'from' | 'to' | 'windowLabel'> {
+function headerScope(header: GlobalWindow, end: number, plant: HeaderWindowPlant): Pick<AnalyticsScope, 'from' | 'to' | 'windowLabel'> {
   if (header.custom) return { from: header.custom.from, to: header.custom.to, windowLabel: CHOSEN_DATES };
-  return { ...headerWindowBounds(header.key, windowEnd(header.key, header.offset, end), days), windowLabel: windowPresetOf(header.key).label };
+  return { ...headerWindowBounds(header, end, plant), windowLabel: windowPresetOf(header.key).label };
 }
 
 /** A header change (preset or custom range) drops any page range and any copy of an older header window in the URL. */
@@ -52,7 +52,8 @@ export function useReportScope(days: readonly PlantDay[] | undefined, approvedBy
   const [openedAt] = useState(() => Date.now());
   const { key, offset, custom } = useGlobalWindow();
   const timeZone = usePlantClock().clock?.timeZone;
-  const header = useMemo(() => headerScope({ key, offset, custom }, openedAt, days), [key, offset, custom, openedAt, days]);
+  const clock = usePlantMonthClock();
+  const header = useMemo(() => headerScope({ key, offset, custom }, openedAt, { clock, days }), [key, offset, custom, openedAt, clock, days]);
   const options = useMemo(() => ({ approvedByDefault, productionDays: days, timeZone }), [approvedByDefault, days, timeZone]);
   const read = useCallback(
     (source: URLSearchParams): AnalyticsScope => {

@@ -9,6 +9,7 @@ import { dayAccountedNotice } from '../model/day-accounted-notice';
 import { bucketLabel } from '../model/buckets';
 import { NO_CALCULATED_PERIOD } from '../model/display';
 import { residualRows, seriesOnTimeAxis, trendUnits } from '../model/series';
+import { useMonthSpan } from '../hooks/use-month-span';
 import { slicesLeftOutText } from '../model/slices-left-out';
 import { seriesDrills } from '../model/trend-drills';
 import { unaccountedTrendHelp } from '../model/unaccounted-trend-help';
@@ -40,6 +41,7 @@ export interface ResidualTrendCardProps {
 export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCardProps) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
+  const span = useMonthSpan(scope);
   const query = useReconciliationTrend(trendQuery(scope), env.timezone);
   const data = query.data?.data;
   const help = unaccountedTrendHelp({ declared });
@@ -66,7 +68,7 @@ export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCard
               {/* with several units of measure each chart-and-table pair names its unit, as the currency headings do (UI review 4.7) */}
               {units.length > 1 && <h3 className="text-sm font-medium" data-testid="residual-uom-heading">{uom ?? 'unit unknown'}</h3>}
               <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
-                <SeriesChart rows={seriesOnTimeAxis(residualRows(data, uom), scope.trendBy, pref)} series={SERIES} kind="bar" below={drills} />
+                <SeriesChart rows={seriesOnTimeAxis(residualRows(data, uom), scope.trendBy, pref, span)} series={SERIES} kind="bar" below={drills} />
               </Suspense>
               <ResidualTrendTable buckets={data.buckets.filter((b) => b.uom === uom)} uom={uom} grain={scope.trendBy} labelOf={label} />
             </div>
