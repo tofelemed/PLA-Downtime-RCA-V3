@@ -17,7 +17,6 @@ import type { RcaCaseCauseView } from '../types/rca-causes';
 import type { RcaHistoryEntryView } from '../types/rca-history';
 import type { RcaCaseReadinessView } from '../types/rca-workflow';
 import type { ListResponse } from '../types/envelopes';
-import { v2Request } from '../client';
 import { v2 } from '../v2';
 import { v2Keys } from './query-keys';
 import { STALE_TIME } from './stale-times';
@@ -72,9 +71,8 @@ export function useRcaSummary(unitId?: string | null) {
     queryKey: v2Keys.detail(tenantId ?? '-', 'rca-cases', 'summary', unit ? `counts:${unit}` : 'counts'),
     enabled: Boolean(tenantId),
     staleTime: STALE_TIME['rca-cases'],
-    // the unit filter is additive (P03 D3); until the generated schema names it, the call goes through the untyped client
     queryFn: async ({ signal }) =>
-      (await v2Request<RcaCaseSummaryCounts>({ method: 'GET', path: '/rcas/summary', query: unit ? { unitId: unit } : {}, signal })).data,
+      (await v2.get<RcaCaseSummaryCounts, '/api/v2/rcas/summary'>('/api/v2/rcas/summary', { query: unit ? { unitId: unit } : {}, signal })).data,
   });
 }
 

@@ -4638,7 +4638,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Counts of the cases of your scope: by status, open, overdue, open critical, overdue actions and pending effectiveness checks */
+        /**
+         * Counts of the cases of your scope: by status, open, overdue, open critical, overdue actions and pending effectiveness checks
+         * @description Optional unitId: the counts of that unit only (the RCA list follows the header unit).
+         */
         get: operations["RcaCasesV2Controller_summary_v2"];
         put?: never;
         post?: never;
@@ -10686,10 +10689,10 @@ export interface components {
              */
             consequenceClass?: "minor" | "significant" | "major" | "critical" | null;
             /**
-             * @description Medium when omitted
-             * @enum {string}
+             * @description Medium when omitted; null = not set yet (owner P03 D11: absence is not a value)
+             * @enum {string|null}
              */
-            priority?: "Low" | "Medium" | "High" | "Critical";
+            priority?: "Low" | "Medium" | "High" | "Critical" | null;
             /** @description Unit scope; null = tenant-wide case (tenant-wide grant only) */
             unitId?: Record<string, never> | null;
             assetId?: Record<string, never> | null;
@@ -10721,10 +10724,10 @@ export interface components {
              */
             consequenceClass?: "minor" | "significant" | "major" | "critical" | null;
             /**
-             * @description Medium when omitted
-             * @enum {string}
+             * @description Medium when omitted; null = not set yet (owner P03 D11: absence is not a value)
+             * @enum {string|null}
              */
-            priority?: "Low" | "Medium" | "High" | "Critical";
+            priority?: "Low" | "Medium" | "High" | "Critical" | null;
             /** @description Unit scope; null = tenant-wide case (tenant-wide grant only) */
             unitId?: Record<string, never> | null;
             assetId?: Record<string, never> | null;
@@ -11374,6 +11377,10 @@ export interface components {
             };
             /** @description CA7 investigation tiers per consequence class: methodGroups, minTeamMembers */
             investigation?: {
+                [key: string]: unknown;
+            };
+            /** @description P03 D12 root-cause evidence rule: blockFrom (minor / significant / major / critical, or null for advice only; default significant) — a root cause without supporting evidence blocks accepting the investigation from this class up */
+            rootCauseEvidence?: {
                 [key: string]: unknown;
             };
             notes?: string;
@@ -18923,7 +18930,10 @@ export interface operations {
     };
     RcaCasesV2Controller_summary_v2: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Count only the cases of this unit (and their actions); absent = every unit of your scope */
+                unitId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

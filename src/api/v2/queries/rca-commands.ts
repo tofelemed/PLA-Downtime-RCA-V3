@@ -3,7 +3,7 @@ import { ifMatchOf } from '../etag-cache';
 import type { RcaAnalysesView, RcaAnalysisBodies, RcaRecordTool } from '../types/rca-analyses';
 import type { BodyOf } from '../schema-types';
 import type { RcaCaseCauseBody, RcaCaseCausePatch, RcaCaseCauseView } from '../types/rca-causes';
-import type { RcaActionView, RcaCaseView, RcaLinkResultView, RcaPriority, RcaRecommendationView } from '../types/rca';
+import type { RcaActionView, RcaCaseView, RcaLinkResultView, RcaRecommendationView } from '../types/rca';
 import { v2 } from '../v2';
 import type { ChangeNotice } from './invalidation';
 import { useV2Command } from './use-v2-command';
@@ -11,15 +11,10 @@ import { useV2TenantId } from './use-v2-tenant';
 
 type CreateCaseBody = BodyOf<'/api/v2/rcas', 'post'>;
 type EventLinkBody = BodyOf<'/api/v2/production-events/{id}/rca-link', 'post'>;
-/**
- * Owner P03 D11: a new investigation may start without a priority (`null`, the server stores none; left out, Medium).
- * The server accepts it; the generated body type gains `| null` with the next OpenAPI snapshot, so the bodies are
- * widened here and narrowed back on the call.
- */
-type WithUnsetPriority<T> = Omit<T, 'priority'> & { priority?: RcaPriority | null };
-export type RcaCaseBody = WithUnsetPriority<CreateCaseBody>;
+/** Owner P03 D11: `priority: null` = not set yet (left out, Medium). */
+export type RcaCaseBody = CreateCaseBody;
 export type RcaCasePatch = BodyOf<'/api/v2/rcas/{id}', 'patch'>;
-export type EventRcaLinkBody = Omit<EventLinkBody, 'create'> & { create?: WithUnsetPriority<NonNullable<EventLinkBody['create']>> };
+export type EventRcaLinkBody = EventLinkBody;
 export type RcaLinkBody = BodyOf<'/api/v2/rcas/{id}/links', 'post'>;
 export type RcaActionBody = BodyOf<'/api/v2/rcas/{id}/actions', 'post'>;
 export type RcaActionPatch = BodyOf<'/api/v2/rca-actions/{id}', 'patch'>;
@@ -43,7 +38,7 @@ function useRcaCommand<TInput, TResult>(run: (input: TInput, idempotencyKey: str
 
 export function useCreateRcaCase() {
   return useRcaCommand<RcaCaseBody, RcaCaseView>(async (body, idempotencyKey) =>
-    (await v2.post<RcaCaseView, '/api/v2/rcas'>('/api/v2/rcas', { body: body as CreateCaseBody, idempotencyKey })).data,
+    (await v2.post<RcaCaseView, '/api/v2/rcas'>('/api/v2/rcas', { body, idempotencyKey })).data,
   );
 }
 
@@ -75,7 +70,7 @@ export function useLinkEventToRca() {
   return useRcaCommand<{ eventId: string; body: EventRcaLinkBody }, RcaLinkResultView>(async (input, idempotencyKey) =>
     (await v2.post<RcaLinkResultView, '/api/v2/production-events/{id}/rca-link'>('/api/v2/production-events/{id}/rca-link', {
       path: { id: input.eventId },
-      body: input.body as EventLinkBody,
+      body: input.body,
       idempotencyKey,
     })).data,
   );

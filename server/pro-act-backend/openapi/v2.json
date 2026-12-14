@@ -15837,8 +15837,19 @@
     },
     "/api/v2/rcas/summary": {
       "get": {
+        "description": "Optional unitId: the counts of that unit only (the RCA list follows the header unit).",
         "operationId": "RcaCasesV2Controller_summary_v2",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Count only the cases of this unit (and their actions); absent = every unit of your scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -33017,7 +33028,8 @@
               "High",
               "Critical"
             ],
-            "description": "Medium when omitted"
+            "nullable": true,
+            "description": "Medium when omitted; null = not set yet (owner P03 D11: absence is not a value)"
           },
           "unitId": {
             "type": "object",
@@ -33137,7 +33149,8 @@
               "High",
               "Critical"
             ],
-            "description": "Medium when omitted"
+            "nullable": true,
+            "description": "Medium when omitted; null = not set yet (owner P03 D11: absence is not a value)"
           },
           "unitId": {
             "type": "object",
@@ -35271,6 +35284,11 @@
             "type": "object",
             "additionalProperties": true,
             "description": "CA7 investigation tiers per consequence class: methodGroups, minTeamMembers"
+          },
+          "rootCauseEvidence": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "P03 D12 root-cause evidence rule: blockFrom (minor / significant / major / critical, or null for advice only; default significant) — a root cause without supporting evidence blocks accepting the investigation from this class up"
           },
           "notes": {
             "type": "string",
