@@ -79,10 +79,10 @@ export function RepeatCausesTab({ scope }: { scope: AnalyticsScope }) {
   const byAsset = useDowntimeReport(repeatQuery(scope, 'asset'), env.timezone);
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <AnalyticsCard title="By reason" testId="pla-repeat-reasons" query={byReason} response={byReason.data} approvedOnly={scope.approvedOnly} splitHead help={repeatHelp('reason')} isEmpty={byReason.data?.data.groups.length === 0} emptyText="No stops in this window.">
+      <AnalyticsCard title="By reason" testId="pla-repeat-reasons" query={byReason} response={byReason.data} approvedOnly={scope.approvedOnly} help={repeatHelp('reason')} isEmpty={byReason.data?.data.groups.length === 0} emptyText="No stops in this window.">
         {byReason.data && <RepeatTable report={byReason.data.data} title="Reason" testId="repeat-reasons" link={(key) => eventsByReasonLink(scope, key)} />}
       </AnalyticsCard>
-      <AnalyticsCard title="By asset" testId="pla-repeat-assets" query={byAsset} response={byAsset.data} approvedOnly={scope.approvedOnly} splitHead help={repeatHelp('asset')} isEmpty={byAsset.data?.data.groups.length === 0} emptyText="No stops on assets in this window.">
+      <AnalyticsCard title="By asset" testId="pla-repeat-assets" query={byAsset} response={byAsset.data} approvedOnly={scope.approvedOnly} help={repeatHelp('asset')} isEmpty={byAsset.data?.data.groups.length === 0} emptyText="No stops on assets in this window.">
         {byAsset.data && <RepeatTable report={byAsset.data.data} title="Asset" testId="repeat-assets" />}
       </AnalyticsCard>
     </div>

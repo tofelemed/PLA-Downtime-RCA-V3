@@ -86,7 +86,7 @@ export function CloseExceptions({ view }: { view: Pick<MonthCloseView, 'firstDat
   };
   const head = <ExceptionFilters type={filters.type} unitId={filters.unitId} onChange={filters.set} />;
   return (
-    <Section framed title="Accounting exceptions" titleHidden actions={head} attributes={{ 'data-testid': 'close-exceptions' }}>
+    <Section framed title="Accounting exceptions" titleHidden filters={head} attributes={{ 'data-testid': 'close-exceptions' }}>
       <DataTable
         caption="Accounting exceptions"
         columns={wide ? wideColumns(pref) : narrowColumns(pref)}

@@ -2203,3 +2203,9 @@ Owner: "when we select any unit it becomes cluttered … use sub pages, dialogs"
 - `/equipment-setup/phase/:phaseKey`: "Setup guide › n · Phase", the parent keeps `?unitId=`, the unit select top right; card "Steps" (one row per step, one button at the row end: the step's page; the related-page buttons are dropped, every one of them is a menu entry or a button on the step's page), the Go live card on Validate inputs, and with a unit card "Readiness" with that phase's checks (filters left in its head, Refresh checks at the right end). The go-live step and its "Next:" link now open `/equipment-setup/phase/validation`.
 - "Check readiness" dialog (wide): every check of the unit under a heading row per phase ("Other checks" for a step the guide no longer lists), the same filters and request as the guide.
 - Old links: `/equipment-setup?phase=<id>` and `#<id>` open that phase's sub page with the unit; an unknown phase key opens the landing.
+
+## 2026-12-14 — Card heads: "?" and "!" at the right end (owner review)
+- Every card head reads [title][badges][the card's filters] ……… [?][!][the card's own action buttons]; no "?" or "!" right after a title. The Loss valuation slim head is the one behaviour of `ReportCard` (PLA), the Downtime report card and the framed/help `Section` (`splitHead` is accepted and ignored).
+- Shared props: `filters` (left, after the badges) on `ReportCard`, `AnalyticsCard`, the Downtime `ReportCard` and `Section`; `notices` (the "!" glyphs, right end) on `Section`; `titleAside` on `Section` keeps badges only. Selects and toggles that change what a card shows are filters; buttons and links are actions.
+- Horizontal bar charts (Loss valuation, Loss tree, Downtime causes) size the name column to the names drawn (48–220 px), so short names start the plot near the card edge.
+- A Downtime page without views and at most three filters (Reliability: Units, Revision) puts them top right in the page header, no filter row.

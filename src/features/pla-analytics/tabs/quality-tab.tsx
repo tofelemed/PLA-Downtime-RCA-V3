@@ -66,7 +66,6 @@ export function QualityTab({ scope }: { scope: AnalyticsScope }) {
         isEmpty={data?.periods === 0}
         emptyText="No production periods in this scope."
         titleHidden
-        splitHead
         help={data ? qualityCardHelp(data.slices, number) : undefined}
       >
         {data && <QualityTables data={data} />}

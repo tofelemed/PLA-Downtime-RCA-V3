@@ -80,20 +80,26 @@ interface StatementHeaderProps {
   marker: boolean;
 }
 
-/** Title, the one marker, the host's actions and the one help button; embedded with nothing to show, no header. */
+/** Title and the one marker at the start; the one help button then the host's actions at the end (owner 14 Dec 2026); embedded with nothing to show, no header. */
 function StatementHeader({ statement, title, heading, actions, embedded, help, marker }: StatementHeaderProps) {
   if (embedded && !title && !actions) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {title && <h3 className="text-sm font-semibold">{title}</h3>}
       {!embedded && marker && <StatementMarker statement={statement} />}
-      {actions}
-      {!embedded && help && (
-        <span className="ms-auto">
-          <CardHelp cardTitle={heading} content={help} />
-        </span>
-      )}
+      <HeaderEnd help={embedded ? undefined : help} heading={heading} actions={actions} />
     </div>
+  );
+}
+
+/** The header's right end (owner 14 Dec 2026): the one help button, then the host's actions; nothing when it has neither. */
+function HeaderEnd({ help, heading, actions }: Pick<StatementHeaderProps, 'help' | 'heading' | 'actions'>) {
+  if (!help && !actions) return null;
+  return (
+    <span className="ms-auto flex flex-wrap items-center gap-2">
+      {help && <CardHelp cardTitle={heading} content={help} />}
+      {actions}
+    </span>
   );
 }
 

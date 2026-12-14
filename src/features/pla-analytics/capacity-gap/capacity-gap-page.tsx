@@ -42,7 +42,6 @@ function RatesCard({ query, data, showUnit, profileTo }: RatesCardProps) {
       testId="capacity-gap-card"
       query={query}
       response={undefined}
-      splitHead
       notices={[
         data.truncated && { text: `Only the first ${number(data.limit)} profiles are shown: choose units or products to narrow the report.`, testId: 'capacity-gap-truncated' },
         unset.length > 0 && { text: `Not set on any profile: ${unset.map(kindLabel).join(', ')}`, testId: 'capacity-not-set' },

@@ -83,7 +83,6 @@ export function OverdueCard({ data, scope }: OverdueCardProps) {
         testId="pla-overdue"
         help={overdueCardHelp(data.sla, number)}
         titleAside={quietNoPlan ? <WarnGlyph text={NO_PLAN_ALL} testId="no-plan" /> : undefined}
-        splitHead
       >
         <DataTable
           caption="Overdue periods"

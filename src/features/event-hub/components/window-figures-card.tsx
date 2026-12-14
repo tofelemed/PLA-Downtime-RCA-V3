@@ -53,7 +53,7 @@ export interface WindowFiguresCardProps {
  * Page 29 rulings 5–8 on the P01 KPI cards (owner 13 Dec 2026): Total downtime of the list's units and window from the
  * server (union seconds of the calculated periods starting in the window, plan 2.7; never summed from loaded rows) and
  * the to-code count, label, icon and value only, each card opening its rows in the list below. The title carries the
- * "!" when the figure is partial, the Provisional / Approved badge and the page's aside.
+ * Provisional / Approved badge and the page's aside; the "!" when the figure is partial sits at the head's right end.
  */
 export function WindowFiguresCard({ filters, declared = false, aside }: WindowFiguresCardProps) {
   const query = useWindowDowntime(filters);
@@ -63,13 +63,13 @@ export function WindowFiguresCard({ filters, declared = false, aside }: WindowFi
   const stops = { search: `?${toEventSearchParams(windowStopsFilters(filters)).toString()}` };
   const titleAside = (
     <span className="inline-flex flex-wrap items-center gap-2">
-      {note && <WarnGlyph text={note} testId="quick-stats-note" />}
       {report && <FigureStatus provisional={report.isProvisional} testId="quick-stats-status" />}
       {aside}
     </span>
   );
+  const notices = note ? <WarnGlyph text={note} testId="quick-stats-note" /> : undefined;
   return (
-    <Section framed title="Window figures" titleAside={titleAside} attributes={{ 'data-testid': 'quick-stats' }}>
+    <Section framed title="Window figures" titleAside={titleAside} notices={notices} attributes={{ 'data-testid': 'quick-stats' }}>
       <KpiCardGrid columns={4}>
         <KpiCard
           label="Total downtime"

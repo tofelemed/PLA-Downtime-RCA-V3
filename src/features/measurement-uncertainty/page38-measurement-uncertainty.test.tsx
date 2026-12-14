@@ -53,13 +53,13 @@ describe('page 38 — Measurement uncertainty: header, card, budgets', () => {
     await waitFor(() => expect(screen.getByTestId('test-location')).toHaveTextContent('?unitId=unit-1'));
   });
 
-  it('card: "Uncertainty budgets" framed, only the help in its head, right after the title; no count', async () => {
+  it('card: "Uncertainty budgets" framed, only the help in its head, at its right end; no count', async () => {
     renderUncertainty(); await screen.findByTestId('budget-card');
     expect(within(card()).getByRole('heading', { level: 2, name: 'Uncertainty budgets' })).toBeInTheDocument();
     const head = within(card()).getByTestId('section-head');
     const buttons = within(head).getAllByRole('button');
     expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['About this card: Uncertainty budgets']);
-    expect(within(head).getByTestId('title-help')).toContainElement(buttons[0]);
+    expect(within(head).getByTestId('section-head-end')).toContainElement(buttons[0]);
     expect(screen.queryByTestId('budget-count')).toBeNull();
   });
 

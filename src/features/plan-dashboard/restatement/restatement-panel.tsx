@@ -74,7 +74,7 @@ export function RestatementPanel({ view }: { view: ReconciliationView }) {
   if (!data) return null;
   const title = `Restatement of approved revision ${data.supersededRevision}${data.afterClose ? ' — correction after month close' : ''}`;
   return (
-    <Section framed id="restatement" className="scroll-mt-24" title={title} headingLevel={3} titleAside={<BlankFigures data={data} />} attributes={{ 'data-testid': 'restatement-panel', 'data-highlight-label': 'the restatement posting' }}>
+    <Section framed id="restatement" className="scroll-mt-24" title={title} headingLevel={3} notices={<BlankFigures data={data} />} attributes={{ 'data-testid': 'restatement-panel', 'data-highlight-label': 'the restatement posting' }}>
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">
           Operational date {formatShortDate(data.operationalEffectiveDate, pref)} · <PostingDecisionText data={data} />

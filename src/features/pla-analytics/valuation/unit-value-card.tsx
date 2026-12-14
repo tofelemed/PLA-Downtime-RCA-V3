@@ -28,7 +28,6 @@ export function UnitValueCard({ scope, metric, isDeclared }: UnitValueCardProps)
   const data = query.data?.data;
   return (
     <AnalyticsCard
-      splitHead
       title="Loss value by unit"
       testId="report-loss-value"
       query={query}

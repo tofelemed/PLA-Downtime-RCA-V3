@@ -45,14 +45,10 @@ export function DowntimeSection({ scope, assetId }: { scope: AnalyticsScope; ass
   const series = useDowntimeSeries(scope, assetId);
   const { query } = series;
   const basis = query.data ? dashboardBasis(scope, query.data.asOf, { timeZone: env.timezone, ...pref }) : null;
-  const actions = (
-    <>
-      <ControllableSwitch checked={controllable} onChange={setControllable} testId="dashboard-controllable-switch" />
-      {canViewOperations && <CardLink to={downtimeHref(scope)} label="Downtime analysis" testId="dashboard-downtime-link" />}
-    </>
-  );
+  const filters = <ControllableSwitch checked={controllable} onChange={setControllable} testId="dashboard-controllable-switch" />;
+  const actions = canViewOperations ? <CardLink to={downtimeHref(scope)} label="Downtime analysis" testId="dashboard-downtime-link" /> : undefined;
   return (
-    <Section framed title="Downtime" actions={actions} help={downtimeHelp({ basis })} className="overflow-x-clip">
+    <Section framed title="Downtime" filters={filters} actions={actions} help={downtimeHelp({ basis })} className="overflow-x-clip">
       <div className="space-y-4" data-testid="dashboard-downtime">
         <SnapshotStatus response={query.data} approvedOnly />
         {query.isLoading ? (

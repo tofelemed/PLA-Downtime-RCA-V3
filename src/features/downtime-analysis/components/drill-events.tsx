@@ -34,7 +34,6 @@ export function DrillEvents({ filters, selection, onDismiss, onCode }: DrillEven
   return (
     <SplitHeadCard
       title={`Stops · ${selection.label}`}
-      splitHead
       badge={<span className="text-sm tabular-nums text-muted-foreground" data-testid="drill-figure">{figure}</span>}
       titleAside={<WarnGlyph text={DRILL_NOTICE} testId="drill-notice" />}
       actions={<Button size="sm" variant="secondary" onClick={onDismiss}>Close list</Button>}

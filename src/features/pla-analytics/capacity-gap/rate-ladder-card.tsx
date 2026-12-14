@@ -82,10 +82,9 @@ export function RateLadderCard({ query, showUnit, profileTo }: RateLadderCardPro
       response={undefined}
       isEmpty={rows.length === 0 && query.data !== undefined}
       emptyText={NO_PROFILE_TEXT}
-      splitHead
       help={CAPACITY_GAP_HELP}
       notices={ladderNotices(row)}
-      actions={row && rows.length > 1 ? <ProfilePicker rows={rows} value={row.profileId} showUnit={showUnit} onChange={choose} /> : undefined}
+      filters={row && rows.length > 1 ? <ProfilePicker rows={rows} value={row.profileId} showUnit={showUnit} onChange={choose} /> : undefined}
     >
       {row && <LadderBody row={row} profileTo={profileTo?.(row)} />}
     </AnalyticsCard>

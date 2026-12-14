@@ -77,7 +77,6 @@ export function ReconciliationTab({ scope }: { scope: AnalyticsScope }) {
           notices={notices}
           titleHidden
           sharedNote
-          splitHead
         >
           {data && <StatusTables data={data} />}
         </AnalyticsCard>

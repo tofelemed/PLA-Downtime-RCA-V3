@@ -12,6 +12,7 @@ import { DowntimeFiltersBar } from './components/downtime-filters-bar';
 import { DowntimePageHead } from './components/downtime-header';
 import { useDowntimeScreen } from './hooks/use-downtime-screen';
 import type { DowntimeViewSpec } from './model/page-modes';
+import { filtersFitTopRight } from './model/shown-filters';
 
 const PAGES = {
   overview: lazy(() => import('./pages/overview-page').then((module) => ({ default: module.DowntimeOverviewPage }))),
@@ -36,7 +37,7 @@ function viewRowOf(views: DowntimeViewSpec | undefined, waiting: boolean): React
 
 /**
  * One Downtime page (owner 13 Dec 2026, the PLA pattern): no page tabs (the sidebar lists the pages), the eyebrow and the
- * page's label, the filters top right — or, on a page of views (Stops, Causes, Trends), the views top right and one filter
+ * page's label, the filters top right when they are three at most (Reliability) — or, on a page of views (Stops, Causes, Trends), the views top right and one filter
  * row under the title that also holds the view's own fields and action (`ViewFields` / `ViewAction`). No export on the
  * page (Reports exports). While Causes & Pareto waits for the plant's accounting mode a skeleton holds its cards' place.
  */
@@ -47,11 +48,12 @@ function DowntimeScreen({ view }: { view: DowntimeView }) {
   const row = views ? slots : undefined;
   const Content = PAGES[view];
   const showSchedule = params.get('presentation') !== 'timeline' || view !== 'stops';
-  const bar = <DowntimeFiltersBar filters={filters} onChange={change} onClearDates={screen.clearDates} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} row={row} />;
+  const topRight = !views && filtersFitTopRight({ scope: settings.scope, showTrend: settings.showTrend, showSchedule });
+  const bar = <DowntimeFiltersBar filters={filters} onChange={change} onClearDates={screen.clearDates} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} row={row} topRight={topRight} />;
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="downtime-analysis" data-view={view}>
-        <DowntimePageHead title={settings.page.label} viewRow={viewRowOf(views, waiting)} filters={bar} />
+        <DowntimePageHead title={settings.page.label} viewRow={viewRowOf(views, waiting)} filters={bar} filtersTopRight={topRight} />
         <ViewSlotsContext.Provider value={row ? row.targets : null}>
           {waiting ? (
             <Skeleton className="h-64 w-full" data-testid="causes-mode-loading" />

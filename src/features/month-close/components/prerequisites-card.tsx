@@ -47,7 +47,7 @@ function UncoveredGlyph({ view }: { view: MonthCloseView }) {
 export function PrerequisitesCard({ view, params }: { view: MonthCloseView; params: URLSearchParams }) {
   const blockers = blockersOf(view);
   return (
-    <Section framed title="Prerequisites" titleAside={<UncoveredGlyph view={view} />} attributes={{ 'data-testid': 'close-prerequisites', 'data-met': String(view.prerequisites.met) }}>
+    <Section framed title="Prerequisites" notices={<UncoveredGlyph view={view} />} attributes={{ 'data-testid': 'close-prerequisites', 'data-met': String(view.prerequisites.met) }}>
       <KpiCardGrid columns={blockers.length > 3 ? 4 : 3}>
         {blockers.map((b) => (
           <KpiCard

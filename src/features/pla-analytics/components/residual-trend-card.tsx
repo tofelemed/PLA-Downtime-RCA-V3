@@ -59,7 +59,6 @@ export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCard
       help={help}
       notices={[dayAccountedNotice(data?.dayAccounted ?? [], pref)]}
       incompleteExtra={data ? slicesLeftOutText(data.totals, pref.digits) : null}
-      splitHead
     >
       {data && (
         <div className="space-y-4" data-testid="residual-trend" data-group-by={data.groupBy}>

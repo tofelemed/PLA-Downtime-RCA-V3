@@ -35,7 +35,7 @@ export interface StopRecordsCardProps {
 export function StopRecordsCard({ filters, onCode, onClose, notices = [] }: StopRecordsCardProps) {
   const glyph = notices.length > 0 ? <WarnGlyph text={notices} testId="stop-records-notices" /> : undefined;
   return (
-    <ReportCard title="Stop records" titleHidden splitHead titleAside={glyph} testId="event-list-card">
+    <ReportCard title="Stop records" titleHidden titleAside={glyph} testId="event-list-card">
       <EventTable caption="Stop records" stopList query={stopRecordsQuery(filters)} onCode={onCode} onClose={onClose} empty={NO_STOPS} testId="downtime-stop-list" />
     </ReportCard>
   );

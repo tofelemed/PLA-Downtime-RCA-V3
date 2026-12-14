@@ -66,11 +66,14 @@ describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => 
     expect(screen.queryByTestId('own-badge')).toBeNull();
   });
 
-  it('with titleHidden the Provisional badge opens the right-hand cluster of the header instead of standing alone at the left (UI review 6.3)', () => {
-    onPlaPage(<AnalyticsCard title="Status counts" testId="card" query={query} response={response} titleHidden actions={<a href="/periods">Periods</a>}>figures</AnalyticsCard>);
-    const actions = within(screen.getByTestId('card')).getByTestId('card-actions');
-    expect(actions).toContainElement(screen.getByTestId('provisional-mark'));
-    expect(actions).toContainElement(screen.getByRole('link', { name: 'Periods' }));
+  it('with titleHidden the Provisional badge stays at the start; the "!" then the actions close the head (owner 14 Dec 2026)', () => {
+    onPlaPage(<AnalyticsCard title="Status counts" testId="card" query={query} response={response} titleHidden filters={<select aria-label="Figure" />} actions={<a href="/periods">Periods</a>}>figures</AnalyticsCard>);
+    const card = screen.getByTestId('card');
+    expect(within(card).getByTestId('card-head-start')).toContainElement(screen.getByTestId('provisional-mark'));
+    expect(within(card).getByTestId('card-filters')).toContainElement(screen.getByRole('combobox', { name: 'Figure' }));
+    const end = within(card).getByTestId('card-head-end');
+    expect(end).toContainElement(screen.getByTestId('snapshot-incomplete'));
+    expect(within(end).getByTestId('card-actions')).toContainElement(screen.getByRole('link', { name: 'Periods' }));
   });
 
   it('the "?" holds the card’s own help only: no "What it shows" from `info` and no data basis (owner P01 D4)', async () => {

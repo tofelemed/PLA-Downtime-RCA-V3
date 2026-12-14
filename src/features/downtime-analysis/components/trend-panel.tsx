@@ -103,7 +103,6 @@ export function TrendPanel(props: TrendPanelProps) {
       help={plain ? undefined : trendHelp({ grain: filters.trendBy, unit })}
       emptyText={noPeriodText(bundle.data, 'No downtime in this window.')}
       isEmpty={rows.length === 0}
-      splitHead
       notices={notices}
     >
       <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>

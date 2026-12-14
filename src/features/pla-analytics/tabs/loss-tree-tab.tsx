@@ -81,7 +81,6 @@ function LossTreeCard({ scope, query, unit, plantTotal }: LossTreeCardProps) {
       emptyText="No loss lines in this window."
       approvedOnly={scope.approvedOnly}
       titleHidden
-      splitHead
       help={TREE_HELP}
       notices={[plantTotal]}
     >

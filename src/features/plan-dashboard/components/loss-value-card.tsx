@@ -52,7 +52,6 @@ export function LossValueCard({ period, ledger, approvedOnly, historyHref, activ
     <ReportCard
       title="Loss value"
       testId="valuation-tiles"
-      splitHead
       provisional={data?.valuationStatus === 'provisional' && !notApprovedView}
       badge={notApprovedView ? <StatusBadge tone="neutral" data-testid="valuation-status" data-status="not_approved_view">Current policy view (not approved)</StatusBadge> : null}
       titleAside={<NoticesGlyph lines={notices} testId="valuation-notices" />}

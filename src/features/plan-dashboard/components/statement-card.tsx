@@ -121,12 +121,11 @@ export function StatementCard({ view, ledger, shown, accounting, timezone, activ
     <ReportCard
       title="Accounting result"
       testId="reconciliation-summary"
-      splitHead
       provisional={provisional}
       badge={closes}
       help={help}
       titleAside={<NoticesGlyph lines={noticeLines(view, ledger, waterfall.data)} testId="statement-notices" />}
-      actions={<ModeToggle mode={mode} onMode={setMode} raw={raw} />}
+      filters={<ModeToggle mode={mode} onMode={setMode} raw={raw} />}
       attributes={{ 'data-mode': mode }}
     >
       {mode === 'statement' && <StatementView view={view} timezone={timezone} />}

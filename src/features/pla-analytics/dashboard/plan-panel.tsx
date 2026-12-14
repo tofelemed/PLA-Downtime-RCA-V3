@@ -40,14 +40,10 @@ export function PlanPanel({ scope }: { scope: AnalyticsScope }) {
   const { query, uoms, uom, setPicked, total, buckets } = usePickedTotal(scope);
   const incomplete = snapshotNoteText(query.data, { approvedOnly: true, digits });
   const aside = incomplete ? <WarnGlyph text={`Totals are incomplete: ${incomplete}`} testId="plan-incomplete" /> : undefined;
-  const actions = (
-    <>
-      <UomPicker uoms={uoms} value={uom} onChange={setPicked} />
-      {canViewOperations && <CardLink to={plaHref(scope, '/pla-analytics/losses')} label="Production loss analysis" testId="dashboard-plan-link" />}
-    </>
-  );
+  const filters = <UomPicker uoms={uoms} value={uom} onChange={setPicked} />;
+  const actions = canViewOperations ? <CardLink to={plaHref(scope, '/pla-analytics/losses')} label="Production loss analysis" testId="dashboard-plan-link" /> : undefined;
   return (
-    <Section framed title="Plan vs production" titleAside={aside} actions={actions} help={planPanelHelp(total, digits)} className="overflow-x-clip">
+    <Section framed title="Plan vs production" notices={aside} filters={filters} actions={actions} help={planPanelHelp(total, digits)} className="overflow-x-clip">
       <div data-testid="dashboard-plan">
         {query.isLoading ? (
           <Skeleton className={CHART_PLOT_CLASS} />

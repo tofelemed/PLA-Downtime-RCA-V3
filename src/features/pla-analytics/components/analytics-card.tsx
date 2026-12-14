@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type QueryLike } from '@/features/ux-kit/data-state-of';
-import { HelpAfterTitle, type CardHelpContent } from '@/features/ux-kit/card-help';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { useCalendarPreference } from '@/lib/dates';
 import { snapshotNoteText } from '../model/snapshot-basis';
 import { SnapshotStatus } from './snapshot-status';
@@ -30,6 +30,9 @@ export interface AnalyticsCardProps {
   note?: ReactNode;
   /** what an operator needs to read the figures, behind an ⓘ beside the title (other pages only: the report look has no definitions) */
   info?: ReactNode;
+  /** the card's own filters (selects, toggles): left-aligned after the title and its badges (owner 14 Dec 2026) */
+  filters?: ReactNode;
+  /** the card's own action buttons: at the right end of the head, after its "?" and "!" */
   actions?: ReactNode;
   /** `data-*` attributes of the card element (e.g. the units and runs end-to-end tests read) */
   attributes?: CardDataAttributes;
@@ -49,13 +52,13 @@ export interface AnalyticsCardProps {
   basis?: ReactNode;
   /** an OEE card (UI review 1.4); the help holds no data basis since owner P01 D4, so it changes nothing today */
   oeeBasis?: boolean;
-  /** the card's own "!" glyphs (owner P01 D4), after the title and its "?": readings basis, truncation, unavailable columns */
+  /** the card's own "!" glyphs (owner P01 D4), at the head's end after its "?": readings basis, truncation, unavailable columns */
   titleAside?: ReactNode;
   /** a status badge beside the title, before the Provisional mark (e.g. "Not valued", page 7 ruling 10); none by default */
   badge?: ReactNode;
   /** the card's notices, with its incomplete-totals one: ONE "!" whose hover lists each (owner 13 Dec 2026); none by default */
   notices?: readonly CardNoticeEntry[];
-  /** opt-in (report look): the slim head, title and Provisional at the start, actions, "?" and "!" at the end; see `ReportCard` */
+  /** @deprecated every report card has the slim head since 14 Dec 2026; accepted and ignored */
   splitHead?: boolean;
   children: ReactNode;
 }
@@ -100,7 +103,7 @@ function useNoticeGlyph(props: AnalyticsCardProps): ReactNode {
 }
 
 function ReportAnalyticsCard(props: AnalyticsCardProps) {
-  const { testId, query, response, help, actions, attributes, provisionalRows, titleHidden, sharedStatus, badge, basis, titleAside, splitHead } = props;
+  const { testId, query, response, help, filters, actions, attributes, provisionalRows, titleHidden, sharedStatus, badge, basis, titleAside } = props;
   const title = reportText(props.title);
   const refreshing = isRefreshing(query);
   const incomplete = useNoticeGlyph(props);
@@ -120,8 +123,8 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
           </>
         ) : undefined
       }
+      filters={filters}
       actions={actions}
-      splitHead={splitHead}
       attributes={attributes}
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
       aria-busy={refreshing || undefined}
@@ -132,19 +135,23 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
 }
 
 function PlainAnalyticsCard(props: AnalyticsCardProps) {
-  const { title, testId, query, response, note, info, actions, attributes, approvedOnly = false, badge, titleAside, notices = [] } = props;
+  const { title, testId, query, response, note, info, filters, actions, attributes, approvedOnly = false, badge, titleAside, notices = [] } = props;
   const refreshing = isRefreshing(query);
   return (
     <Card data-testid={testId} aria-busy={refreshing || undefined} {...attributes}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
         <div className="flex flex-wrap items-center gap-2">
-          {info ? <HelpAfterTitle title={<CardTitle className="inline text-base">{title}</CardTitle>} help={<KpiInfo label={title} text={info} />} /> : <CardTitle className="text-base">{title}</CardTitle>}
-          <CardNotices notices={notices} />
-          {titleAside}
+          <CardTitle className="text-base">{title}</CardTitle>
           {badge}
           {shownAsProvisional(response, approvedOnly) && <Badge variant="secondary">Provisional</Badge>}
+          {filters}
         </div>
-        {actions}
+        <div className="ms-auto flex flex-wrap items-center gap-2" data-testid="card-head-end">
+          {info && <KpiInfo label={title} text={info} />}
+          <CardNotices notices={notices} />
+          {titleAside}
+          {actions}
+        </div>
       </CardHeader>
       <CardContent className="relative space-y-2">
         <CardBody

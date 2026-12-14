@@ -163,7 +163,7 @@ export function LossEvents({ scope, onChange }: LossEventsProps) {
       <ViewFields>
         <LossBreakdownFields breakdown="loss-events" scope={scope} onChange={onChange} />
       </ViewFields>
-      <ReportCard title="Loss events" testId="loss-events-card" titleHidden splitHead help={EVENTS_HELP} provisional={losses.data?.isProvisional === true}>
+      <ReportCard title="Loss events" testId="loss-events-card" titleHidden help={EVENTS_HELP} provisional={losses.data?.isProvisional === true}>
         <DataTable
           caption="Loss events of this scope"
           columns={(wide ? columnsOf : stackedColumnsOf)(env, eventLossesOf(losses.data?.data), columnOptions)}

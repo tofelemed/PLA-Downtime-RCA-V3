@@ -111,14 +111,14 @@ describe('page 27: the counts card (rulings 4, 6, 9, 10; Asks 2, 3)', () => {
 });
 
 describe('page 27: the list card (rulings 5, 7, 11–19)', () => {
-  it('New task and the help sit in the list card head, the help right after the title', async () => {
+  it('New task and the help sit in the list card head, the help before it at the head’s right end (owner 14 Dec 2026)', async () => {
     stubTasks();
     renderTasks('/tasks');
     const head = within(listCard()).getByTestId('section-head');
     const create = within(head).getByRole('link', { name: /New task/ });
     expect(create).toHaveAttribute('href', '/tasks/new');
     const help = within(head).getByRole('button', { name: 'About this card: Task list' });
-    expect(within(head).getByTestId('title-help')).toContainElement(help);
+    expect(within(head).getByTestId('section-head-end')).toContainElement(help);
     expect(help.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await rowOf('Replace drive coupling on EXT1-Main');
   });

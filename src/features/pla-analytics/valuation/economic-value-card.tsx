@@ -26,7 +26,6 @@ export function EconomicValueCard({ scope, isDeclared }: EconomicValueCardProps)
   const data = query.data?.data;
   return (
     <AnalyticsCard
-      splitHead
       title="Economic impact by component"
       testId="report-economic-breakdown"
       query={query}

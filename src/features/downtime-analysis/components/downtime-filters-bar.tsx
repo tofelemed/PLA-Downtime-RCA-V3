@@ -4,6 +4,7 @@ import type { ViewSlots } from '@/features/pla-analytics/components/view-slots-c
 import { PageDatesChip } from '@/features/ux-kit/global-window';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import type { DowntimeFilterScope } from '../model/page-settings';
+import { shownFilters } from '../model/shown-filters';
 import { MicroStopsToggle, RevisionSelect, ScheduleSelect, TrendSelect } from './band-selects';
 import { PeriodSelectionFilters } from './period-selection-filters';
 
@@ -20,17 +21,14 @@ export interface DowntimeFiltersBarProps {
    * left aligned, the view's own fields after them and the view's action at the row's end
    */
   row?: Pick<ViewSlots, 'fieldsRef' | 'actionRef'>;
+  /** the filters sit top right in the page header (a page without views and at most three filters): no full-width row */
+  topRight?: boolean;
 }
 
-/** Which filters the page's figures take (the scope rules of `page-settings.ts`, unchanged). */
-function shownFilters({ scope = 'period', showTrend = true, showSchedule = true }: DowntimeFiltersBarProps) {
-  return {
-    period: scope === 'period',
-    revision: scope !== 'operational',
-    schedule: showSchedule && (scope === 'period' || scope === 'operational'),
-    trend: showTrend,
-    micro: scope === 'period',
-  };
+/** The bar's place: top right in the page header, or a full-width left-aligned row under the title. */
+function placeOf(topRight: boolean) {
+  if (topRight) return { 'data-place': 'top-right', className: 'flex flex-wrap items-center justify-end gap-2' };
+  return { 'data-place': 'row', className: 'flex w-full flex-wrap items-center justify-start gap-2' };
 }
 
 /** The units, the search field of the scope. */
@@ -57,10 +55,10 @@ function UnitsField({ filters, onChange }: Pick<DowntimeFiltersBarProps, 'filter
  * its URL parameter. No export: Reports exports.
  */
 export function DowntimeFiltersBar(props: DowntimeFiltersBarProps) {
-  const { filters, onChange, onClearDates, row } = props;
+  const { filters, onChange, onClearDates, row, topRight = false } = props;
   const shown = shownFilters(props);
   return (
-    <div role="group" aria-label="Downtime scope" data-testid="downtime-filters" className="flex w-full flex-wrap items-center justify-start gap-2">
+    <div role="group" aria-label="Downtime scope" data-testid="downtime-filters" {...placeOf(topRight)}>
       <UnitsField filters={filters} onChange={onChange} />
       {shown.period && <PeriodSelectionFilters filters={filters} onChange={onChange} />}
       {onClearDates && <PageDatesChip onClear={onClearDates} testId="downtime-dates-clear" />}

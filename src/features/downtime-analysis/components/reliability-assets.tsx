@@ -55,7 +55,7 @@ export function ReliabilityAssets({ filters }: { filters: DowntimeFilters }) {
   const rows = (query.data?.data.assets ?? []).filter(isAssetRow);
   if (!query.data?.data.units.length) return null;
   return (
-    <ReportCard title="By asset" splitHead testId="reliability-assets" query={query} response={query.data} isEmpty={rows.length === 0} emptyText={NO_ASSETS}>
+    <ReportCard title="By asset" testId="reliability-assets" query={query} response={query.data} isEmpty={rows.length === 0} emptyText={NO_ASSETS}>
       <DataTable
         caption="Reliability by asset"
         columns={assetColumns(env.unitName, digits)}

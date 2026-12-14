@@ -88,7 +88,7 @@ function BadActorScreen({ latestMonth }: { latestMonth: string }) {
     <ReliabilityFrame title="Bad actors">
       <BadActorBand filters={filters} latestMonth={latestMonth} windowText={windowText} onChange={change} />
       <ReportLookContext.Provider value={RELIABILITY_LOOK}>
-        <ReportCard title="Top bad actors" titleHidden help={help} actions={<RankToggle value={filters.rankBy} options={RANK_OPTIONS} onChange={(rankBy) => change({ rankBy })} />}>
+        <ReportCard title="Top bad actors" titleHidden help={help} filters={<RankToggle value={filters.rankBy} options={RANK_OPTIONS} onChange={(rankBy) => change({ rankBy })} />}>
           {report && <ExcludedNote report={report} />}
           <ScopePlantTotalNote plantTotal={report?.plantTotal} />
           <DataState
