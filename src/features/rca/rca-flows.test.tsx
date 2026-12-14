@@ -11,7 +11,7 @@ import { CaseWorkspaceContext } from './case/case-context';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { EventCaseSection } = await import('./pages/event-case-section');
+const { NewCasePage } = await import('./pages/new-case-page');
 const { OutcomePanel } = await import('./outcome-panel');
 const { NextStepCard } = await import('./case/overview/next-step-card');
 const { WorkflowMoves } = await import('./case/workflow/workflow-moves');
@@ -90,6 +90,16 @@ describe('RCA flows (v2 case workspace)', () => {
       </QueryClientProvider>,
     );
 
+  /** Start investigation (owner P03 D10) at `entry`. */
+  const startAt = (entry: string) =>
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[entry]}>
+          <NewCasePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
   beforeEach(() => {
     calls = [];
     client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -111,13 +121,16 @@ describe('RCA flows (v2 case workspace)', () => {
       if (call.url.pathname.endsWith('/similar')) return json(200, []);
       return json(200, list([{ ...CASE }]));
     };
-    wrap(<EventCaseSection eventId="e1" />);
+    startAt('/rca/new?eventId=e1');
     expect((await screen.findByTestId('evidence-recurrence')).textContent).toContain('same asset 3');
     fireEvent.click(screen.getByLabelText('Add to an existing investigation'));
+    fireEvent.click(screen.getByTestId('start-steps-next'));
     fireEvent.click(await screen.findByRole('option', { name: /Pump trips/ }));
     const search = calls.find((call) => call.url.pathname.endsWith('/rcas'));
     expect(search?.url.searchParams.get('assetId')).toBe('a1');
-    fireEvent.click(screen.getByTestId('link-rca-submit'));
+    fireEvent.click(screen.getByTestId('start-steps-next'));
+    fireEvent.click(screen.getByTestId('start-steps-next'));
+    fireEvent.click(screen.getByTestId('start-steps-submit'));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     const post = calls.find((call) => call.method === 'POST');
     expect(post?.url.pathname).toBe('/api/v2/production-events/e1/rca-link');

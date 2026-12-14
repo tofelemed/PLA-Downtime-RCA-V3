@@ -129,9 +129,18 @@ export async function assertCaseReferences(
   }
 }
 
+/** The stored priority of a new case: Medium when the body leaves it out, unset (null) when it sends null. */
+export function priorityOf(
+  priority: string | null | undefined,
+): string | undefined {
+  if (priority === undefined) return 'Medium';
+  return priority ?? undefined;
+}
+
 /**
- * Inserts a validated case of the caller's tenant (Draft / Medium unless the body says otherwise). A case
- * opened from a template without its own logic tree starts with a copy of the template's tree.
+ * Inserts a validated case of the caller's tenant (Draft / Medium unless the body says otherwise; an explicit null
+ * priority stays unset, owner P03 D11). A case opened from a template without its own logic tree starts with a copy
+ * of the template's tree.
  */
 export async function insertCase(
   manager: EntityManager,
@@ -167,7 +176,7 @@ export async function insertCase(
     }),
     id: randomUUID(),
     status,
-    priority: body.priority ?? 'Medium',
+    priority: priorityOf(body.priority),
     unitId,
     tenantId: scope.tenantId,
     createdBy: scope.userId,

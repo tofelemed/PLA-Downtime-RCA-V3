@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { flattenPages, useV2InfiniteList } from '@/api/v2/queries/use-v2-list';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { plural } from '@/features/ux-kit/format/plural';
 
@@ -28,7 +29,7 @@ function useActiveTemplates() {
   return { templates: useMemo(() => flattenPages(list.data?.pages), [list.data]), loading: list.isLoading };
 }
 
-/** Why Template is disabled when the plant has no active template (page 20 ruling 13: today's hint, now its reason). */
+/** Why Template is disabled when the plant has no active template: its reason on hover (page 20 ruling 13, owner P03 §5). */
 const NO_TEMPLATE = 'No active template in this plant.';
 const REASON_ID = 'case-template-reason';
 
@@ -53,11 +54,7 @@ export function TemplateSelect({ value, onChange }: { value: string | null; onCh
           ))}
         </SelectContent>
       </Select>
-      {none && (
-        <p id={REASON_ID} className="text-xs text-muted-foreground">
-          {NO_TEMPLATE}
-        </p>
-      )}
+      <DisabledReason id={REASON_ID} reason={none ? NO_TEMPLATE : null} />
     </div>
   );
 }

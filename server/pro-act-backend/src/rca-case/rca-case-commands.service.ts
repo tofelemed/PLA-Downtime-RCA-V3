@@ -62,7 +62,11 @@ export class RcaCaseCommandsService {
     private readonly cases: RcaCasesService,
   ) {}
 
-  async summary(context: RequestContext): Promise<RcaCaseSummaryV2View> {
+  /** `unitId` narrows the counts to one unit inside the caller's scope (owner P03 D3); null = every unit of it. */
+  async summary(
+    context: RequestContext,
+    unitId: string | null = null,
+  ): Promise<RcaCaseSummaryV2View> {
     const scope = scopeOf(context);
     const rows: Array<{
       status: string | null;
@@ -75,13 +79,18 @@ export class RcaCaseCommandsService {
                 count(*) FILTER (WHERE rca.priority = 'Critical' AND rca.status IS DISTINCT FROM 'Closed') AS critical
            FROM "rcas" rca
           WHERE rca.tenant_id = $1 AND ($2::uuid[] IS NULL OR rca.unit_id = ANY($2::uuid[]))
+            AND ($3::uuid IS NULL OR rca.unit_id = $3::uuid)
           GROUP BY rca.status ORDER BY rca.status`,
-      [scope.tenantId, scope.units],
+      [scope.tenantId, scope.units, unitId],
     );
     const sum = (pick: (row: (typeof rows)[number]) => string) =>
       rows.reduce((total, row) => total + Number(pick(row)), 0);
     const closed = rows.find((row) => row.status === 'Closed');
-    const actions = await this.actionCounts(scope.tenantId, scope.units);
+    const actions = await this.actionCounts(
+      scope.tenantId,
+      scope.units,
+      unitId,
+    );
     return {
       total: sum((row) => row.count),
       open: sum((row) => row.count) - Number(closed?.count ?? 0),
@@ -99,14 +108,16 @@ export class RcaCaseCommandsService {
   private async actionCounts(
     tenantId: string,
     units: string[] | null,
+    unitId: string | null,
   ): Promise<{ overdueActions: number; effectivenessPending: number }> {
     const [row]: Array<{ overdue: number; pending: number }> =
       await this.dataSource.query(
         `SELECT count(*) FILTER (WHERE ${actionOverdueSql('a')})::int AS overdue,
                 count(*) FILTER (WHERE ${actionEffectivenessPendingSql('a')})::int AS pending
            FROM "rca_actions" a JOIN "rcas" rca ON rca.id = a.rca_id
-          WHERE rca.tenant_id = $1 AND ($2::uuid[] IS NULL OR rca.unit_id = ANY($2::uuid[]))`,
-        [tenantId, units],
+          WHERE rca.tenant_id = $1 AND ($2::uuid[] IS NULL OR rca.unit_id = ANY($2::uuid[]))
+            AND ($3::uuid IS NULL OR rca.unit_id = $3::uuid)`,
+        [tenantId, units, unitId],
       );
     return {
       overdueActions: row?.overdue ?? 0,

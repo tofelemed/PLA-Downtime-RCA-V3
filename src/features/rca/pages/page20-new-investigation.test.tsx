@@ -12,16 +12,21 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 const SENTENCES = [
   'The investigation starts as Draft. Link events, approved loss lines or work orders from it afterwards.',
   'The new investigation is linked to the loss line, with its approved impact in the evidence package.',
-  'Add the event to an existing investigation or open a new one. The link stores the evidence package; it never codes the event or changes its loss.',
 ];
 const TODAY_KEYS = ['consequenceClass', 'description', 'priority', 'rootCause', 'status', 'targetCloseDate', 'teamCharter', 'teamLeadId', 'teamMemberIds', 'templateId', 'title', 'unitId'];
 
-const card = () => screen.getByRole('region', { name: 'Investigation' });
-const header = (name: string) => screen.getByRole('heading', { level: 1, name }).closest('header') as HTMLElement;
-const legends = (root: HTMLElement) => [...root.querySelectorAll('fieldset > legend')].map((legend) => legend.textContent);
-const part = (name: string) => within(card()).getByRole('group', { name });
+const form = () => screen.getByTestId('start-steps');
+const header = () => screen.getByRole('heading', { level: 1, name: 'Start investigation' }).closest('header') as HTMLElement;
+const stepNames = () => [...within(form()).getByRole('list', { name: 'Steps' }).querySelectorAll('button')].map((button) => button.textContent?.replace(/^\d+/, ''));
 const title = () => screen.getByLabelText(/^Title/);
+const next = () => fireEvent.click(screen.getByTestId('start-steps-next'));
 const pending = () => new Promise<Response>(() => undefined);
+/** Title typed, then Next to Scope and Next to Review. */
+const toReview = (text = 'Gear pump seal leak') => {
+  fireEvent.change(title(), { target: { value: text } });
+  next();
+  next();
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -33,41 +38,77 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('page 20: header (ruling 1)', () => {
-  it('the eyebrow and the title only: no breadcrumb, description or back link', () => {
+describe('P03 D10: header and steps of a standalone start', () => {
+  it('"RCA analysis › Start investigation"; the steps Problem · Scope · Review; no explanatory text', () => {
     stubNewCase();
-    const { unmount } = renderNewCase(['/rca/new']);
-    expect(within(header('New investigation')).getByText('Asset reliability')).toBeInTheDocument();
-    expect(document.title).toContain('Asset reliability · New investigation');
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /RCA analysis|Back to the stop/ })).toBeNull();
+    renderNewCase(['/rca/new']);
+    expect(within(header()).getByRole('link', { name: 'RCA analysis' })).toHaveAttribute('href', '/rca');
+    expect(stepNames()).toEqual(['Problem', 'Scope', 'Review']);
     for (const sentence of SENTENCES) expect(screen.queryByText(sentence)).toBeNull();
-    unmount();
-    renderNewCase(['/rca/new?eventId=e1']);
-    expect(within(header('Investigate an event')).getByText('Asset reliability')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Back to the/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
+  });
+
+  it('Next waits for the title and says why', () => {
+    stubNewCase();
+    renderNewCase(['/rca/new']);
+    expect(title()).toBeRequired();
+    expect(screen.getByTestId('start-steps-next')).toBeDisabled();
+    expect(screen.getByTestId('start-steps-next')).toHaveAccessibleDescription(/title/i);
+    fireEvent.change(title(), { target: { value: 'Gear pump seal leak' } });
+    expect(screen.getByTestId('start-steps-next')).toBeEnabled();
+  });
+
+  it('Scope: Unit Whole plant, Consequence class Not classified, Priority Not set (D11), Target close date', () => {
+    stubNewCase();
+    renderNewCase(['/rca/new']);
+    fireEvent.change(title(), { target: { value: 'Gear pump seal leak' } });
+    next();
+    const scope = screen.getByTestId('start-scope');
+    expect(within(scope).getByRole('combobox', { name: 'Unit' })).toHaveTextContent('Whole plant');
+    expect(within(scope).getByRole('combobox', { name: 'Priority' })).toHaveTextContent('Not set');
+    expect(within(scope).getByRole('combobox', { name: 'Consequence class' })).toHaveTextContent('Not classified');
+    expect(within(scope).getByTestId('case-target')).toBeInTheDocument();
+  });
+
+  it('without an active template, Template is disabled and says why on hover', async () => {
+    stubNewCase();
+    renderNewCase(['/rca/new']);
+    fireEvent.change(title(), { target: { value: 'Gear pump seal leak' } });
+    next();
+    const template = within(screen.getByTestId('start-scope')).getByRole('combobox', { name: 'Template' });
+    await waitFor(() => expect(template).toHaveAccessibleDescription('No active template in this plant.'));
+    expect(template).toBeDisabled();
+    expect(template).toHaveAttribute('title', 'No active template in this plant.');
+  });
+
+  it('Review lists what will be saved, the priority "Not set"', () => {
+    stubNewCase();
+    renderNewCase(['/rca/new']);
+    toReview();
+    const review = screen.getByTestId('start-review');
+    expect(review).toHaveTextContent('Gear pump seal leak');
+    expect(review).toHaveTextContent('PriorityNot set');
+    expect(review).toHaveTextContent('Consequence classNot classified');
+    expect(screen.getByTestId('start-steps-submit')).toHaveTextContent('Create investigation');
   });
 });
 
-describe('page 20: the standalone form (rulings 5, 6, 13; Ask 1)', () => {
-  it('one framed card with its help, and the parts Problem, Scope, Starting point (optional) in that order', async () => {
-    stubNewCase();
+describe('P03 D10, D11: the save', () => {
+  it('the same create body as before, the priority unset as null; "Investigation opened" with Open investigation and the way back', async () => {
+    const calls = stubNewCase();
     renderNewCase(['/rca/new']);
-    expect(legends(card())).toEqual(['Problem', 'Scope', 'Starting point (optional)']);
-    expect(within(card()).getByTestId('new-case-fields')).toBeInTheDocument();
-    expect(title()).toBeRequired();
-    expect(within(part('Problem')).getByLabelText('Problem statement')).toBeInTheDocument();
-    const scope = part('Scope');
-    expect(within(scope).getByRole('combobox', { name: 'Unit' })).toHaveTextContent('Whole plant');
-    expect(within(scope).getByRole('combobox', { name: 'Priority' })).toHaveTextContent('Medium');
-    expect(within(scope).getByLabelText(/^Target close date/)).toBeInTheDocument();
-    expect(within(scope).getByRole('combobox', { name: 'Consequence class' })).toHaveTextContent('Not classified');
-    fireEvent.click(within(card()).getByRole('button', { name: 'About this card: Investigation' }));
-    const help = await screen.findByRole('dialog', { name: 'About new investigations' });
-    expect(help).toHaveTextContent(SENTENCES[0]);
+    toReview();
+    fireEvent.click(screen.getByTestId('start-steps-submit'));
+    const done = await screen.findByTestId('step-result-success');
+    expect(done).toHaveTextContent('Investigation opened');
+    expect(within(done).getByRole('link', { name: 'Open investigation' })).toHaveAttribute('href', '/rca/c-new');
+    expect(within(done).getByRole('link', { name: 'Back to RCA analysis' })).toHaveAttribute('href', '/rca');
+    const body = calls.find((call) => call.method === 'POST')?.body ?? {};
+    expect(Object.keys(body).sort()).toEqual(TODAY_KEYS);
+    expect(body).toMatchObject({ consequenceClass: null, status: 'Draft', priority: null, unitId: null, title: 'Gear pump seal leak' });
   });
 
-  it('the consequence class travels in the create body (Ask 1); no other key is added', async () => {
+  it('a chosen consequence class and priority travel in the body', async () => {
     // the select's list scrolls its chosen option into view, which jsdom does not implement
     const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
@@ -78,102 +119,81 @@ describe('page 20: the standalone form (rulings 5, 6, 13; Ask 1)', () => {
     const calls = stubNewCase();
     renderNewCase(['/rca/new']);
     fireEvent.change(title(), { target: { value: 'Gear pump seal leak' } });
-    fireEvent.click(within(part('Scope')).getByRole('combobox', { name: 'Consequence class' }));
+    next();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Consequence class' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Major' }));
-    fireEvent.click(screen.getByTestId('create-case'));
-    expect(await screen.findByTestId('case-opened')).toBeInTheDocument();
-    const body = calls.find((call) => call.method === 'POST')?.body ?? {};
-    expect(body.consequenceClass).toBe('major');
-    expect(Object.keys(body).sort()).toEqual(TODAY_KEYS);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Priority' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'High' }));
+    next();
+    fireEvent.click(screen.getByTestId('start-steps-submit'));
+    await screen.findByTestId('step-result-success');
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ consequenceClass: 'major', priority: 'High' });
   });
 
-  it('untouched, the consequence class is sent as null', async () => {
-    const calls = stubNewCase();
+  it('"Saving…" while the investigation is being created', async () => {
+    stubNewCase({ write: pending });
     renderNewCase(['/rca/new']);
-    fireEvent.change(title(), { target: { value: 'Gear pump seal leak' } });
-    fireEvent.click(screen.getByTestId('create-case'));
-    expect(await screen.findByTestId('case-opened')).toBeInTheDocument();
-    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ consequenceClass: null, status: 'Draft', priority: 'Medium', unitId: null });
+    toReview();
+    fireEvent.click(screen.getByTestId('start-steps-submit'));
+    await waitFor(() => expect(screen.getByTestId('start-steps-submit')).toHaveTextContent('Saving…'));
+    expect(screen.getByTestId('start-steps-submit')).toBeDisabled();
   });
 
-  it('without an active template, Template is disabled and says why (ruling 13)', async () => {
-    stubNewCase();
+  it('a refusal shows the server reason; Back returns to the step of the refused field', async () => {
+    stubNewCase({ write: () => jsonResponse(422, { ...errorBody('VALIDATION_FAILED', 'Invalid'), fieldErrors: [{ field: 'title', message: 'title is too long' }] }) });
     renderNewCase(['/rca/new']);
-    const template = within(part('Starting point (optional)')).getByRole('combobox', { name: 'Template' });
-    await waitFor(() => expect(template).toHaveAccessibleDescription('No active template in this plant.'));
-    expect(template).toBeDisabled();
-    expect(template).toHaveAttribute('title', 'No active template in this plant.');
+    toReview();
+    fireEvent.click(screen.getByTestId('start-steps-submit'));
+    const refused = await screen.findByTestId('step-result-error');
+    expect(within(refused).getByTestId('start-refusal')).toBeInTheDocument();
+    fireEvent.click(within(refused).getByRole('button', { name: 'Back' }));
+    expect(screen.getByTestId('start-steps-step-problem')).toBeInTheDocument();
+    expect(title()).toHaveValue('Gear pump seal leak');
+  });
+
+  it('a refused loss-line link keeps the investigation and says so, with Open investigation', async () => {
+    stubNewCase({ write: (call) => (call.url.pathname.endsWith('/links') ? jsonResponse(422, errorBody('INVALID_REFERENCE', 'targetId')) : undefined) });
+    renderNewCase(['/rca/new?lossLineId=l1&title=Availability+loss']);
+    next();
+    next();
+    expect(screen.getByTestId('start-review')).toHaveTextContent('Loss line');
+    expect(screen.getByTestId('start-steps-submit')).toHaveTextContent('Create investigation and link the loss line');
+    fireEvent.click(screen.getByTestId('start-steps-submit'));
+    const outcome = await screen.findByTestId('step-result-error');
+    expect(outcome).toHaveTextContent('Investigation saved; the loss line was not linked');
+    expect(within(outcome).getByTestId('loss-line-link-failed')).toBeInTheDocument();
+    expect(within(outcome).getByRole('link', { name: 'Open investigation' })).toHaveAttribute('href', '/rca/c-new');
   });
 });
 
-describe('page 20: busy words (ruling 7)', () => {
-  it('"Creating…" while the investigation is being created', async () => {
-    stubNewCase({ write: pending });
-    renderNewCase(['/rca/new']);
-    fireEvent.change(title(), { target: { value: 'Gear pump seal leak' } });
-    fireEvent.click(screen.getByTestId('create-case'));
-    await waitFor(() => expect(screen.getByTestId('create-case')).toHaveTextContent('Creating…'));
-    expect(screen.getByTestId('create-case')).toBeDisabled();
-  });
-
-  it('"Linking…" while the event is being linked', async () => {
-    stubNewCase({ write: pending });
-    renderNewCase(['/rca/new?eventId=e1']);
-    await waitFor(() => expect(title()).not.toHaveValue(''));
-    fireEvent.click(screen.getByTestId('link-rca-submit'));
-    await waitFor(() => expect(screen.getByTestId('link-rca-submit')).toHaveTextContent('Linking…'));
-    expect(screen.getByTestId('link-rca-submit')).toBeDisabled();
-  });
-});
-
-describe('page 20: Cancel returns to the opener (ruling 3)', () => {
+describe('page 20 ruling 3: Cancel returns to the opener', () => {
   it('typed, Cancel asks first, then goes back to the page it was opened from', async () => {
     stubNewCase();
     renderNewCase(['/downtime/causes', '/rca/new?title=X']);
     fireEvent.change(title(), { target: { value: 'X and more' } });
-    fireEvent.click(within(card()).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(form()).getByRole('button', { name: 'Cancel' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Leave and discard' }));
     await waitFor(() => expect(where.current).toBe('/downtime/causes'));
   });
 
-  it('opened directly: the list; with an event: the event page', async () => {
+  it('opened directly and untouched: the list without asking', async () => {
     stubNewCase();
-    const { unmount } = renderNewCase(['/rca/new']);
-    fireEvent.click(within(card()).getByRole('button', { name: 'Cancel' }));
+    renderNewCase(['/rca/new']);
+    fireEvent.click(within(form()).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(where.current).toBe('/rca'));
-    unmount();
-    renderNewCase(['/rca/new?eventId=e1']);
-    fireEvent.click(within(card()).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(where.current).toBe('/events/e1'));
   });
 });
 
-describe('page 20: no access (ruling 14)', () => {
-  it('the header, the refusal and a band holding only the way out', () => {
+describe('page 20 ruling 14: no access', () => {
+  it('the title, the refusal and the parent as the way out', () => {
     actAs('production_accountant');
     stubNewCase();
     const { unmount } = renderNewCase(['/rca/new']);
-    expect(within(header('New investigation')).getByText('Asset reliability')).toBeInTheDocument();
     expect(screen.getByText('Only reliability engineers and manager approvers open investigations.')).toBeInTheDocument();
-    const exit = screen.getByRole('link', { name: 'RCA analysis' });
-    expect(exit).toHaveAttribute('href', '/rca');
-    expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(header()).getByRole('link', { name: 'RCA analysis' })).toHaveAttribute('href', '/rca');
+    expect(screen.queryByTestId('start-steps')).toBeNull();
     unmount();
     renderNewCase(['/rca/new?eventId=e1']);
-    expect(screen.getByRole('heading', { level: 1, name: 'New investigation' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the event' })).toHaveAttribute('href', '/events/e1');
-  });
-});
-
-describe('page 20: kept', () => {
-  it('a refused loss-line link keeps the page with "Open the investigation"', async () => {
-    stubNewCase({ write: (call) => (call.url.pathname.endsWith('/links') ? jsonResponse(422, errorBody('INVALID_REFERENCE', 'targetId')) : undefined) });
-    renderNewCase(['/rca/new?lossLineId=l1&title=Availability+loss']);
-    expect(screen.getByTestId('create-case')).toHaveTextContent('Create investigation and link the loss line');
-    fireEvent.click(screen.getByTestId('create-case'));
-    expect(await screen.findByTestId('loss-line-link-failed')).toHaveTextContent('could not be linked');
-    expect(screen.getByRole('link', { name: 'Open the investigation' })).toHaveAttribute('href', '/rca/c-new');
-    fireEvent.click(within(card()).getByRole('button', { name: 'About this card: Investigation' }));
-    expect(await screen.findByRole('dialog', { name: 'About new investigations' })).toHaveTextContent(SENTENCES[1]);
+    expect(within(header()).getByRole('link', { name: 'Event' })).toHaveAttribute('href', '/events/e1');
   });
 });

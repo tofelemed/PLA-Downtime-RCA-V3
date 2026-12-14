@@ -2,16 +2,17 @@ import { Button } from '@/features/ux-kit/controls/button';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
 import type { FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
-import { filtersOfChip, hasCaseFilters, type CaseListFilters } from '../model/case-filters';
-import { casesHelp } from '../model/list-help';
-import { CaseFiltersBar } from './case-filters-bar';
-import { CaseSummary } from './case-summary';
+import { hasCaseFilters, type CaseListFilters } from '../model/case-filters';
+import { CaseFilters } from './case-filters';
+import { CaseKpis } from './case-kpis';
 import { CaseTable } from './case-table';
 
 export interface CasesTabProps {
   filters: CaseListFilters;
   onChange: (next: FilterUpdate<CaseListFilters>) => void;
   onClear: () => void;
+  /** the header unit (owner P03 D3): the KPI cards and the list follow it; null = the whole plant */
+  unitId: string | null;
 }
 
 /** Without a filter the list is empty because there is none yet, so nothing to clear (ruling 18). */
@@ -21,7 +22,7 @@ function emptyOf(filters: CaseListFilters, onClear: () => void): DataTableEmpty 
     title: 'No investigations',
     text: 'No investigation matches these filters.',
     action: (
-      <Button variant="outline" size="sm" onClick={onClear}>
+      <Button variant="secondary" size="sm" onClick={onClear}>
         Clear filters
       </Button>
     ),
@@ -29,16 +30,17 @@ function emptyOf(filters: CaseListFilters, onClear: () => void): DataTableEmpty 
 }
 
 /**
- * The Investigations tab (page 18): the band, one titleless card with the counts in its head and one help button
- * (rulings 7–9).
+ * The Investigations tab (owner P03 D1–D3): the six KPI cards, then the "Investigations" card with its filters in the
+ * head and the table; both follow the header unit. The status chips and the card's "?" are gone (the Status filter keeps
+ * the per-status choice).
  */
-export function CasesTab({ filters, onChange, onClear }: CasesTabProps) {
+export function CasesTab({ filters, onChange, onClear, unitId }: CasesTabProps) {
   return (
-    <>
-      <CaseFiltersBar value={filters} onChange={onChange} />
-      <Section framed titleHidden title="Investigations" help={casesHelp()} titleAside={<CaseSummary filters={filters} onPick={(chip) => onChange(filtersOfChip(chip))} />}>
-        <CaseTable filters={filters} empty={emptyOf(filters, onClear)} />
+    <div className="space-y-4">
+      <CaseKpis unitId={unitId} />
+      <Section framed title="Investigations" filters={<CaseFilters value={filters} onChange={onChange} />}>
+        <CaseTable filters={filters} unitId={unitId} empty={emptyOf(filters, onClear)} />
       </Section>
-    </>
+    </div>
   );
 }

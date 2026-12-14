@@ -7,8 +7,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { StatusIcon } from '@/lib/icons';
 import { ReevaluateBadge } from '../components/reevaluate-badge';
-import { ACTIONS_ANCHOR } from '../model/action-anchor';
-import { actionDoneText, priorityLabel, statusLabel } from '../model/rca-labels';
+import { priorityLabel, statusLabel } from '../model/rca-labels';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 export interface CaseColumnContext {
@@ -60,20 +59,21 @@ function triggerCell(row: Row, context: CaseColumnContext): ReactNode {
   );
 }
 
-/** "1/3 done" opening the investigation's Actions card (Ask 4; page 19 phase E), with the overdue count as a warning badge (ruling 12). */
-function actionsCell(row: Row, context: CaseColumnContext): ReactNode {
-  if (row.actions.total === 0) return <span className={mutedText}>No actions</span>;
+const NONE = <span className={mutedText}>—</span>;
+
+/** "1 of 3" actions done (cancelled ones are not counted by the server); "—" without actions (owner P03 §10: one value per cell). */
+function doneCell(row: Row, context: CaseColumnContext): ReactNode {
+  if (row.actions.total === 0) return NONE;
+  return <span data-testid="case-actions-done">{`${context.number(row.actions.done)} of ${context.number(row.actions.total)}`}</span>;
+}
+
+/** The overdue actions as a warning badge (ruling 12, I8: a warning, not an alarm); "—" when none. */
+function overdueCell(row: Row, context: CaseColumnContext): ReactNode {
+  if (row.actions.overdue === 0) return NONE;
   return (
-    <span className="inline-flex flex-wrap items-center gap-1" data-testid="case-actions">
-      <Link className={LINK_CLASS} to={`/rca/${encodeURIComponent(row.id)}/actions#${ACTIONS_ANCHOR}`} title="Open the investigation’s Recommendations & actions">
-        {actionDoneText(row.actions, context.number)}
-      </Link>
-      {row.actions.overdue > 0 && (
-        <StatusBadge tone="warning" icon={StatusIcon.warning}>
-          {`${context.number(row.actions.overdue)} overdue`}
-        </StatusBadge>
-      )}
-    </span>
+    <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="case-actions-overdue">
+      {context.number(row.actions.overdue)}
+    </StatusBadge>
   );
 }
 
@@ -88,16 +88,20 @@ export function wideColumns(context: CaseColumnContext): DataTableColumn<Row>[] 
     { id: 'lead', header: 'Lead', cell: (row) => leadOf(row, context) },
     { id: 'unit', header: 'Unit', cell: (row) => context.unitName(row.unitId) },
     { id: 'trigger', header: 'Trigger', cell: (row) => triggerCell(row, context), nowrap: true },
-    { id: 'actions', header: 'Actions', cell: (row) => actionsCell(row, context), nowrap: true },
+    { id: 'done', header: 'Actions done', cell: (row) => doneCell(row, context), nowrap: true, align: 'right' },
+    { id: 'overdue', header: 'Overdue actions', cell: (row) => overdueCell(row, context), nowrap: true, align: 'right' },
     { id: 'target', header: 'Target close', cell: (row) => context.shortDay(row.targetCloseDate), nowrap: true },
     { id: 'opened', header: 'Opened', cell: (row) => context.shortDay(row.createdAt), nowrap: true },
   ];
 }
 
-/** Line 4 of a stacked row: the action progress (or "No actions") and the target close day. */
+/** Line 4 of a stacked row: the actions done and overdue (or "No actions") and the target close day. */
 function progressParts(row: Row, context: CaseColumnContext): ReactNode[] {
-  const actions = row.actions.total === 0 ? actionsCell(row, context) : <span className="inline-flex flex-wrap items-center gap-1">Actions {actionsCell(row, context)}</span>;
-  return [<span key="actions">{actions}</span>, <span key="target">Target close {context.shortDay(row.targetCloseDate)}</span>];
+  const target = <span key="target">Target close {context.shortDay(row.targetCloseDate)}</span>;
+  if (row.actions.total === 0) return [<span key="actions" className={mutedText}>No actions</span>, target];
+  const done = <span key="done">Actions done {doneCell(row, context)}</span>;
+  if (row.actions.overdue === 0) return [done, target];
+  return [done, <span key="overdue" className="inline-flex items-center gap-1">Overdue {overdueCell(row, context)}</span>, target];
 }
 
 /** Below 640 px one investigation is five lines in decision order, every fact of the wide row kept (ruling 14, X16). */

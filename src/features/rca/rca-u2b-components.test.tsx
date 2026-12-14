@@ -10,7 +10,7 @@ import { EMPTY_CASE_FILTERS } from './model/case-filters';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { CaseSummary } = await import('./pages/case-summary');
+const { CaseKpis } = await import('./pages/case-kpis');
 const { CaseTable } = await import('./pages/case-table');
 const { CaseStepper } = await import('./case/overview/case-stepper');
 const { EventRcaChip } = await import('./components/event-rca-chip');
@@ -42,18 +42,19 @@ describe('RCA U2b components', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('F-12: the summary counts are toggle buttons that filter the list', async () => {
-    routes['/rcas/summary'] = { total: 7, open: 5, overdue: 2, critical: 1, overdueActions: 0, effectivenessPending: 0, byStatus: [{ status: 'Analysis', count: 3 }, { status: null, count: 1 }], asOf: 'x' };
-    const onPick = vi.fn();
-    wrap(<CaseSummary filters={{ ...EMPTY_CASE_FILTERS, due: 'overdue' }} onPick={onPick} />);
-    const overdue = await screen.findByRole('button', { name: 'Overdue: 2' });
-    expect(overdue).toHaveAttribute('aria-pressed', 'true');
-    expect(overdue.className).toMatch(/text-warning/);
-    expect(overdue.className).not.toMatch(/text-danger/);
-    expect(screen.getByRole('button', { name: 'All: 7' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Analysis: 3' }));
-    expect(onPick).toHaveBeenCalledWith({ kind: 'status', status: 'Analysis' });
-    expect(screen.getByText('No status: 1').tagName).toBe('SPAN');
+  it('F-12, owner P03 D2–D3: the KPI cards read the header unit\'s summary and each opens its filtered list', async () => {
+    const urls: URL[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      urls.push(new URL(url));
+      return json({ total: 7, open: 5, overdue: 2, critical: 1, overdueActions: 4, effectivenessPending: 3, byStatus: [{ status: 'Closure Review', count: 2 }, { status: null, count: 1 }], asOf: 'x' });
+    }));
+    wrap(<CaseKpis unitId="u-1" />);
+    const value = (key: string) => within(screen.getByTestId(`case-kpi-${key}`)).getByTestId('kpi-card-value');
+    await waitFor(() => expect(value('open')).toHaveTextContent('5'));
+    expect(urls.find((url) => url.pathname.endsWith('/rcas/summary'))?.searchParams.get('unitId')).toBe('u-1');
+    expect([value('closureReview'), value('overdue'), value('critical'), value('overdueActions'), value('effectivenessPending')].map((node) => node.textContent)).toEqual(['2', '2', '1', '4', '3']);
+    expect(screen.getByTestId('case-kpi-overdue')).toHaveAttribute('href', '/rca?due=overdue');
+    expect(screen.getByTestId('case-kpi-effectivenessPending')).toHaveAttribute('href', '/rca?tab=actions&mine=false&effectiveness=pending');
   });
 
   it('F-12: the case list names the team lead', async () => {
