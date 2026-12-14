@@ -149,8 +149,8 @@ describe('administration screens on v2', () => {
     expect(calls.some((call) => call.url.pathname === '/api/v2/branding')).toBe(false);
     expect(screen.queryByRole('link', { name: 'New organization' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Delete (organization|plant)/ })).toBeNull();
-    expect(within(screen.getByRole('row', { name: /Own organization OWN/ })).getByRole('link', { name: /^Add plant to / })).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
-    expect(within(screen.getByRole('row', { name: /Read-only organization OTHER/ })).queryByRole('link', { name: /^Add plant/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'New plant' })).toHaveAttribute('href', '/setup/plants/new');
+    expect(screen.queryByRole('link', { name: /^Add plant/ })).toBeNull();
     wrap(<AdminPage />, '/admin?tab=branding');
     expect(await screen.findByRole('heading', { name: 'Attribute list' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();

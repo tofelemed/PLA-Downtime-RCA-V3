@@ -13,10 +13,10 @@ import { ListFilterFields } from '../plant-equipment/list-filters';
 import { PlantEquipmentPage } from '../plant-equipment/plant-equipment-page';
 import { productColumns } from './product-columns';
 
-/** "New product" top right (primary, master-data writers). */
+/** "New product" at the right end of the products card head (small, primary, master-data writers). */
 function NewProduct() {
   return (
-    <Button asChild>
+    <Button asChild size="sm">
       <Link to="/master-data/products/new">
         <ActionIcon.add aria-hidden="true" />
         New product
@@ -26,9 +26,9 @@ function NewProduct() {
 }
 
 /**
- * `/master-data/products` (Configuration › Plant & equipment › Products, owner 14 Dec 2026): the tabs and "New product"
- * top right; one card with its three filters in the head (search, status, sort; in the URL) and the organization's shared
- * products plus this plant's own, 20 per keyset page, the whole row opening the product. Master-data administrators and
+ * `/master-data/products` (Configuration › Plant & equipment › Products, owner 14 Dec 2026): the tabs top right; one
+ * card whose head holds its three filters on the left (search, status, sort; in the URL) and "New product" at the right
+ * end; the organization's shared products plus this plant's own, 20 per keyset page, the whole row opening the product. Master-data administrators and
  * the server's master-data writers (manager approvers, Ask 47.2) open it.
  */
 export function ProductsPage() {
@@ -38,10 +38,10 @@ export function ProductsPage() {
   const products = useRecordPage<MasterProductView>(PRODUCTS, { ...listQueryOf(filters), includeOrganization: true });
   const wide = useMediaQuery('(min-width: 640px)', true);
   const columns = productColumns({ showStatus: filters.status === 'all', wide });
-  const head = <ListFilterFields label="Products filters" filters={filters} onChange={update} searchLabel="Search products" testId="products-band" />;
+  const filterFields = <ListFilterFields label="Products filters" filters={filters} onChange={update} searchLabel="Search products" testId="products-band" />;
   return (
-    <PlantEquipmentPage alsoAllowed={canWrite} actions={canWrite ? <NewProduct /> : undefined}>
-      <Section framed title="Products" actions={head} attributes={{ 'data-testid': 'products-card' }}>
+    <PlantEquipmentPage alsoAllowed={canWrite}>
+      <Section framed title="Products" titleAside={filterFields} actions={canWrite ? <NewProduct /> : undefined} attributes={{ 'data-testid': 'products-card' }}>
         <DataTable
           caption="Products"
           columns={columns}

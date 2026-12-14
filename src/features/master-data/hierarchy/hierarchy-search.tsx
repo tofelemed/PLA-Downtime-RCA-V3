@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useV2InfiniteList, flattenPages } from '@/api/v2/queries/use-v2-list';
 import { DataTable, sharedValueOf, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { useUnitNames } from '@/features/ux-kit/labels';
-import { Section, withReturnTo } from '@/features/ux-kit/page-layout';
+import { withReturnTo } from '@/features/ux-kit/page-layout';
 import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import type { MasterAssetView, MasterUnitView } from '../api/master-data-types';
 import { sectionNameOf } from '../components/master-data-sections';
@@ -12,7 +12,8 @@ import { TreeError } from './tree-error';
 
 const LIMIT = 20;
 const ASSETS_PATH = '/master-data/assets';
-const TITLE = 'Search results';
+/** The card's title while a search runs. */
+export const SEARCH_RESULTS_TITLE = 'Search results';
 
 /** The "!" of capped results: it names only the lists the reader may open (UI review 48.3). */
 function moreMatchesText(lists: string[]): string {
@@ -107,54 +108,49 @@ function columnsOf(rows: readonly ResultRow[]): ReadonlyArray<DataTableColumn<Re
   return COLUMNS.filter((column) => (column.id !== 'kind' || !oneKind) && (column.id !== 'unit' || anyAsset));
 }
 
-function ResultTable({ q, units, assets, more }: { q: string; units: MasterUnitView[]; assets: MasterAssetView[]; more: boolean }) {
+function ResultTable({ q, units, assets }: { q: string; units: MasterUnitView[]; assets: MasterAssetView[] }) {
   const navigate = useNavigate();
-  const { mayOpenUnits, lists } = useOpenLists();
+  const { mayOpenUnits } = useOpenLists();
   const rows = useResultRows(q, units, assets, mayOpenUnits);
-  const notice = more ? <WarnGlyph text={moreMatchesText(lists)} testId="hierarchy-more-matches" /> : undefined;
   return (
-    <Section framed title={TITLE} titleAside={notice} attributes={{ 'data-testid': 'hierarchy-card' }}>
-      <DataTable
-        caption={TITLE}
-        columns={columnsOf(rows)}
-        rows={rows}
-        getRowKey={(row) => row.key}
-        pager="none"
-        density="compact"
-        onRowClick={(row) => row.to && navigate(row.to)}
-        canActivateRow={(row) => Boolean(row.to)}
-        rowsHaveLink
-        empty={{ title: 'No matches', text: `No unit or asset matches “${q}”.` }}
-      />
-    </Section>
+    <DataTable
+      caption={SEARCH_RESULTS_TITLE}
+      columns={columnsOf(rows)}
+      rows={rows}
+      getRowKey={(row) => row.key}
+      pager="none"
+      density="compact"
+      onRowClick={(row) => row.to && navigate(row.to)}
+      canActivateRow={(row) => Boolean(row.to)}
+      rowsHaveLink
+      empty={{ title: 'No matches', text: `No unit or asset matches “${q}”.` }}
+    />
   );
+}
+
+/** The card head's "!" of capped results (the same two queries as the table, shared by their keys). */
+export function HierarchyMoreMatches({ q }: { q: string }) {
+  const { units, assets } = useSearchLists(q);
+  const { lists } = useOpenLists();
+  if (!units.hasNextPage && !assets.hasNextPage) return null;
+  return <WarnGlyph text={moreMatchesText(lists)} testId="hierarchy-more-matches" />;
 }
 
 /**
  * Search results of the hierarchy (owner 14 Dec 2026: the shared table): active units and assets of the selected plant
- * whose code or name contains the text, the first 20 of each, a "!" when there are more. A row opens its record and
- * returns to these results (UI review 48.5); unit rows open only for readers who may open unit pages (48.3).
+ * whose code or name contains the text, the first 20 of each (the "!" of more matches is `HierarchyMoreMatches`, in the
+ * card head). The page's card frames it. A row opens its record and returns to these results (UI review 48.5); unit rows
+ * open only for readers who may open unit pages (48.3).
  */
 export function HierarchySearchResults({ q }: { q: string }) {
   const { units, assets } = useSearchLists(q);
-  if (units.isLoading || assets.isLoading) {
-    return (
-      <Section framed title={TITLE} attributes={{ 'data-testid': 'hierarchy-card' }}>
-        <p className="text-[13px] text-muted-foreground">Searching…</p>
-      </Section>
-    );
-  }
+  if (units.isLoading || assets.isLoading) return <p className="text-[13px] text-muted-foreground">Searching…</p>;
   if (units.isError || assets.isError) {
     const retry = () => {
       void units.refetch();
       void assets.refetch();
     };
-    return (
-      <Section framed title={TITLE} attributes={{ 'data-testid': 'hierarchy-card' }}>
-        <TreeError text="The search could not be completed." onRetry={retry} />
-      </Section>
-    );
+    return <TreeError text="The search could not be completed." onRetry={retry} />;
   }
-  const more = Boolean(units.hasNextPage || assets.hasNextPage);
-  return <ResultTable q={q} units={flattenPages(units.data?.pages)} assets={flattenPages(assets.data?.pages)} more={more} />;
+  return <ResultTable q={q} units={flattenPages(units.data?.pages)} assets={flattenPages(assets.data?.pages)} />;
 }

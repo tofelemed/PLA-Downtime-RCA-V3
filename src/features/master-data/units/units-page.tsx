@@ -14,10 +14,10 @@ import { ListFilterFields } from '../plant-equipment/list-filters';
 import { PlantEquipmentPage } from '../plant-equipment/plant-equipment-page';
 import { UnitTable } from './unit-table';
 
-/** "New unit" top right (primary, master-data writers). */
+/** "New unit" at the right end of the units card head (small, primary, master-data writers). */
 function NewUnit() {
   return (
-    <Button asChild>
+    <Button asChild size="sm">
       <Link to="/master-data/units/new">
         <ActionIcon.add aria-hidden="true" />
         New unit
@@ -33,18 +33,18 @@ function useSitesToShow() {
 }
 
 /**
- * `/master-data/units` (Configuration › Plant & equipment › Production units, owner 14 Dec 2026): the tabs and "New unit"
- * top right; one card with its three filters in the head (search, status, sort; in the URL) and the units table.
+ * `/master-data/units` (Configuration › Plant & equipment › Production units, owner 14 Dec 2026): the tabs top right; one
+ * card whose head holds its three filters on the left (search, status, sort; in the URL) and "New unit" at the right end.
  */
 export function UnitsPage() {
   const { filters, update } = useListFilters();
   const canWrite = useMasterDataWriter();
   const units = useRecordPage<MasterUnitView>(UNITS, listQueryOf(filters));
   const sites = useSitesToShow();
-  const head = <ListFilterFields label="Units filters" filters={filters} onChange={update} searchLabel="Search units" statusLabels={UNIT_STATUS_FILTER_LABELS} testId="units-band" />;
+  const filterFields = <ListFilterFields label="Units filters" filters={filters} onChange={update} searchLabel="Search units" statusLabels={UNIT_STATUS_FILTER_LABELS} testId="units-band" />;
   return (
-    <PlantEquipmentPage actions={canWrite ? <NewUnit /> : undefined} readOnly={!canWrite}>
-      <Section framed title="Production units" actions={head} attributes={{ 'data-testid': 'units-card' }}>
+    <PlantEquipmentPage readOnly={!canWrite}>
+      <Section framed title="Production units" titleAside={filterFields} actions={canWrite ? <NewUnit /> : undefined} attributes={{ 'data-testid': 'units-card' }}>
         <UnitTable units={units} filters={filters} sites={sites} />
       </Section>
     </PlantEquipmentPage>

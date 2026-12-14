@@ -1,11 +1,9 @@
 import { useId } from 'react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/features/ux-kit/controls/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { ActionIcon } from '@/lib/icons';
-import { PLANTS_PAGE } from './plants-page-path';
 
 type Kind = 'organization' | 'plant';
 
@@ -52,17 +50,5 @@ export function DeleteButton({ name, kind, blockedReason, onConfirm }: DeleteBut
       destructive
       onConfirm={onConfirm}
     />
-  );
-}
-
-/** An organization row's "Add plant" (grey, small) with the add icon, named "Add plant to <organization>" (UI review 44.2). */
-export function AddPlantLink({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {
-  return (
-    <Button asChild variant="secondary" size="sm" className="whitespace-nowrap">
-      <Link to={`${PLANTS_PAGE}/new?organizationId=${encodeURIComponent(organizationId)}`} aria-label={`Add plant to ${organizationName}`}>
-        <ActionIcon.add aria-hidden="true" />
-        Add plant
-      </Link>
-    </Button>
   );
 }

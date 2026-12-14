@@ -43,7 +43,7 @@ function wideColumns(): DataTableColumn<SiteV2View>[] {
 }
 
 /**
- * Sites of the plant selected in the header: a framed card with "Add site" (grey, small) in its head; for the plant's
+ * Sites of the plant selected in the header: a framed card with "Add site" (small, the card's one primary) at the right end of its head; for the plant's
  * administrators a row opens its rename dialog. The server refuses anyone else.
  */
 export function SitesSection() {
@@ -55,7 +55,7 @@ export function SitesSection() {
   const plantName = selection?.tenant?.name ?? 'the selected plant';
   const title = `Sites of ${plantName}`;
   const add = canAdministerTenant && (
-    <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
+    <Button size="sm" onClick={() => setEditing('new')}>
       <ActionIcon.add aria-hidden="true" />
       Add site
     </Button>

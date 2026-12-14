@@ -89,13 +89,13 @@ describe('Failure dictionary card actions (SETUP_UX_FIXES Phase 4 → page 50 ru
     actAs('SuperAdmin');
   });
 
-  it('puts Import (primary) and New entry top right in the header, without the old bottom sections (owner 14 Dec 2026)', async () => {
+  it('puts Import (primary) and New entry at the right end of the entries card head, without the old bottom sections (owner 14 Dec 2026)', async () => {
     showPage(replyWith(jsonResponse(200, PUMP)));
     await screen.findByRole('table', { name: 'Failure dictionary entries' });
-    const banner = screen.getByRole('banner');
-    expect(within(banner).getByRole('link', { name: 'Import' }).getAttribute('href')).toBe('/master-data/failure-dictionary/import');
-    expect(within(banner).getByRole('button', { name: 'New entry' })).toBeInTheDocument();
-    expect(within(screen.getByTestId('dictionary-card')).queryByTestId('dictionary-entry-new')).toBeNull();
+    const card = screen.getByTestId('dictionary-card');
+    expect(within(card).getByRole('link', { name: 'Import' }).getAttribute('href')).toBe('/master-data/failure-dictionary/import');
+    expect(within(card).getByRole('button', { name: 'New entry' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByTestId('dictionary-entry-new')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Add an entry' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Import (CSV)' })).toBeNull();
     expect(screen.queryByTestId('dictionary-entry-form')).toBeNull();

@@ -57,7 +57,7 @@ describe('page 49 · Products list', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and "Plant & equipment", the Products tab current, "New product" top right', async () => {
+  it('header: the eyebrow and "Plant & equipment", the Products tab current; "New product" at the right end of the card head', async () => {
     show();
     await screen.findByText('HDPE grade A');
     const header = screen.getByRole('banner');
@@ -66,7 +66,8 @@ describe('page 49 · Products list', () => {
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
     expect(within(tabs).getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page');
-    expect(within(header).getByRole('link', { name: /New product/ })).toHaveAttribute('href', '/master-data/products/new');
+    expect(within(header).queryByRole('link', { name: /New product/ })).toBeNull();
+    expect(within(screen.getByTestId('products-card')).getByRole('link', { name: /New product/ })).toHaveAttribute('href', '/master-data/products/new');
   });
 
   it('card head: search, Status and Sort, unlabelled; no help', async () => {

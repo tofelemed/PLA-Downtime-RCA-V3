@@ -38,8 +38,8 @@ describe('plant hierarchy page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  // owner 14 Dec 2026: the search sits top right in the header beside the entry tabs; no band, no "?", no description
-  it('has no header or section description; the tree is in a card without "?"; the header holds the search', async () => {
+  // owner 14 Dec 2026: the search sits on the left of the card head (a table's filters in its card head); no band, no "?", no description
+  it('has no header or section description; the tree is in a card without "?"; the card head holds the search', async () => {
     show();
     const tree = await screen.findByRole('list', { name: 'Plant hierarchy' });
     expect(screen.queryByText('Organization, plants, units and assets of the plants you can work in.')).toBeNull();
@@ -47,7 +47,8 @@ describe('plant hierarchy page', () => {
     const card = screen.getByTestId('hierarchy-card');
     expect(card).toContainElement(tree);
     expect(within(card).queryByRole('button', { name: /About this card/ })).toBeNull();
-    expect(within(screen.getByRole('banner')).getByRole('searchbox', { name: 'Search units and assets' })).toHaveClass('h-8');
+    expect(within(screen.getByRole('banner')).queryByRole('searchbox')).toBeNull();
+    expect(within(card).getByRole('searchbox', { name: 'Search units and assets' })).toHaveClass('h-8');
   });
 
   // page 48 ruling 5: the name is the link ("Open" goes), the other actions stay; the code has its own column (14 Dec 2026)
@@ -62,11 +63,13 @@ describe('plant hierarchy page', () => {
     expect(screen.getByRole('link', { name: 'Add unit to HDPE plant' })).toBeTruthy();
   });
 
-  it('the search replaces the tree', async () => {
+  it('the search replaces the tree in the same card; the search box stays the same element (keeps focus)', async () => {
     show();
     await screen.findByRole('list', { name: 'Plant hierarchy' });
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search units and assets' }), { target: { value: 'EXT' } });
+    const box = screen.getByRole('searchbox', { name: 'Search units and assets' });
+    fireEvent.change(box, { target: { value: 'EXT' } });
     expect(await screen.findByRole('table', { name: 'Search results' }, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search units and assets' })).toBe(box);
   });
 
   it('codeAndName compares code and name without case or spaces', () => {

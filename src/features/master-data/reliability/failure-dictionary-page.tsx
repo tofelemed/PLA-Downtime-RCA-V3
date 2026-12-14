@@ -45,12 +45,12 @@ function RetireEntryDialog({ entry, onClose }: { entry: FailureDictionaryEntryVi
   );
 }
 
-/** Top right (owner 14 Dec 2026): "New entry" (grey) opens the dialog, "Import" (primary) the import page. */
-function HeaderActions({ onAdd }: { onAdd: () => void }) {
+/** At the right end of the entries card head (owner 14 Dec 2026, small): "New entry" (grey) opens the dialog, "Import" (primary) the import page. */
+function CardActions({ onAdd }: { onAdd: () => void }) {
   return (
     <>
-      <Button variant="secondary" onClick={onAdd} data-testid="dictionary-entry-new"><ActionIcon.add aria-hidden="true" />New entry</Button>
-      <Button asChild data-testid="dictionary-import-open">
+      <Button variant="secondary" size="sm" onClick={onAdd} data-testid="dictionary-entry-new"><ActionIcon.add aria-hidden="true" />New entry</Button>
+      <Button asChild size="sm" data-testid="dictionary-import-open">
         <Link to="/master-data/failure-dictionary/import"><ActionIcon.import aria-hidden="true" />Import</Link>
       </Button>
     </>
@@ -61,8 +61,8 @@ function HeaderActions({ onAdd }: { onAdd: () => void }) {
  * `/master-data/failure-dictionary`: the plant's ISO 14224-aligned failure dictionary (SME D11) — equipment
  * classes, their maintainable items and failure modes, and the mechanism, cause and detection lists. Event
  * failure fields pick from it; without entries they stay free text. Master-data writers write it (manager approvers
- * included, Ask 50.1), reliability engineers read it. Owner 14 Dec 2026: the third tab of Codes & failures, the
- * filters in the card head.
+ * included, Ask 50.1), reliability engineers read it. Owner 14 Dec 2026: the third tab of Codes & failures; the card
+ * head holds the filters on the left and "New entry" and "Import" at the right end.
  */
 export function FailureDictionaryPage() {
   const filterState = useDictionaryFilters();
@@ -76,8 +76,13 @@ export function FailureDictionaryPage() {
   const [retiring, setRetiring] = useState<FailureDictionaryEntryView | null>(null);
   const adding = useAddDialog();
   return (
-    <CodesLayout alsoAllowed={canValidateFailures || canWriteCodes} actions={canWrite ? <HeaderActions onAdd={adding.open} /> : undefined}>
-      <Section framed title="Entries in force" actions={<DictionaryFilters state={filterState} classes={classes} />} attributes={{ 'data-testid': 'dictionary-card' }}>
+    <CodesLayout alsoAllowed={canValidateFailures || canWriteCodes}>
+      <Section
+        framed
+        title="Entries in force"
+        titleAside={<DictionaryFilters state={filterState} classes={classes} />}
+        actions={canWrite ? <CardActions onAdd={adding.open} /> : undefined}
+        attributes={{ 'data-testid': 'dictionary-card' }}>
         <DataTable
           caption="Failure dictionary entries"
           columns={dictionaryColumns({ canWrite, onRetire: setRetiring }, wide)}

@@ -78,7 +78,7 @@ describe('Codes & rules cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('the codes page has no description or timezone line; the library card has no help, "New code" is top right', async () => {
+  it('the codes page has no description or timezone line; the library card has no help, "New code" at the right end of its head', async () => {
     show(<CodesAdminPage />);
     expect(screen.queryByText(/Every change is kept as a version/)).toBeNull();
     expect(screen.queryByText(/Times in/)).toBeNull();
@@ -86,8 +86,8 @@ describe('Codes & rules cleanup', () => {
     const card = await screen.findByTestId('code-library-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Reason codes' })).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
-    expect(within(card).queryByTestId('code-new')).toBeNull();
-    expect(within(screen.getByRole('banner')).getByTestId('code-new')).toBeInTheDocument();
+    expect(within(card).getByTestId('code-new')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByTestId('code-new')).toBeNull();
   });
 
   it('the code filters are a band: the library unlabelled, the search, Show retired', () => {

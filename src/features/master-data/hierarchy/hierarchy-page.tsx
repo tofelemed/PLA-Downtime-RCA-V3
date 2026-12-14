@@ -15,7 +15,7 @@ import { MasterDataNav } from '../components/master-data-nav';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { HierarchyEditLink } from './hierarchy-edit-link';
 import { HierarchyNode } from './hierarchy-node';
-import { HierarchySearchResults } from './hierarchy-search';
+import { HierarchyMoreMatches, HierarchySearchResults, SEARCH_RESULTS_TITLE } from './hierarchy-search';
 import { PlantNode } from './plant-node';
 import { TreeHead } from './tree-head';
 
@@ -68,20 +68,28 @@ function Tree() {
   );
 }
 
-/** Top right (owner 14 Dec 2026): the entry's tabs, then the search (`?q=`), unlabelled and named by its placeholder. */
-function HeaderActions({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
+/** Top right (owner 14 Dec 2026): the entry's tabs and the read-only note. */
+function HeaderActions() {
   return (
     <>
       <MasterDataNav inHeader />
-      <DebouncedSearchInput value={q} onChange={onSearch} label="Search units and assets" placeholder="Search units and assets" className="w-full max-w-none sm:w-60" />
       <ReadOnlyHint />
     </>
   );
 }
 
 /**
+ * The card head's left (owner 14 Dec 2026: a table's filters on the left of its card head): the search (`?q=`), unlabelled
+ * and named by its placeholder. One card for the tree and the results, so the search box stays mounted (and focused)
+ * when a search starts or ends; the "!" of capped results sits at the head's right end.
+ */
+function SearchField({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
+  return <DebouncedSearchInput value={q} onChange={onSearch} label="Search units and assets" placeholder="Search units and assets" className="w-full max-w-none sm:w-60" />;
+}
+
+/**
  * `/setup/hierarchy` (Configuration › Plant setup › Plant hierarchy, owner 14 Dec 2026): the entry's title with its tabs
- * and the search top right, then one framed card holding organization → plants → units → assets as a tree table. Units
+ * top right, then one framed card, the search in its head, holding organization → plants → units → assets as a tree table. Units
  * and assets load when their node opens; a search lists matching units and assets of the selected plant instead of the
  * tree. Manager approvers open it too (Ask 47.2).
  */
@@ -94,14 +102,17 @@ export function HierarchyPage() {
   return (
     <MasterDataGate title={TAB_NAME} alsoAllowed={canWrite}>
       <Page width="wide">
-        <PageHeader eyebrow={EYEBROW} title={pageNameOf(PLANTS_PAGE)} breadcrumbs={false} actions={<HeaderActions q={q} onSearch={setQ} />} />
-        {searching ? (
-          <HierarchySearchResults q={q.trim()} />
-        ) : (
-          <Section framed titleHidden title={TAB_NAME} attributes={{ 'data-testid': 'hierarchy-card' }}>
-            <Tree />
-          </Section>
-        )}
+        <PageHeader eyebrow={EYEBROW} title={pageNameOf(PLANTS_PAGE)} breadcrumbs={false} actions={<HeaderActions />} />
+        <Section
+          framed
+          titleHidden={!searching}
+          title={searching ? SEARCH_RESULTS_TITLE : TAB_NAME}
+          titleAside={<SearchField q={q} onSearch={setQ} />}
+          actions={searching ? <HierarchyMoreMatches q={q.trim()} /> : undefined}
+          attributes={{ 'data-testid': 'hierarchy-card' }}
+        >
+          {searching ? <HierarchySearchResults q={q.trim()} /> : <Tree />}
+        </Section>
       </Page>
     </MasterDataGate>
   );
