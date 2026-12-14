@@ -22,7 +22,7 @@ function FixLink({ row }: { row: ReconciliationExceptionView }) {
   const href = exceptionHref(row.target);
   if (!href) return <NoPlanLink text={NO_UNIT_PLAN_TEXT} />;
   return (
-    <Button asChild size="sm" variant="secondary">
+    <Button asChild variant="secondary">
       <Link to={href} data-testid="exception-link" onClick={(event) => event.stopPropagation()}>
         {exceptionLinkText(row.target)}
       </Link>

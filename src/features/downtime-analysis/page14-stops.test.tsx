@@ -159,7 +159,7 @@ describe('page 14: the stop records card', () => {
     expect(row).not.toHaveTextContent(/Uncoded|Ended|Ongoing/);
     const code = within(row).getByRole('button', { name: 'Code stop on HDPE Extruder 1, starting 28 Oct 19:18' });
     expect(reason.contains(code)).toBe(false);
-    expect(code).toHaveClass('h-7');
+    expect(code).toHaveClass('h-6'); // a row control is 24 px (owner 14 Dec 2026)
     fireEvent.click(code);
     expect(await screen.findByRole('dialog', { name: 'Code stop' })).toBeInTheDocument();
     unmount();

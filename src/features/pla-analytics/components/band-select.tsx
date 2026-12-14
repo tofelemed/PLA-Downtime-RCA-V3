@@ -1,6 +1,6 @@
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
+import { FIELD_CLASS, useSelectClass } from './filter-classes';
 
 export interface BandSelectProps<T extends string> {
   /** the select's id and test id */
@@ -22,12 +22,13 @@ export interface BandSelectProps<T extends string> {
 
 /** A band field named by its options ("By reason", "By day" …), its label read by screen readers only (owner D8). */
 export function BandSelect<T extends string>({ id, label, value, options, labelOf, onChange, reasonOf, widthClass }: BandSelectProps<T>) {
+  const selectClass = useSelectClass();
   return (
     <div className={FIELD_CLASS}>
       <Label htmlFor={id} className="sr-only">
         {label}
       </Label>
-      <select id={id} data-testid={id} className={cn(SELECT_CLASS, widthClass)} value={value} onChange={(event) => onChange(event.target.value as T)}>
+      <select id={id} data-testid={id} className={cn(selectClass, widthClass)} value={value} onChange={(event) => onChange(event.target.value as T)}>
         {options.map((option) => {
           const reason = reasonOf?.(option) ?? null;
           return (

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 import { PageDatesChip } from '@/features/ux-kit/global-window';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { LedgerApprovedToggles } from './ledger-approved-toggles';
@@ -36,26 +37,28 @@ export function PlaHeaderFilters({ scope, onChange, custom, onClearCustom, picke
   const env = useEventHubEnv();
   return (
     <div className={cn('flex flex-wrap items-center gap-2', row ? 'w-full justify-start' : 'justify-end')} role="group" aria-label="Analytics scope" data-testid="analytics-filters">
-      <ObjectSearchSelect
-        label="Units"
-        allLabel="All units"
-        manyLabel={(count) => `${count} units`}
-        testId="filter-units"
-        options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
-        selected={scope.unitIds}
-        onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
-      />
-      <ProductFilter shown={showProducts} selected={scope.productIds} onChange={(productIds) => onChange({ productIds })} />
-      {!row && picker}
-      {custom && <PageDatesChip onClear={onClearCustom} testId="report-custom-clear" />}
-      <LedgerApprovedToggles ledger={scope.ledger} approvedOnly={scope.approvedOnly} showLedger={showLedger} showApproved={showApproved} onChange={onChange} />
-      {row && (
-        <>
-          {picker}
-          <span ref={row.fieldsRef} className="contents" data-testid="view-fields" />
-          <span ref={row.actionRef} className="ms-auto flex items-center empty:hidden" data-testid="view-action" />
-        </>
-      )}
+      <ControlPlaceProvider place="header">
+        <ObjectSearchSelect
+          label="Units"
+          allLabel="All units"
+          manyLabel={(count) => `${count} units`}
+          testId="filter-units"
+          options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
+          selected={scope.unitIds}
+          onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
+        />
+        <ProductFilter shown={showProducts} selected={scope.productIds} onChange={(productIds) => onChange({ productIds })} />
+        {!row && picker}
+        {custom && <PageDatesChip onClear={onClearCustom} testId="report-custom-clear" />}
+        <LedgerApprovedToggles ledger={scope.ledger} approvedOnly={scope.approvedOnly} showLedger={showLedger} showApproved={showApproved} onChange={onChange} />
+        {row && (
+          <>
+            {picker}
+            <span ref={row.fieldsRef} className="contents" data-testid="view-fields" />
+            <span ref={row.actionRef} className="ms-auto flex items-center empty:hidden" data-testid="view-action" />
+          </>
+        )}
+      </ControlPlaceProvider>
     </div>
   );
 }

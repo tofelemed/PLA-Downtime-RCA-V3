@@ -1,4 +1,4 @@
-import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
+import { useSelectClass } from '@/features/pla-analytics/components/filter-classes';
 import { cn } from '@/lib/utils';
 import type { OpenFilter } from '../model/event-filters';
 
@@ -12,12 +12,13 @@ const isOpenFilter = (value: string): value is OpenFilter => OPTIONS.some((optio
 
 /** Ongoing / ended filter of the event list, named by its options ("Ongoing and ended"; page 29 ruling 3). */
 export function OpenSelect({ value, onChange }: { value: OpenFilter; onChange: (value: OpenFilter) => void }) {
+  const selectClass = useSelectClass();
   return (
     <select
       id="filter-open"
       data-testid="filter-open"
       aria-label="Ongoing or ended"
-      className={cn(SELECT_CLASS, 'w-auto')}
+      className={cn(selectClass, 'w-auto')}
       value={value}
       onChange={(event) => {
         if (isOpenFilter(event.target.value)) onChange(event.target.value);

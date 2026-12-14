@@ -96,7 +96,7 @@ export function PeriodMoreMenu({ view, actions, canCancel, timezone }: PeriodMor
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="sm" data-testid="period-more">
+          <Button variant="secondary" data-testid="period-more">
             More
           </Button>
         </DropdownMenuTrigger>

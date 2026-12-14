@@ -1,6 +1,7 @@
 import { useEffect, useId } from 'react';
 import { ActionIcon, StatusIcon, UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
+import { useFieldSizeClass } from '../controls/control-place';
 import { useCloseOnOutsidePress, useObjectSearch, type ObjectSearchOption } from './use-object-search';
 
 export interface ObjectSearchSelectProps {
@@ -69,10 +70,11 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
   const optionId = (index: number) => `${listId}-option-${index}`;
   const summary = fieldText(props, search.draft, single);
   const activeId = search.open && search.shown[search.active] ? optionId(search.active) : undefined;
+  const sizeClass = useFieldSizeClass();
   return (
     <div ref={ref} className={cn('relative', single && 'max-w-full')} onKeyDown={search.onKeyDown} data-testid={testId}>
       {/* one object's name (a plan) needs more room than a summary ("2 units"); it narrows with a narrow band */}
-      <div className={cn(FIELD_CLASS, 'h-8 max-md:h-10', fieldWidth(single, props.widthClass))}>
+      <div className={cn(FIELD_CLASS, sizeClass, fieldWidth(single, props.widthClass))}>
         <ActionIcon.search className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <input
           role="combobox"
@@ -87,9 +89,9 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
           value={search.query}
           onChange={(event) => search.type(event.target.value)}
           onFocus={props.openOnFocus ? search.openList : undefined}
-          className="h-full min-w-0 flex-1 text-ellipsis bg-transparent px-2 text-[13px] outline-none placeholder:text-ellipsis placeholder:text-foreground"
+          className="h-full min-w-0 flex-1 text-ellipsis bg-transparent px-2 outline-none placeholder:text-ellipsis placeholder:text-foreground"
         />
-        <button type="button" aria-label={single ? `Open the ${label.toLowerCase()} list` : `Show all ${label.toLowerCase()}`} onClick={search.showAll} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
+        <button type="button" aria-label={single ? `Open the ${label.toLowerCase()} list` : `Show all ${label.toLowerCase()}`} onClick={search.showAll} className="grid aspect-square h-full shrink-0 place-items-center text-muted-foreground hover:text-foreground">
           <UiIcon.chevronDown className="h-4 w-4" aria-hidden />
         </button>
       </div>

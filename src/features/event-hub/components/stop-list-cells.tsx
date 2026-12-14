@@ -12,9 +12,7 @@ import { isProductionLoss } from '../model/production-loss';
 export function CodeButton({ event, label, onCode }: { event: ProductionEventView; label: string; onCode: (event: ProductionEventView) => void }) {
   return (
     <Button
-      size="sm"
       variant="outline"
-     
       data-testid="event-code"
       aria-label={`Code ${label}`}
       onClick={(e) => {
@@ -53,12 +51,12 @@ export function StopRowActions({ event, label, onCode, onClose }: StopRowActions
   return (
     <span className="inline-flex items-center justify-end gap-2" data-testid="stop-row-actions">
       {code && (
-        <Button size="sm" variant="secondary" data-testid="event-code" aria-label={`Code ${label}`} onClick={act(code)}>
+        <Button variant="secondary" data-testid="event-code" aria-label={`Code ${label}`} onClick={act(code)}>
           Code
         </Button>
       )}
       {close && (
-        <Button size="sm" variant="secondary" data-testid="event-close" aria-label={`Close ${label}`} onClick={act(close)}>
+        <Button variant="secondary" data-testid="event-close" aria-label={`Close ${label}`} onClick={act(close)}>
           Close stop
         </Button>
       )}

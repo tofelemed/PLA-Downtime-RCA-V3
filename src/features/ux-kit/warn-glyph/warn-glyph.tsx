@@ -16,7 +16,8 @@ export interface WarnGlyphProps {
 
 /**
  * The "!" (owner P01 D4, 12 Dec 2026): an amber triangle right after the label it concerns, no box and no row; hover or
- * focus shows one line. It stays on screen, so the warning is never hidden (SME C2). 32 px hit area, 8 px after a "?".
+ * focus shows one line. It stays on screen, so the warning is never hidden (SME C2). A 16 px icon with a 24 px hit area,
+ * no box (owner 14 Dec 2026), 8 px after a "?".
  */
 export function WarnGlyph({ text, tone = 'warning', testId = 'warn-glyph', className }: WarnGlyphProps) {
   const lines = typeof text === 'string' ? [text] : text;
@@ -29,12 +30,12 @@ export function WarnGlyph({ text, tone = 'warning', testId = 'warn-glyph', class
             aria-label={lines.join(' ')}
             data-testid={testId}
             className={cn(
-              'relative inline-grid h-4 w-4 shrink-0 cursor-help place-items-center rounded-sm border-0 bg-transparent p-0 align-[-3px] before:absolute before:-inset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'relative inline-grid h-4 w-4 shrink-0 cursor-help place-items-center rounded-full border-0 bg-transparent p-0 align-[-3px] before:absolute before:-inset-1 before:rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               tone === 'danger' ? 'text-status-danger-fg' : 'text-status-warning-fg',
               className,
             )}
           >
-            <StatusIcon.warning className="h-[15px] w-[15px]" aria-hidden />
+            <StatusIcon.warning className="h-4 w-4" aria-hidden />
           </button>
         </TooltipTrigger>
         <TooltipContent className="max-w-[420px] space-y-0.5 text-xs">

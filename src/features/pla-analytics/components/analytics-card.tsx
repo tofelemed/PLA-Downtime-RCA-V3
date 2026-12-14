@@ -8,6 +8,7 @@ import { shownAsProvisional } from '../model/provisional';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type QueryLike } from '@/features/ux-kit/data-state-of';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
@@ -144,13 +145,13 @@ function PlainAnalyticsCard(props: AnalyticsCardProps) {
           <CardTitle className="text-base">{title}</CardTitle>
           {badge}
           {shownAsProvisional(response, approvedOnly) && <Badge variant="secondary">Provisional</Badge>}
-          {filters}
+          <ControlPlaceProvider place="card">{filters}</ControlPlaceProvider>
         </div>
         <div className="ms-auto flex flex-wrap items-center gap-2" data-testid="card-head-end">
           {info && <KpiInfo label={title} text={info} />}
           <CardNotices notices={notices} />
           {titleAside}
-          {actions}
+          <ControlPlaceProvider place="card">{actions}</ControlPlaceProvider>
         </div>
       </CardHeader>
       <CardContent className="relative space-y-2">

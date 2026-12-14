@@ -67,15 +67,15 @@ describe('Section help (owner D10; glyph owner 9 Dec 2026, place owner 14 Dec 20
     expect(follows(parts[0], parts[1]) && follows(parts[1], parts[2])).toBe(true);
   });
 
-  it('the "?" is a plain ring: no border or fill on the button, a 40 px hit area with negative margins', () => {
+  it('the "?" is a plain 16 px ring: no border or fill on the button, a 24 px hit area (owner 14 Dec 2026)', () => {
     render(
       <Section title="Actuals" help={HELP}>
         <p>Body</p>
       </Section>,
     );
     const help = screen.getByRole('button', { name: 'About this card: Actuals' });
-    expect(help).toHaveClass('border-0', 'bg-transparent', 'h-10', 'w-10', '-m-3');
-    expect(help.firstElementChild).toHaveClass('h-3.5', 'w-3.5', 'rounded-full', 'border', 'border-border', 'font-normal', "before:content-['?']");
+    expect(help).toHaveClass('border-0', 'bg-transparent', 'h-4', 'w-4', 'before:-inset-1');
+    expect(help.firstElementChild).toHaveClass('h-4', 'w-4', 'rounded-full', 'border', 'border-border', 'font-normal', "before:content-['?']");
     expect(help).toHaveTextContent('');
   });
 

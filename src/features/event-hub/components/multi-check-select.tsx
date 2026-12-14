@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface CheckOption {
   value: string;
@@ -72,29 +73,31 @@ export function MultiCheckSelect({ label, options, selected, onChange, testId, c
         </Button>
       </PopoverTrigger>
       <PopoverContent className="max-h-80 w-72 overflow-y-auto p-2" align="start">
-        <fieldset>
-          <legend className="sr-only">{label}</legend>
-          {options.length === 0 && <p className="p-2 text-sm text-muted-foreground">Nothing to choose</p>}
-          {options.map((option) => {
-            const id = `${testId ?? label}-${option.value}`;
-            return (
-              <label
-                key={option.value}
-                htmlFor={id}
-                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted"
-                style={{ paddingLeft: `${0.5 + (option.level ?? 0) * 0.75}rem` }}
-              >
-                <Checkbox id={id} checked={current.includes(option.value)} onCheckedChange={(checked) => toggle(option.value, checked === true)} />
-                {option.label}
-              </label>
-            );
-          })}
-          {current.length > 0 && (
-            <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => emit([])}>
-              Clear
-            </Button>
-          )}
-        </fieldset>
+        <ControlPlaceProvider place={null}>
+          <fieldset>
+            <legend className="sr-only">{label}</legend>
+            {options.length === 0 && <p className="p-2 text-sm text-muted-foreground">Nothing to choose</p>}
+            {options.map((option) => {
+              const id = `${testId ?? label}-${option.value}`;
+              return (
+                <label
+                  key={option.value}
+                  htmlFor={id}
+                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted"
+                  style={{ paddingLeft: `${0.5 + (option.level ?? 0) * 0.75}rem` }}
+                >
+                  <Checkbox id={id} checked={current.includes(option.value)} onCheckedChange={(checked) => toggle(option.value, checked === true)} />
+                  {option.label}
+                </label>
+              );
+            })}
+            {current.length > 0 && (
+              <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => emit([])}>
+                Clear
+              </Button>
+            )}
+          </fieldset>
+        </ControlPlaceProvider>
       </PopoverContent>
     </Popover>
   );

@@ -1,5 +1,6 @@
 import { useId, type HTMLAttributes, type ReactNode } from 'react';
 import { CardHelp, type CardHelpContent } from '@/features/ux-kit/card-help';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 import { ProvisionalMark } from '@/features/ux-kit/report-look';
 import { KpiInfo } from '../dashboard/kpi-info';
 
@@ -25,9 +26,9 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
   titleAside?: ReactNode;
   /** the response is provisional and its rows carry no quality: one marker beside the title (Revision = Provisional only) */
   provisional?: boolean;
-  /** the card's own filters (selects, toggles): left-aligned after the title and its badges (owner 14 Dec 2026) */
+  /** the card's own filters (selects, toggles): left-aligned after the title and its badges (owner 14 Dec 2026), card-head size */
   filters?: ReactNode;
-  /** the card's own action buttons (export, load more, edit): at the right end, after the "?" and the "!" */
+  /** the card's own action buttons (export, load more, edit): at the right end, after the "?" and the "!"; card-head size (28 px) */
   actions?: ReactNode;
   /** @deprecated every card has the slim head since 14 Dec 2026; accepted and ignored */
   splitHead?: boolean;
@@ -91,7 +92,7 @@ function headStart(marks: ReactNode, basis: ReactNode, filters: ReactNode): Reac
       )}
       {filters && (
         <div className="flex flex-wrap items-center gap-2" data-testid="card-filters">
-          {filters}
+          <ControlPlaceProvider place="card">{filters}</ControlPlaceProvider>
         </div>
       )}
     </>
@@ -128,7 +129,7 @@ function CardHead({ title, headingId, titleHidden, start, tail, actions }: CardH
           {tail}
           {actions && (
             <div className="flex flex-wrap items-center gap-2" data-testid="card-actions">
-              {actions}
+              <ControlPlaceProvider place="card">{actions}</ControlPlaceProvider>
             </div>
           )}
         </div>

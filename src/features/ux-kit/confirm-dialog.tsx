@@ -14,6 +14,7 @@ import {
   DIALOG_WIDTH_CLASS,
 } from './controls/dialog-shell-classes';
 import { DisabledReason } from './disabled-reason';
+import { ControlPlaceProvider } from './controls/control-place';
 
 /** Dialog widths (P01 D6): sm 480 px for confirms (default), md 720 px when the body holds a short form or a summary. */
 const SIZE_CLASS = { sm: DIALOG_WIDTH_CLASS.sm, md: DIALOG_WIDTH_CLASS.md } as const;
@@ -123,35 +124,37 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         onEscapeKeyDown={(event) => busy && event.preventDefault()}
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
-        <ConfirmDialogHead title={title} subtitle={props.subtitle} />
-        <div className={cn(DIALOG_BODY_CLASS, 'space-y-4')}>
-          {description && (
-            <AlertDialogDescription asChild>
-              <div>{description}</div>
-            </AlertDialogDescription>
-          )}
-          {children}
-        </div>
-        <div className={DIALOG_FOOT_CLASS}>
-          <DisabledReason id={reasonId} reason={disabledReason} />
-          <AlertDialogCancel asChild>
-            <Button type="button" variant="secondary" disabled={busy}>
-              {cancelLabel}
+        <ControlPlaceProvider place={null}>
+          <ConfirmDialogHead title={title} subtitle={props.subtitle} />
+          <div className={cn(DIALOG_BODY_CLASS, 'space-y-4')}>
+            {description && (
+              <AlertDialogDescription asChild>
+                <div>{description}</div>
+              </AlertDialogDescription>
+            )}
+            {children}
+          </div>
+          <div className={DIALOG_FOOT_CLASS}>
+            <DisabledReason id={reasonId} reason={disabledReason} />
+            <AlertDialogCancel asChild>
+              <Button type="button" variant="secondary" disabled={busy}>
+                {cancelLabel}
+              </Button>
+            </AlertDialogCancel>
+            <Button
+              ref={confirmRef}
+              type="button"
+              variant={destructive ? 'destructive' : 'default'}
+              disabled={busy || props.confirmDisabled}
+              aria-busy={busy || undefined}
+              aria-describedby={disabledReason ? reasonId : undefined}
+              onClick={() => void confirm()}
+            >
+              {busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
+              {confirmLabel}
             </Button>
-          </AlertDialogCancel>
-          <Button
-            ref={confirmRef}
-            type="button"
-            variant={destructive ? 'destructive' : 'default'}
-            disabled={busy || props.confirmDisabled}
-            aria-busy={busy || undefined}
-            aria-describedby={disabledReason ? reasonId : undefined}
-            onClick={() => void confirm()}
-          >
-            {busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
-            {confirmLabel}
-          </Button>
-        </div>
+          </div>
+        </ControlPlaceProvider>
       </AlertDialogContent>
     </AlertDialog>
   );

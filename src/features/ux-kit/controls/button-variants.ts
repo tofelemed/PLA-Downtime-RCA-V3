@@ -1,9 +1,10 @@
 import { cva } from 'class-variance-authority';
 
 /**
- * The Forge button (P01 D3): 32 px by default, 28 px `sm` for panel heads, toolbars and filter rows, and at
- * least 40 px below 768 px. Same variant and size names as the generated `@/components/ui/button`, so it is a
- * drop-in replacement; `outline` and `secondary` are the one grey secondary.
+ * The Forge button (P01 D3; owner 14 Dec 2026, sizes follow the place): 32 px by default (page header), 28 px `sm`
+ * (card head), 24 px `xs` (table row), and at least 40 px below 768 px. Same variant and size names as the generated
+ * `@/components/ui/button`, so it is a drop-in replacement; `outline` and `secondary` are the one grey secondary.
+ * `Button` picks the size from its place (`control-place.tsx`) when none is given.
  */
 export const buttonVariants = cva(
   [
@@ -25,8 +26,11 @@ export const buttonVariants = cva(
       size: {
         default: 'h-8 px-3 text-[13px] max-md:h-10',
         sm: 'h-7 px-2.5 text-xs max-md:h-10 [&_svg]:size-3.5',
+        xs: 'h-6 px-2 text-xs max-md:h-10 [&_svg]:size-3.5',
         lg: 'h-10 px-4 text-sm',
         icon: 'h-8 w-8 max-md:h-10 max-md:w-10',
+        'icon-sm': 'h-7 w-7 max-md:h-10 max-md:w-10 [&_svg]:size-3.5',
+        'icon-xs': 'h-6 w-6 max-md:h-10 max-md:w-10 [&_svg]:size-3.5',
       },
     },
     defaultVariants: {

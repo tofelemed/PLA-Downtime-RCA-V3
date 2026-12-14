@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { focusFirstField } from './focus-first-field';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { ControlPlaceProvider } from './controls/control-place';
 
 export interface EditorSheetProps {
   open: boolean;
@@ -36,16 +37,18 @@ export function EditorSheet({ open, onOpenChange, title, description, titleAside
         onOpenAutoFocus={titleAside ? (event) => focusFirstField(body.current, event) : undefined}
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
-        <SheetHeader className="pr-6">
-          <div className="flex items-center gap-1.5">
-            <SheetTitle>{title}</SheetTitle>
-            {titleAside}
+        <ControlPlaceProvider place={null}>
+          <SheetHeader className="pr-6">
+            <div className="flex items-center gap-1.5">
+              <SheetTitle>{title}</SheetTitle>
+              {titleAside}
+            </div>
+            {description && <SheetDescription>{description}</SheetDescription>}
+          </SheetHeader>
+          <div ref={body} className="mt-4">
+            {children}
           </div>
-          {description && <SheetDescription>{description}</SheetDescription>}
-        </SheetHeader>
-        <div ref={body} className="mt-4">
-          {children}
-        </div>
+        </ControlPlaceProvider>
       </SheetContent>
     </Sheet>
   );

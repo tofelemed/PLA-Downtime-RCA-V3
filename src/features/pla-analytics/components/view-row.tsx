@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { segmentSizeClasses, useControlPlace, type ControlPlace } from '@/features/ux-kit/controls/control-place';
 import { useLatestLinkClick } from '@/features/ux-kit/use-latest-link-click';
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
 import { cn } from '@/lib/utils';
@@ -24,16 +25,23 @@ export interface ViewRowProps {
  * of links that keep the scope, the current one in `surface.selected` with `aria-current`.
  * One view is no choice, so no row (a declared plant's Trends).
  */
+/** The track and segment size: the place's height in a page header or card head (owner 14 Dec 2026), else the row look. */
+function sizeOf(place: ControlPlace | null) {
+  if (!place) return { track: 'p-1', item: 'px-3 py-1.5 text-sm' };
+  return segmentSizeClasses(place);
+}
+
 export function ViewRow({ param, options, label, reset, current: given, keepState = false }: ViewRowProps) {
   const location = useLocation();
   const asked = new URLSearchParams(location.search).get(param);
   const current = given ?? options.find((option) => option.value === asked)?.value ?? options[0]?.value ?? '';
   const ref = useSelectedInView<HTMLElement>(current);
   const latestClick = useLatestLinkClick();
+  const size = sizeOf(useControlPlace());
   if (options.length < 2) return null;
   return (
     // one line that scrolls sideways on a phone, wrapping from 640 px (UI review X2)
-    <nav ref={ref} aria-label={label} className="relative inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-surface-raised p-1 sm:flex-wrap" data-testid="view-row">
+    <nav ref={ref} aria-label={label} className={cn('relative inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-surface-raised sm:flex-wrap', size.track)} data-testid="view-row">
       {options.map((option) => {
         const selected = option.value === current;
         return (
@@ -43,7 +51,7 @@ export function ViewRow({ param, options, label, reset, current: given, keepStat
             state={keepState ? location.state : undefined}
             onClick={latestClick((address) => viewHref(address, { param, options, reset }, option.value), keepState ? location.state : undefined)}
             aria-current={selected ? 'page' : undefined}
-            className={cn('shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground', selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
+            className={cn('shrink-0 whitespace-nowrap rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground', size.item, selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
           >
             {option.label}
           </Link>

@@ -4,6 +4,7 @@ import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface EvidenceLinkPopoverProps {
   /** node or event the evidence supports */
@@ -26,26 +27,28 @@ export function EvidenceLinkPopover({ targetId, targetName, evidence, disabled, 
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 space-y-3" align="end" role="dialog" aria-labelledby={titleId}>
-        <h3 id={titleId} className="text-sm font-semibold text-heading">
-          Evidence supporting {targetName}
-        </h3>
-        {evidence.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No evidence yet. Add it on the Evidence page.</p>
-        ) : (
-          <ul className="max-h-64 space-y-2 overflow-y-auto">
-            {evidence.map((item) => {
-              const id = `link-${targetId}-${item.id}`;
-              return (
-                <li key={item.id} className="flex items-start gap-2">
-                  <Checkbox id={id} checked={item.nodeIds.includes(targetId)} onCheckedChange={(value) => onToggle(item.id, value === true)} />
-                  <Label htmlFor={id} className="font-normal leading-snug">
-                    {item.title} <span className="whitespace-nowrap text-xs text-muted-foreground">({item.type ?? 'Note'})</span>
-                  </Label>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <ControlPlaceProvider place={null}>
+          <h3 id={titleId} className="text-sm font-semibold text-heading">
+            Evidence supporting {targetName}
+          </h3>
+          {evidence.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No evidence yet. Add it on the Evidence page.</p>
+          ) : (
+            <ul className="max-h-64 space-y-2 overflow-y-auto">
+              {evidence.map((item) => {
+                const id = `link-${targetId}-${item.id}`;
+                return (
+                  <li key={item.id} className="flex items-start gap-2">
+                    <Checkbox id={id} checked={item.nodeIds.includes(targetId)} onCheckedChange={(value) => onToggle(item.id, value === true)} />
+                    <Label htmlFor={id} className="font-normal leading-snug">
+                      {item.title} <span className="whitespace-nowrap text-xs text-muted-foreground">({item.type ?? 'Note'})</span>
+                    </Label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </ControlPlaceProvider>
       </PopoverContent>
     </Popover>
   );

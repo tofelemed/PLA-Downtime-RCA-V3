@@ -53,7 +53,7 @@ export function ApproveRevisionDialog({ view, access, disabled, describedBy, onC
   const id = useId();
   return (
     <>
-      <ApproveButton access={access} size="sm" data-testid="wf-approve" disabled={disabled} onClick={() => setOpen(true)} aria-describedby={describedBy}>
+      <ApproveButton access={access} data-testid="wf-approve" disabled={disabled} onClick={() => setOpen(true)} aria-describedby={describedBy}>
         Approve…
       </ApproveButton>
       <ConfirmDialog

@@ -17,12 +17,11 @@ export function DispositionActions({ disposition }: { disposition: LotDispositio
   return (
     <div className="space-y-1">
       <div className="flex flex-nowrap items-center gap-1">
-        <ApproveButton access={access} size="sm" disabled={busy} data-testid="disposition-approve" onClick={() => void approve.submit({ id: disposition.id }).catch(() => undefined)}>
+        <ApproveButton access={access} disabled={busy} data-testid="disposition-approve" onClick={() => void approve.submit({ id: disposition.id }).catch(() => undefined)}>
           Approve
         </ApproveButton>
         <ReasonConfirm
           trigger="Reject…"
-          triggerSize="sm"
           triggerTestId="disposition-reject"
           disabled={busy || access !== 'allowed'}
           title="Reject this disposition?"

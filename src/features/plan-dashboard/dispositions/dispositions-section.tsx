@@ -54,7 +54,7 @@ function ActionCell({ row, options }: { row: LotDispositionView; options: Column
   if (row.state === 'proposed' && options.canDecide) return <DispositionActions disposition={row} />;
   if (options.correctLink && canCorrect(row, options.rows)) {
     return (
-      <Button asChild size="sm" variant="secondary">
+      <Button asChild variant="secondary">
         <Link to={options.correctLink(row.id)} state={state} data-testid="disposition-correct">
           Correct…
         </Link>

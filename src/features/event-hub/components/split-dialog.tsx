@@ -14,6 +14,7 @@ import { useEventHubEnv } from '../use-event-hub-env';
 import { AuditReasonField } from './audit-reason-field';
 import { CommandError } from './command-error';
 import { SplitSlider } from './split-slider';
+import { ControlPlaceProvider } from '@/features/ux-kit/controls/control-place';
 
 export interface SplitDialogProps {
   event: ProductionEventView;
@@ -91,28 +92,30 @@ export function SplitDialog({ event, onClose, onDone }: SplitDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto" data-testid="split-dialog">
-        <DialogHeader>
-          <DialogTitle>Split {noun}</DialogTitle>
-          <DialogDescription>Both parts keep the coding and the stop occurrence; the original becomes superseded.</DialogDescription>
-        </DialogHeader>
-        {steps < 1 ? (
-          <p className="text-sm">The {noun} is too short to split at a whole minute.</p>
-        ) : (
-          <div className="space-y-4">
-            <SplitAtFields start={start} steps={steps} offset={offset} error={timeError} noun={noun} onOffset={changeOffset} />
-            <ul className="text-sm" data-testid="split-preview" aria-label={`Resulting ${noun}s`}>
-              <li>Part 1: <PlantTime iso={event.startTime} tz={env.timezone} /> – <PlantTime iso={splitAt} tz={env.timezone} /></li>
-              <li>Part 2: <PlantTime iso={splitAt} tz={env.timezone} /> – {event.endTime ? <PlantTime iso={event.endTime} tz={env.timezone} /> : 'ongoing'}</li>
-            </ul>
-            <AuditReasonField id="split-reason" value={reason} onChange={setReason} maxLength={1000} />
-          </div>
-        )}
-        <CommandError error={split.error} />
-        <DisabledReason id="split-blocked" reason={blocked} />
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={steps < 1 || blocked !== null || split.isPending} aria-describedby={blocked ? 'split-blocked' : undefined} onClick={() => void submit()}>Split</Button>
-        </DialogFooter>
+        <ControlPlaceProvider place={null}>
+          <DialogHeader>
+            <DialogTitle>Split {noun}</DialogTitle>
+            <DialogDescription>Both parts keep the coding and the stop occurrence; the original becomes superseded.</DialogDescription>
+          </DialogHeader>
+          {steps < 1 ? (
+            <p className="text-sm">The {noun} is too short to split at a whole minute.</p>
+          ) : (
+            <div className="space-y-4">
+              <SplitAtFields start={start} steps={steps} offset={offset} error={timeError} noun={noun} onOffset={changeOffset} />
+              <ul className="text-sm" data-testid="split-preview" aria-label={`Resulting ${noun}s`}>
+                <li>Part 1: <PlantTime iso={event.startTime} tz={env.timezone} /> – <PlantTime iso={splitAt} tz={env.timezone} /></li>
+                <li>Part 2: <PlantTime iso={splitAt} tz={env.timezone} /> – {event.endTime ? <PlantTime iso={event.endTime} tz={env.timezone} /> : 'ongoing'}</li>
+              </ul>
+              <AuditReasonField id="split-reason" value={reason} onChange={setReason} maxLength={1000} />
+            </div>
+          )}
+          <CommandError error={split.error} />
+          <DisabledReason id="split-blocked" reason={blocked} />
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+            <Button disabled={steps < 1 || blocked !== null || split.isPending} aria-describedby={blocked ? 'split-blocked' : undefined} onClick={() => void submit()}>Split</Button>
+          </DialogFooter>
+        </ControlPlaceProvider>
       </DialogContent>
     </Dialog>
   );

@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { StatusIcon, UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
+import { useFieldSizeClass } from './control-place';
 
 export {
   Select,
@@ -14,7 +15,7 @@ export {
   SelectScrollDownButton,
 } from '@/components/ui/select';
 
-/** The Forge select trigger (P01 D3): 32 px, 13 px text, 40 px below 768 px. */
+/** The Forge select trigger (P01 D3): 32 px, 13 px text, 40 px below 768 px; 28 / 24 px in a card head / table row (its place). */
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
@@ -22,7 +23,8 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-8 w-full items-center justify-between gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-[13px] ring-offset-background max-md:h-10',
+      'flex w-full items-center justify-between gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 ring-offset-background',
+      useFieldSizeClass(),
       'placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
       className,
     )}

@@ -5,6 +5,7 @@ import { ActionIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { focusFirstFieldOf } from '../focus-first-field';
 import { Button } from './button';
+import { ControlPlaceProvider } from './control-place';
 import {
   DIALOG_BODY_CLASS,
   DIALOG_CLOSE_CLASS,
@@ -88,9 +89,11 @@ export function DialogShell({ open, onOpenChange, trigger, size = 'sm', footer, 
           onOpenAutoFocus={contentProps?.onOpenAutoFocus ?? focusFirstFieldOf}
           {...(head.subtitle ? {} : { 'aria-describedby': undefined })}
         >
-          <DialogShellHead {...head} />
-          <div className={DIALOG_BODY_CLASS}>{children}</div>
-          {footer && <div className={DIALOG_FOOT_CLASS}>{footer}</div>}
+          <ControlPlaceProvider place={null}>
+            <DialogShellHead {...head} />
+            <div className={DIALOG_BODY_CLASS}>{children}</div>
+            {footer && <div className={DIALOG_FOOT_CLASS}>{footer}</div>}
+          </ControlPlaceProvider>
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>

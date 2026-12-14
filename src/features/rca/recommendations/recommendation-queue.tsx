@@ -34,7 +34,7 @@ function Decide({ rec }: { rec: Rec }) {
     // D-T3: the investigation exists and is closed; an independent manager approver reopens it there
     return (
       <span className="flex flex-wrap items-center gap-1">
-        <Button asChild size="sm" variant="outline" data-testid="recommendation-open-case">
+        <Button asChild variant="outline" data-testid="recommendation-open-case">
           <Link to={`/rca/${encodeURIComponent(rec.rcaId)}#rca-workflow`}>Open investigation</Link>
         </Button>
         <DismissRecommendation recommendation={rec} />
@@ -43,10 +43,10 @@ function Decide({ rec }: { rec: Rec }) {
   }
   return (
     <span className="flex flex-wrap items-center gap-1">
-      <Button asChild size="sm" variant="outline" data-testid="recommendation-create-case">
+      <Button asChild variant="outline" data-testid="recommendation-create-case">
         <Link to={caseHref(rec)}>Create investigation</Link>
       </Button>
-      <Button asChild size="sm" variant="ghost" data-testid="recommendation-link-case">
+      <Button asChild variant="ghost" data-testid="recommendation-link-case">
         <Link to={caseHref(rec, 'existing')}>Link to existing</Link>
       </Button>
       <DismissRecommendation recommendation={rec} />

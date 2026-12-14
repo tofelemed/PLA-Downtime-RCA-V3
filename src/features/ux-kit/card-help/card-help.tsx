@@ -3,6 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { HELP_TRIGGER_CLASS, HelpGlyph } from './help-glyph';
 import { shownEyebrow, type CardHelpContent, type HelpSection } from './help-content';
+import { ControlPlaceProvider } from '../controls/control-place';
 
 export interface CardHelpProps {
   /** the card's visible title: names the button and, without a content title, the popover */
@@ -63,13 +64,15 @@ export function CardHelp({ cardTitle, content, className }: CardHelpProps) {
         collisionPadding={8}
         className="w-[340px] max-w-[calc(100vw-16px)] rounded-xl px-4 py-3.5"
       >
-        {eyebrow && <p className="text-xs text-muted-foreground">{eyebrow}</p>}
-        <h2 className="text-[13px] font-semibold">{title}</h2>
-        <div className="mt-2 max-h-[60vh] space-y-2.5 overflow-y-auto" data-testid="card-help-body">
-          {content.sections.map((section) => (
-            <Section key={section.heading} section={section} />
-          ))}
-        </div>
+        <ControlPlaceProvider place={null}>
+          {eyebrow && <p className="text-xs text-muted-foreground">{eyebrow}</p>}
+          <h2 className="text-[13px] font-semibold">{title}</h2>
+          <div className="mt-2 max-h-[60vh] space-y-2.5 overflow-y-auto" data-testid="card-help-body">
+            {content.sections.map((section) => (
+              <Section key={section.heading} section={section} />
+            ))}
+          </div>
+        </ControlPlaceProvider>
       </PopoverContent>
     </Popover>
   );

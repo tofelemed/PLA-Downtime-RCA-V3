@@ -24,7 +24,8 @@ const show = (node: JSX.Element, path: string) =>
   );
 
 /** the search box is the 32 px kit input (P01 D3) */
-const compactSearch = (box: HTMLElement) => expect(box).toHaveClass('h-8');
+// card-head controls are 28 px (owner 14 Dec 2026)
+const compactSearch = (box: HTMLElement) => expect(box).toHaveClass('h-7');
 const headers = (name: string) => within(screen.getByRole('table', { name })).getAllByRole('columnheader').map((cell) => cell.textContent);
 
 // Plant & equipment cleanup (25 Oct 2026; owner 14 Dec 2026): no header description, one card per list, 32 px filters
@@ -44,7 +45,7 @@ describe('Plant & equipment lists', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   // owner 14 Dec 2026: three filters in the card head, "New unit" top right
-  it('units: no description, Search, Status and Sort (32 px) in the card head, "New unit" top right', async () => {
+  it('units: no description, Search, Status and Sort (28 px) in the card head, "New unit" top right', async () => {
     show(<UnitsPage />, '/master-data/units');
     await screen.findByText('Extruder 1');
     expect(screen.queryByText('Lines and units of the selected plant.')).toBeNull();
@@ -53,8 +54,8 @@ describe('Plant & equipment lists', () => {
     expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     const band = within(card).getByRole('group', { name: 'Units filters' });
     compactSearch(within(band).getByRole('searchbox', { name: 'Search units' }));
-    expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveClass('h-8');
-    expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-8');
+    expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveClass('h-7');
+    expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-7');
     expect(within(screen.getByRole('banner')).getByRole('link', { name: /New unit/ })).toHaveAttribute('href', '/master-data/units/new');
   });
 
@@ -83,7 +84,7 @@ describe('Plant & equipment lists', () => {
     expect(screen.queryByText('Equipment and instruments of the selected plant, each under a unit.')).toBeNull();
     const band = screen.getByRole('group', { name: 'Assets filters' });
     const unit = within(band).getByRole('combobox', { name: 'Unit' });
-    expect(unit.parentElement).toHaveClass('h-8');
+    expect(unit.parentElement).toHaveClass('h-7');
     const search = within(band).getByRole('searchbox', { name: 'Search assets' });
     expect(search.compareDocumentPosition(unit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(headers('Assets')).toContain('Unit');

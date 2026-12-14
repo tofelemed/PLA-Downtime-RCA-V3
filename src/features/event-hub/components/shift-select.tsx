@@ -1,5 +1,5 @@
 import type { ShiftInstanceView } from '@/api/v2/types/units';
-import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
+import { useSelectClass } from '@/features/pla-analytics/components/filter-classes';
 import { shiftLabel as shiftWord } from '@/features/plan-dashboard/model/period-title';
 import { formatShortDate, formatTime, useCalendarPreference } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,7 @@ export interface ShiftSelectProps {
  * the header's window on this page; nothing is offered while the unit has no started shift.
  */
 export function ShiftSelect({ unitId, from, to, onChoose }: ShiftSelectProps) {
+  const selectClass = useSelectClass();
   const { timezone } = usePlantFormat();
   const preference = useCalendarPreference();
   const { instances, current } = useShiftWindows(unitId);
@@ -41,7 +42,7 @@ export function ShiftSelect({ unitId, from, to, onChoose }: ShiftSelectProps) {
     if (shift) onChoose({ from: shift.utcStart, to: shift.utcEnd, label: nameOf(shift) });
   };
   return (
-    <select aria-label="Shift" data-testid="event-shift" className={cn(SELECT_CLASS, 'w-auto')} value={chosen?.utcStart ?? ''} onChange={(event) => choose(event.target.value)}>
+    <select aria-label="Shift" data-testid="event-shift" className={cn(selectClass, 'w-auto')} value={chosen?.utcStart ?? ''} onChange={(event) => choose(event.target.value)}>
       <option value="" disabled>
         Shift
       </option>

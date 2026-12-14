@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ActionIcon, UiIcon } from '@/lib/icons';
+import { ControlPlaceProvider } from '../controls/control-place';
 
 export interface BandSheetProps {
   /** names the button (before the summary, for screen readers) and titles the sheet */
@@ -34,14 +35,16 @@ export function BandSheet({ label, summary, children, end, testId }: BandSheetPr
         </Button>
       </SheetTrigger>
       <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto">
-        <SheetHeader className="text-left">
-          <SheetTitle>{label}</SheetTitle>
-          <SheetDescription className="sr-only">Every control of the band; changes apply as you make them.</SheetDescription>
-        </SheetHeader>
-        <div className="mt-4 flex flex-col items-stretch gap-3" data-testid={testId ? `${testId}-sheet` : undefined}>
-          {children}
-          {end && <div className="flex flex-wrap items-center gap-3">{end}</div>}
-        </div>
+        <ControlPlaceProvider place={null}>
+          <SheetHeader className="text-left">
+            <SheetTitle>{label}</SheetTitle>
+            <SheetDescription className="sr-only">Every control of the band; changes apply as you make them.</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 flex flex-col items-stretch gap-3" data-testid={testId ? `${testId}-sheet` : undefined}>
+            {children}
+            {end && <div className="flex flex-wrap items-center gap-3">{end}</div>}
+          </div>
+        </ControlPlaceProvider>
       </SheetContent>
     </Sheet>
   );

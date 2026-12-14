@@ -185,13 +185,13 @@ describe('Failure dictionary cleanup', () => {
     expect(await within(card).findByRole('button', { name: 'Retire Pumps · PU' })).toBeInTheDocument();
   });
 
-  it('filters: in the card head, unlabelled and named by their options, 32 px controls', async () => {
+  it('filters: in the card head, unlabelled and named by their options, 28 px card-head controls', async () => {
     showPage(replyWith(jsonResponse(200, PUMP)));
     const filters = within(await screen.findByTestId('dictionary-card')).getByTestId('dictionary-filters');
     expect(within(filters).getByRole('searchbox', { name: 'Search code or name' })).toBeInTheDocument();
     expect(within(filters).getByRole('combobox', { name: 'List' })).toHaveDisplayValue('All lists');
     expect(within(filters).getByRole('combobox', { name: 'Equipment class' })).toHaveDisplayValue('Every class');
-    expect(within(filters).getByLabelText('List')).toHaveClass('h-8');
+    expect(within(filters).getByLabelText('List')).toHaveClass('h-7');
   });
 
   it('an empty dictionary says so in its own words, not the generic report empty', async () => {

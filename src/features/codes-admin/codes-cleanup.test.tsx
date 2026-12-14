@@ -93,9 +93,9 @@ describe('Codes & rules cleanup', () => {
   it('the code filters are a band: the library unlabelled, the search, Show retired', () => {
     show(<CodesAdminPage />);
     const filters = screen.getByTestId('code-library-filters');
-    expect(within(filters).getByRole('combobox', { name: 'Library' })).toHaveClass('h-8');
+    expect(within(filters).getByRole('combobox', { name: 'Library' })).toHaveClass('h-7');
     expect(within(filters).queryByText('Search')).toBeNull();
-    expect(within(filters).getByRole('searchbox', { name: 'Search codes' })).toHaveClass('h-8');
+    expect(within(filters).getByRole('searchbox', { name: 'Search codes' })).toHaveClass('h-7');
     expect(within(filters).getByLabelText('Show retired')).toBeInTheDocument();
   });
 
@@ -106,8 +106,8 @@ describe('Codes & rules cleanup', () => {
     expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(await within(card).findByText('Draft a rule with New rule; it applies after a second person activates it.')).toBeInTheDocument();
     expect(screen.queryByText(/Rules become active only when/)).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'State' })).toHaveClass('h-8');
-    expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveClass('h-8');
+    expect(screen.getByRole('combobox', { name: 'State' })).toHaveClass('h-7');
+    expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveClass('h-7');
   });
 
   it('New rule keeps no description paragraph and no ⓘ: a step form Rule → Conditions → Actions → Review', async () => {

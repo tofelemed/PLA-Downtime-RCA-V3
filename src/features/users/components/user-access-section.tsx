@@ -51,7 +51,7 @@ function ChangeCell({ scope, userName, canWrite, stacked = false }: GrantProps) 
   if (!canWrite) return null;
   const label = `Remove ${roleLabel(scope.role)} access`;
   const trigger = stacked ? (
-    <Button variant="outline" size="sm" aria-label={label}>
+    <Button variant="outline" aria-label={label}>
       Remove
     </Button>
   ) : (

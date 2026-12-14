@@ -1,4 +1,4 @@
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ToggleGroup, ToggleGroupItem } from '@/features/ux-kit/controls/toggle-group';
 
 export interface RankToggleProps<T extends string> {
   value: T;
