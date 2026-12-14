@@ -2210,6 +2210,13 @@ Owner: "when we select any unit it becomes cluttered … use sub pages, dialogs"
 - Horizontal bar charts (Loss valuation, Loss tree, Downtime causes) size the name column to the names drawn (48–220 px), so short names start the plot near the card edge.
 - A Downtime page without views and at most three filters (Reliability: Units, Revision) puts them top right in the page header, no filter row.
 
+## 2026-12-14 — Loss accounting rules page (owner)
+- Each card shows only its rules (label + value rows). Version, in-force date, approver and sign-off are one small neutral badge in the card head ("v2 · Signed off", "v1 · Built-in default"; with nothing in force the waiting version's "v1 · Awaiting approval"); its hover lists "In force since …", "Approved by … · date" and, for a SuperAdmin's own draft, "Self-approved by a SuperAdmin" (hover only, no paragraph or badge). Loss accounting keeps "All versions" as a small grey button in its head.
+- Two groups with a small heading each: Accounting (Loss accounting, PLA cadence, Tolerance and coding gates, Coverage gate, OEE rules) and Close & follow-up (Month close, Reconciliation deadlines, Work reminders); bento grid per group, the last card of a group spans the rest of its row so no cell is empty. Card heads keep the "?", "!" and buttons on the title line (`Section actionsBesideHelp`, now with or without a "?"); the title and its badge wrap instead.
+- PLA cadence shows today's setting per unit ("Declared · per shift"); "History" in its head opens a dialog with each unit's dated cadence as From · Cadence, newest first.
+- RCA triggers leave this page: they live in Configuration › RCA library › RCA triggers. The old anchors `#plant-rule-rca_policy` (on `/setup/loss-accounting`, `/admin?tab=settings`, `/settings`) and the "not configured" link for `rca_policy` open `/master-data/rca/triggers`. There, a self-approved version in force carries one "!" on the version card ("Self-approved by a SuperAdmin" on hover).
+- No behaviour change: same queries, proposals, two-person approval and SuperAdmin rule, permissions, card ids.
+
 ## 2026-12-14 — Control sizes follow their place (owner)
 Owner, approved 14 Dec 2026: every control is sized by where it sits, the way buttons already were, so sizes are the same everywhere. Refines P01 D3 (40 px below 768 px stays) and D4 (the "?" / "!" hit area).
 - **Page header** (beside the 18 px title: `PageHeader` actions, the header window and Custom range, header filters, `AreaTabs inHeader`, `MasterDataNav inHeader`, the PLA / Downtime filter rows, view rows top right): every control — select, multi-select filter, search, date field, segmented tabs, button — 32 px tall, 13 px text.

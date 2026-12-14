@@ -5,3 +5,6 @@ export type SelfDecisionKind = 'approved' | 'decided';
 export function selfDecisionKindOf(state: string | null | undefined): SelfDecisionKind {
   return state === 'rejected' ? 'decided' : 'approved';
 }
+
+/** A SuperAdmin's decision on its own draft as one hover line beside a version (owner 14 Dec 2026: no paragraph). */
+export const SELF_APPROVED_LINE = 'Self-approved by a SuperAdmin';

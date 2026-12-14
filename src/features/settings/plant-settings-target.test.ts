@@ -8,6 +8,10 @@ describe('old Plant settings addresses (owner 10 Dec 2026)', () => {
     expect(plantSettingsTarget('#plant-rule-reconciliation_sla')).toBe('/setup/loss-accounting#plant-rule-reconciliation_sla');
   });
 
+  it('the RCA triggers anchor opens the RCA library’s triggers page, without the anchor (owner 14 Dec 2026)', () => {
+    expect(plantSettingsTarget('#plant-rule-rca_policy')).toBe('/master-data/rca/triggers');
+  });
+
   it('anything else opens Plant settings, keeping its anchor', () => {
     expect(plantSettingsTarget('')).toBe('/setup/plant-settings');
     expect(plantSettingsTarget('#display')).toBe('/setup/plant-settings#display');

@@ -3,17 +3,13 @@ import { usePolicyCurrent } from '@/api/v2/queries/plant-policies';
 import type { PlantPolicyKind, PolicyCurrentView, PolicyVersionView } from '@/api/v2/types/plant-policies';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { CardEditButton } from '@/features/settings/card-edit-button';
-import { CardHeadEnd } from '@/features/settings/card-head-end';
 import { FactList } from '@/features/settings/fact-list';
+import { RuleVersionBadge } from '@/features/settings/rule-version-badge';
+import { useVersionDetails } from '@/features/settings/use-version-details';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
-import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
-import { roleLabel } from '@/features/ux-kit/labels';
+import { roleLabel, systemActorText, useUserNames } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon } from '@/features/ux-kit/status-tone';
-import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import type { Body } from './model/policy-body';
 import { policyHelp } from './model/policy-help';
@@ -21,32 +17,34 @@ import { canDraftPolicy, POLICY_KINDS } from './model/policy-kinds';
 import { policyTemplate } from './model/policy-templates';
 import { PendingPolicyVersions } from './pending-policy-versions';
 import { UnitPendingPolicyVersions } from './unit-pending-policy-versions';
-import { PolicyApproverLine } from './policy-approver-line';
 import { PolicyDraftDialog } from './policy-draft-dialog';
 import { usePolicyFacts } from './use-policy-facts';
 
 const NOT_IN_FORCE = 'No version has been approved yet, so this rule is not configured.';
 const DRAFT_WAITING = 'A draft waits for approval: decide it first.';
+/** the drafts under a grouped card's h3 title */
+const PENDING_HEADING_LEVEL = 4;
 
-/** "Signed off" when a person approved the version in force; "Built-in default" for a seeded or migrated one (N2). */
-function SignOffBadge({ signedOff }: { signedOff: boolean }) {
-  const tone = signedOff ? 'success' : 'neutral';
-  return (
-    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="policy-sign-off">
-      {signedOff ? 'Signed off' : 'Built-in default'}
-    </StatusBadge>
-  );
+/**
+ * The version badge in the card head (owner 14 Dec 2026): "v2 · Signed off" ("Built-in default" for a seeded or migrated
+ * version, N2) with when it came into force, who approved it (a person, else the service, N2) and the self-approval line
+ * on hover; with none in force, the waiting draft's number and "Awaiting approval"; else nothing.
+ */
+function PolicyVersionBadge({ inForce, waiting }: { inForce: PolicyVersionView | null; waiting: PolicyVersionView | undefined }) {
+  const users = useUserNames();
+  const detailsOf = useVersionDetails();
+  if (!inForce) return waiting ? <RuleVersionBadge version={waiting.version} word="Awaiting approval" details={[]} testId="policy-version" /> : null;
+  const approver = inForce.approvedBy ? users.nameOf(inForce.approvedBy) : systemActorText(inForce.approvedByService);
+  const details = detailsOf({ effectiveFrom: inForce.effectiveFrom, approver, approvedAt: inForce.approvedAt, selfDecided: inForce.selfDecided });
+  return <RuleVersionBadge version={inForce.version} word={inForce.signedOff ? 'Signed off' : 'Built-in default'} details={details} testId="policy-version" />;
 }
 
-/** The version in force as label/value rows, then its version and who approved it in the same list. */
+/** The version in force as label/value rows: the rule only (its version, approver and dates are the head badge's). */
 function InForceFacts({ version }: { version: PolicyVersionView }) {
   const factsOf = usePolicyFacts(version.kind);
-  const { timezone } = usePlantTimezone();
-  const { shortDateTime } = useShortForms(timezone);
-  const since = isBuiltInDefaultStart(version.effectiveFrom) ? 'in force from the start' : `in force since ${shortDateTime(version.effectiveFrom)}`;
   return (
     <div data-testid="policy-in-force">
-      <FactList facts={[...factsOf(version.body), ['Version', `${version.version} · ${since}`], ['Approved by', <PolicyApproverLine key="approver" version={version} />]]} testId="policy-facts" />
+      <FactList facts={factsOf(version.body)} testId="policy-facts" />
     </div>
   );
 }
@@ -73,21 +71,27 @@ function proposeBlockedReason(kind: PlantPolicyKind, roles: readonly string[], b
   return base === null ? DRAFT_WAITING : null;
 }
 
-/** The head's action: "Propose change" (closed with its reason), or "Edit" on the page where the rule is written (RCA triggers). */
+/** The head's action: "Propose change", closed with its reason for a reader who may not propose. */
 function HeadAction({ kind, base, onPropose }: { kind: PlantPolicyKind; base: Body | null; onPropose: () => void }) {
   const { roles } = useCapabilities();
-  const definition = POLICY_KINDS[kind];
-  if (definition.editHref) return <CardEditButton label={`Edit ${definition.label} on its page`} blockedReason={null} to={definition.editHref} testId="policy-edit-link" />;
-  return <CardEditButton text="Propose change" label={`Propose change to ${definition.label}`} blockedReason={proposeBlockedReason(kind, roles, base)} onClick={onPropose} testId="policy-new-version" />;
+  const { label } = POLICY_KINDS[kind];
+  return <CardEditButton text="Propose change" label={`Propose change to ${label}`} blockedReason={proposeBlockedReason(kind, roles, base)} onClick={onPropose} testId="policy-new-version" />;
+}
+
+export interface PolicyCardProps {
+  kind: PlantPolicyKind;
+  unitId: string | null;
+  /** opt-in: the card's span in its group's bento grid */
+  className?: string;
 }
 
 /**
- * One plant rule (Loss accounting rules, P6; owner 14 Dec 2026): a framed card whose head reads the rule, its sign-off
- * badge, then "?" (formula rules only), "!" (not configured) and "Propose change" at the right end; the body is the
- * version in force as label/value rows and its pending drafts with their decisions. Every rule (roles, separation of
- * duties, stale drafts) is the server's; the card only closes what the server would refuse.
+ * One plant rule (Loss accounting rules, P6; owner 14 Dec 2026): a framed card whose head reads the rule and its version
+ * badge (details on hover), then "?" (formula rules only), "!" (not configured) and "Propose change" at the right end;
+ * the body is the rule in force as label/value rows and its pending drafts with their decisions. Every rule (roles,
+ * separation of duties, stale drafts) is the server's; the card only closes what the server would refuse.
  */
-export function PolicyCard({ kind, unitId }: { kind: PlantPolicyKind; unitId: string | null }) {
+export function PolicyCard({ kind, unitId, className }: PolicyCardProps) {
   const current = usePolicyCurrent(kind, unitId);
   const [drafting, setDrafting] = useState(false);
   const { label } = POLICY_KINDS[kind];
@@ -100,15 +104,20 @@ export function PolicyCard({ kind, unitId }: { kind: PlantPolicyKind; unitId: st
       framed
       id={`plant-rule-${kind}`}
       title={label}
-      titleAside={inForce ? <SignOffBadge signedOff={inForce.signedOff} /> : undefined}
-      actions={<CardHeadEnd title={label} help={policyHelp(kind)} notice={notice}>{action}</CardHeadEnd>}
+      headingLevel={3}
+      actionsBesideHelp
+      className={className}
+      titleAside={loaded ? <PolicyVersionBadge inForce={inForce} waiting={current.data?.drafts[0]} /> : undefined}
+      help={policyHelp(kind)}
+      notices={notice}
+      actions={action}
       attributes={{ 'data-testid': `plant-rule-${kind}` }}
     >
       <DataState state={dataStateOf(current)} error={current.error} onRetry={() => void current.refetch()}>
         <div className="space-y-3 text-sm">
           {inForce ? <InForceFacts version={inForce} /> : <p className="text-muted-foreground">Not configured</p>}
-          <PendingPolicyVersions kind={kind} unitId={unitId} />
-          <UnitPendingPolicyVersions kind={kind} shown={unitId === null} />
+          <PendingPolicyVersions kind={kind} unitId={unitId} headingLevel={PENDING_HEADING_LEVEL} />
+          <UnitPendingPolicyVersions kind={kind} shown={unitId === null} headingLevel={PENDING_HEADING_LEVEL} />
         </div>
       </DataState>
       {drafting && base && <PolicyDraftDialog kind={kind} base={base} unitId={unitId} onDone={() => setDrafting(false)} />}

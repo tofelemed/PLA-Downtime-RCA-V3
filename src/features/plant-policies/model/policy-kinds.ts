@@ -1,6 +1,5 @@
 import { POLICY_CREATE_PATHS } from '@/api/v2/queries/plant-policies';
 import type { PlantPolicyKind } from '@/api/v2/types/plant-policies';
-import { RCA_TRIGGERS_PATH } from '@/features/master-data/components/master-data-sections';
 import { OEE_RCA_RULE_ROLES, PLANT_RULE_APPROVERS, PLANT_RULE_WRITERS, READ_ONLY_ROLES, satisfiesAnyRole, WORK_REMINDER_APPROVERS, WORK_REMINDER_WRITERS } from '@/features/auth/server-role-sets';
 
 /** One plant-rule kind on screen (backend registry `src/policies/plant-policy-kinds.ts`). */
@@ -8,7 +7,7 @@ export interface PolicyKindDefinition {
   kind: PlantPolicyKind;
   /** the card title, as the approval inbox names the kind */
   label: string;
-  /** null: no draft from Plant settings (RCA triggers are written on their own page) */
+  /** null: no draft from Loss accounting rules (RCA triggers are written on their own page) */
   createPath: string | null;
   /** the body keys the create route takes, besides `notes`, `unitId` and the commissioning backdate */
   editableKeys: readonly string[];
@@ -16,8 +15,6 @@ export interface PolicyKindDefinition {
   scope: 'plant' | 'plant_or_unit';
   writers: readonly string[];
   approvers: readonly string[];
-  /** where the rule is edited when not here */
-  editHref?: string;
 }
 
 const def = (kind: PlantPolicyKind, rest: Omit<PolicyKindDefinition, 'kind' | 'createPath'>): PolicyKindDefinition => ({
@@ -65,7 +62,6 @@ export const POLICY_KINDS: Readonly<Record<PlantPolicyKind, PolicyKindDefinition
     editableKeys: [],
     scope: 'plant_or_unit',
     ...MANAGEMENT,
-    editHref: RCA_TRIGGERS_PATH,
   }),
   work_reminders: def('work_reminders', {
     label: 'Work reminders',
@@ -76,8 +72,12 @@ export const POLICY_KINDS: Readonly<Record<PlantPolicyKind, PolicyKindDefinition
   }),
 };
 
-/** The cards of Plant settings, in reading order. */
-export const PLANT_RULE_ORDER: readonly PlantPolicyKind[] = ['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'rca_policy', 'work_reminders'];
+/**
+ * The plant-rule cards of Loss accounting rules by group, in reading order (owner 14 Dec 2026): the accounting rules after
+ * Loss accounting and PLA cadence, then the close and follow-up rules. RCA triggers live on the RCA library's page.
+ */
+export const ACCOUNTING_RULES: readonly PlantPolicyKind[] = ['reconciliation_tolerance', 'coverage_gate', 'oee_policy'];
+export const CLOSE_RULES: readonly PlantPolicyKind[] = ['month_close', 'reconciliation_sla', 'work_reminders'];
 
 /** "Applies to" choices of a kind: the whole plant, and one unit where the kind allows a unit's own version. */
 export function appliesToOptions(kind: PlantPolicyKind): ReadonlyArray<{ value: 'plant' | 'unit'; label: string }> {
