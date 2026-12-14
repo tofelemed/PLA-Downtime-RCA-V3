@@ -3,8 +3,9 @@ import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { NOT_VERIFIABLE } from '../components/outcome-realized';
 import { CountParts } from './portfolio-cells';
-import { NO_COUNTS, verdictParts } from './portfolio-model';
+import { NO_COUNTS, realizedVerifiable, verdictParts } from './portfolio-model';
 import { RealizedLine } from './realized-text';
 
 interface MoneyCellProps {
@@ -51,17 +52,35 @@ export function VerdictsCell({ row }: { row: RcaPortfolioRowView }) {
   const { number } = useNumberFormat();
   const parts = verdictParts(row.effectiveness, number);
   return (
-    <span className={parts.length === 0 ? 'text-muted-foreground' : 'text-xs'} data-testid="portfolio-verdicts">
+    <span className={parts.length === 0 ? 'text-muted-foreground' : undefined} data-testid="portfolio-verdicts">
       {parts.length === 0 ? NO_COUNTS : <CountParts parts={parts} />}
     </span>
   );
 }
 
-/** Realized difference per measure, sign as sent (ruling 23.8); "Not evaluated" until an action has a measured verdict. */
+/** Why the row shows no realised figure yet (owner P03 D14), on its hover. */
+function notVerifiableReason(count: number, number: (value: number) => string): string {
+  const actions = count === 1 ? 'action reads' : 'actions read';
+  return `${number(count)} ${actions} “Not enough evidence yet”: no realized difference until the verdict is Effective or Not effective`;
+}
+
+/**
+ * Realized difference per measure, the word carrying the sign (ruling 23.8, F3b). "Not verifiable yet" while an action of
+ * the row reads "Not enough evidence yet" (owner P03 D14, as the investigation's outcome): never a figure without a
+ * verified basis. "Not evaluated" until an action has a measured verdict.
+ */
 export function RealizedCell({ row }: { row: RcaPortfolioRowView }) {
+  const { number } = useNumberFormat();
+  if (!realizedVerifiable(row)) {
+    return (
+      <span tabIndex={0} className="text-muted-foreground" title={notVerifiableReason(row.effectiveness.insufficientEvidence, number)} data-testid="portfolio-not-verifiable">
+        {NOT_VERIFIABLE}
+      </span>
+    );
+  }
   if (row.realized.length === 0) return <span className="text-muted-foreground">Not evaluated</span>;
   return (
-    <span className="inline-flex flex-col items-end text-xs" data-testid="portfolio-realized">
+    <span className="inline-flex flex-col items-end" data-testid="portfolio-realized">
       {row.realized.map((entry) => (
         <RealizedLine key={entry.metric} entry={entry} />
       ))}
