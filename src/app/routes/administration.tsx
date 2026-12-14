@@ -29,6 +29,7 @@ const StandbyEquipment = lazyNamedWithPreload(() => import('@/features/master-da
 const StandbyImport = lazyNamedWithPreload(() => import('@/features/master-data/reliability/standby/standby-import-page'), 'StandbyImportPage');
 const UnitImpactRules = lazyNamedWithPreload(() => import('@/features/master-data/reliability/impact-rules/unit-impact-rules-page'), 'UnitImpactRulesPage');
 const WorkOrders = lazyNamedWithPreload(() => import('@/features/master-data/reliability/work-orders/work-orders-page'), 'WorkOrdersPage');
+const WorkOrderImport = lazyNamedWithPreload(() => import('@/features/master-data/reliability/work-orders/work-order-import-page'), 'WorkOrderImportPage');
 /** Codes and declarative admin rules (plan 3.8): libraries, code pages, rule pages. */
 const CodesAdmin = lazyNamedWithPreload(() => import('@/features/codes-admin/codes-admin-page'), 'CodesAdminPage');
 const CodeDetail = lazyNamedWithPreload(() => import('@/features/codes-admin/codes/code-detail-page'), 'CodeDetailPage');
@@ -100,8 +101,10 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/master-data/standby-equipment', element: <StandbyEquipment />, preload: StandbyEquipment.preload },
   { path: '/master-data/standby-equipment/import', element: <StandbyImport />, preload: StandbyImport.preload },
   { path: '/master-data/unit-impact-rules', element: <UnitImpactRules />, preload: UnitImpactRules.preload },
-  // page 26 ruling 20: the refusal names the menu section (eyebrow, no breadcrumb); who may open the page is unchanged
-  { path: '/master-data/work-orders', element: <WorkOrders />, preload: WorkOrders.preload, gateEyebrow: 'Asset reliability' },
+  // page 26 ruling 20: the refusal names the menu section, Reliability (eyebrow, no breadcrumb); who may open the page is unchanged
+  { path: '/master-data/work-orders', element: <WorkOrders />, preload: WorkOrders.preload, gateEyebrow: 'Reliability' },
+  // owner 15 Dec 2026: the CMMS import on its own step page ("Work-order operations › Import operations")
+  { path: '/master-data/work-orders/import', element: <WorkOrderImport />, preload: WorkOrderImport.preload, gateEyebrow: 'Reliability' },
   // owner 12 Dec 2026: Unit state went with the `measurement` topic; an old link opens Production rules
   { path: '/master-data/unit-state', element: <Navigate to="/master-data/stop-policy" replace /> },
   { path: '/master-data/codes-rules', element: <CodesAdmin />, preload: CodesAdmin.preload },

@@ -18,11 +18,12 @@ const eyebrowOf = (path: string) => ROUTES.find((route) => route.path === path)?
 
 /** Pages 43–63 C-1: a refusal carries its section's eyebrow — Configuration (43–55), Administration (56–63; Connectivity moved there, owner 14 Dec). */
 describe('section eyebrows on the refusal pages', () => {
-  it('every /master-data route without its own reads "Configuration"; work orders keep "Asset reliability"', () => {
+  it('every /master-data route without its own reads "Configuration"; work orders and their import read "Reliability"', () => {
     const masterData = ROUTES.filter((route) => route.path.startsWith('/master-data'));
     expect(masterData.length).toBeGreaterThan(20);
-    for (const route of masterData.filter((entry) => entry.path !== '/master-data/work-orders')) expect(route.gateEyebrow, route.path).toBe('Configuration');
-    expect(eyebrowOf('/master-data/work-orders')).toBe('Asset reliability');
+    const workOrders = ['/master-data/work-orders', '/master-data/work-orders/import'];
+    for (const route of masterData.filter((entry) => !workOrders.includes(entry.path))) expect(route.gateEyebrow, route.path).toBe('Configuration');
+    for (const path of workOrders) expect(eyebrowOf(path), path).toBe('Reliability');
   });
 
   it('the other Configuration routes: setup guide, organizations and plants, valuation, profiles and calendars', () => {

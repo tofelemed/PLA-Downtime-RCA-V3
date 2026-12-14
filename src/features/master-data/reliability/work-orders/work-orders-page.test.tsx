@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -35,34 +35,27 @@ describe('Work-order operations (SME D10)', () => {
     actAs('SuperAdmin');
   });
 
-  it('lists the operations of one stop from the URL and imports a CMMS export', async () => {
-    const calls = stubV2Fetch((call: V2Call) => {
-      if (call.url.pathname.endsWith('/work-order-operations/import')) return jsonResponse(200, { total: 1, created: 1, updated: 0, linked: 1 });
-      if (call.url.pathname.endsWith('/work-order-operations')) return jsonResponse(200, listPage([OPERATION]));
-      return undefined;
-    });
+  it('lists the operations of one stop from the URL; writers open the import from the card head', async () => {
+    const calls = stubV2Fetch((call: V2Call) => (call.url.pathname.endsWith('/work-order-operations') ? jsonResponse(200, listPage([OPERATION])) : undefined));
     actAs('reliability_engineer');
     wrap(<WorkOrdersPage />, '/master-data/work-orders?eventId=e1');
     const table = await screen.findByRole('table', { name: 'Work-order operations' });
-    await waitFor(() => expect(within(table).getByText('4000123 / 0020')).toBeInTheDocument());
-    expect(within(table).getByText(/Seal kit from store/)).toBeInTheDocument();
+    await waitFor(() => expect(within(table).getByText('4000123')).toBeInTheDocument());
+    expect(within(table).getByText('Seal kit from store')).toBeInTheDocument();
     expect(calls.find((c) => c.url.pathname.endsWith('/work-order-operations'))?.url.searchParams.getAll('eventIds')).toEqual(['e1']);
-    const panel = screen.getByTestId('work-orders-import');
-    fireEvent.change(within(panel).getByRole('textbox'), { target: { value: '[{"workOrderId":"4000123","operationId":"0020","kind":"repair","startedAt":"2026-10-01T10:00:00Z","assetCode":"P-101"}]' } });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Import' }));
-    expect(await within(panel).findByText('Imported 1 operation: 1 new, 0 updated, 1 linked to a stop.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Import' })).toHaveAttribute('href', '/master-data/work-orders/import');
   });
 
-  it('has no explanatory paragraphs; the definitions sit in the help buttons and the table is compact', async () => {
+  it('has no explanatory paragraphs; the definitions sit in the one help button and the table is compact', async () => {
     stubV2Fetch((call: V2Call) => (call.url.pathname.endsWith('/work-order-operations') ? jsonResponse(200, listPage([OPERATION])) : undefined));
     actAs('reliability_engineer');
     wrap(<WorkOrdersPage />, '/master-data/work-orders');
     const table = await screen.findByRole('table', { name: 'Work-order operations' });
-    await waitFor(() => expect(within(table).getByText('4000123 / 0020')).toBeInTheDocument());
+    await waitFor(() => expect(within(table).getByText('4000123')).toBeInTheDocument());
     expect(screen.queryByText(/Maintenance operations from the CMMS/)).toBeNull();
     expect(screen.queryByText(/Rows upsert on work order/)).toBeNull();
     expect(screen.getByRole('button', { name: 'About this card: Operations' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About this card: Import the CMMS export' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: Import the CMMS export' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Operations' })).toBeInTheDocument();
     expect(within(table).getByText('Repair')).toBeInTheDocument();
     expect(within(table).queryByText(/\(active repair\)/)).toBeNull();
