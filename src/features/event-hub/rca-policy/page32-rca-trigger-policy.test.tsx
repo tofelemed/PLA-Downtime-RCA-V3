@@ -21,6 +21,8 @@ const UNIT = { id: 'u1', code: 'EXT-1', name: 'HDPE Extruder 1', siteId: null };
 let current: RcaPolicyVersion;
 let versions: RcaPolicyVersion[];
 let drafts: PolicyVersionView[];
+/** a SuperAdmin approved its own draft of the version in force (the plant-rule view's `selfDecided`) */
+let selfApproved: boolean;
 let calls: V2Call[];
 
 /** A plant-rule view of an RCA trigger version (`/policy-versions`). */
@@ -35,7 +37,7 @@ const ruleVersion = (policy: RcaPolicyVersion, over: Partial<PolicyVersionView> 
 const V3_DRAFT: RcaPolicyVersion = { ...HDPE_V3, state: 'proposed', approvedBy: null, approvedAt: null };
 
 function plantRuleReply(path: string): Response | undefined {
-  if (path.endsWith('/policy-versions/current')) return jsonResponse(200, { kind: 'rca_policy', unitId: null, inForce: ruleVersion(current), drafts });
+  if (path.endsWith('/policy-versions/current')) return jsonResponse(200, { kind: 'rca_policy', unitId: null, inForce: ruleVersion(current, { selfDecided: selfApproved }), drafts });
   if (path.endsWith('/policy-versions')) return jsonResponse(200, listPage(drafts));
   return undefined;
 }
@@ -97,6 +99,7 @@ beforeEach(() => {
   current = HDPE_V2;
   versions = [HDPE_V2, HDPE_V1];
   drafts = [];
+  selfApproved = false;
   calls = stubV2Fetch(reply);
   // the form's checkboxes measure their hidden input (Radix), which jsdom cannot
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -127,6 +130,16 @@ describe('page 32 (owner 14 Dec 2026): header, version card and Propose', () => 
       ['In force', 'Since 18 Oct 19:48'],
       ['Applies to', 'Whole plant'],
     ]);
+    expect(within(card).queryByTestId('rca-policy-self-approved')).toBeNull();
+  });
+
+  it('a self-approved version in force: one "!" on the version card with its line on hover, no paragraph (owner 14 Dec 2026)', async () => {
+    selfApproved = true;
+    renderPage();
+    await triggersCard();
+    const card = screen.getByTestId('rca-policy-version-card');
+    expect(await within(card).findByTestId('rca-policy-self-approved')).toHaveAccessibleName('Self-approved by a SuperAdmin');
+    expect(card).not.toHaveTextContent(/Separation of duties|Self-approved/);
   });
 
   it('the old address /events/rca-triggers opens the page at its new place, keeping scope and view', async () => {

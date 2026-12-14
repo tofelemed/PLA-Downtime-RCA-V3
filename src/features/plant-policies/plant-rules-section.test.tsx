@@ -11,6 +11,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 
 const { PlantRulesSection } = await import('./plant-rules-section');
+const { ACCOUNTING_RULES, CLOSE_RULES } = await import('./model/policy-kinds');
 
 /** The backend defaults (`monthCloseDefault()`, `RECONCILIATION_SLA_DEFAULT` …); month close with its legacy keys. */
 const BODIES: Readonly<Record<PlantPolicyKind, Record<string, unknown>>> = {
@@ -47,6 +48,11 @@ const version = (kind: PlantPolicyKind, over: Partial<PolicyVersionView> = {}): 
 const MC_DRAFT = version('month_close', { id: 'mc-2', version: 2, state: 'proposed', basedOnId: 'month_close-1', createdBy: 'sara-1', effectiveFrom: '2026-11-30T07:12:00.000Z', body: { ...BODIES.month_close, quantitiesCloseWorkingDay: 4 } });
 const USERS = [{ id: 'sara-1', name: 'Sara' }, { id: 'reza-1', name: 'Reza' }, { id: 'admin-1', name: 'Admin' }];
 
+/** The version badge's hover lines (owner 14 Dec 2026), shown on keyboard focus; the plant date's spaces read as plain ones. */
+const badgeDetails = async (kind: PlantPolicyKind) => {
+  within(card(kind)).getByRole('button', { name: /^v\d/ }).focus();
+  return [...(await screen.findByRole('tooltip')).querySelectorAll('p')].map((line) => line.textContent?.replace(/\s/g, ' '));
+};
 /** Each "dt — dd" row of a fact list, as the card reads aloud. */
 const factLines = (root: HTMLElement) => [...root.querySelectorAll('dt')].map((dt) => `${dt.textContent} — ${dt.nextElementSibling?.textContent ?? ''}`);
 const card = (kind: PlantPolicyKind) => screen.getByTestId(`plant-rule-${kind}`);
@@ -69,7 +75,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
         <MemoryRouter>
-          <PlantRulesSection />
+          <PlantRulesSection kinds={[...ACCOUNTING_RULES, ...CLOSE_RULES]} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -115,22 +121,25 @@ describe('Plant settings: Plant rules (6.1c)', () => {
   });
 
   describe('sara on Plant settings', () => {
-    it('sees the seven plant-rule cards', async () => {
+    it('sees the six plant-rule cards; RCA triggers live on the RCA library (owner 14 Dec 2026)', async () => {
       actAs('production_accountant', 'sara-1');
       renderSection();
-      for (const title of ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'RCA triggers', 'Work reminders']) {
-        expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+      for (const title of ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'Work reminders']) {
+        expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
       }
+      expect(screen.queryByRole('heading', { name: 'RCA triggers' })).toBeNull();
     });
 
-    it('Month close shows its working-day deadlines and "Built-in default" when nobody signed it off', async () => {
+    it('Month close shows only its rules; the version is one badge, "v1 · Built-in default" when nobody signed it off (owner 14 Dec 2026)', async () => {
       actAs('production_accountant', 'sara-1');
       renderSection();
       const facts = await within(card('month_close')).findByTestId('policy-facts');
       const lines = factLines(facts).join('\n');
       expect(lines).toMatch(/Quantities close — working day 3/i);
       expect(lines).toMatch(/Finance sign-off — working day 5/i);
-      expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Built-in default');
+      expect(lines).not.toMatch(/Version|Approved by/);
+      expect(within(card('month_close')).getByTestId('policy-version')).toHaveTextContent('v1 · Built-in default');
+      expect(await badgeDetails('month_close')).toEqual(['In force from the start', 'Approved by System']);
     });
   });
 
@@ -171,8 +180,8 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url.pathname).toBe('/api/v2/policy-versions/mc-2/approve');
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
-    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Signed off'));
-    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-approver')).toHaveTextContent('Reza'));
+    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-version')).toHaveTextContent('v2 · Signed off'));
+    await waitFor(async () => expect(await badgeDetails('month_close')).toEqual(['In force since 30 Nov 10:42', 'Approved by Reza · 30 Nov 11:12']));
     expect(within(card('month_close')).queryByTestId('self-decision-badge')).toBeNull();
   });
 
@@ -190,7 +199,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       actAs('operator', 'omid-1');
       renderSection();
       expect(await within(card('month_close')).findByTestId('policy-facts')).toBeInTheDocument();
-      await waitFor(() => expect(screen.getAllByTestId('policy-facts')).toHaveLength(7));
+      await waitFor(() => expect(screen.getAllByTestId('policy-facts')).toHaveLength(6));
       for (const button of screen.getAllByTestId('policy-new-version')) expect(button).toBeDisabled();
     });
   });
@@ -244,17 +253,6 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       expect(within(form).getAllByRole('switch')).toHaveLength(1);
     });
 
-    it('RCA triggers links to its own page and has no "New version" for anyone', async () => {
-      for (const [role, id] of [['manager_approver', 'reza-1'], ['SuperAdmin', 'admin-1']] as const) {
-        actAs(role, id);
-        const view = renderSection();
-        const rca = card('rca_policy');
-        await within(rca).findByTestId('policy-facts');
-        expect(within(rca).getByTestId('policy-edit-link')).toHaveAttribute('href', '/master-data/rca/triggers');
-        expect(within(rca).queryByTestId('policy-new-version')).toBeNull();
-        view.unmount();
-      }
-    });
   });
 
   describe('SuperAdmin (N3 revised)', () => {
@@ -266,13 +264,13 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       expect(within(card('month_close')).queryByTestId('policy-waiting')).toBeNull();
     });
 
-    it('a self-approved version in force reads "Approved by Admin" with the self-approval badge', async () => {
+    it('a self-approved version in force: "Approved by Admin" and one self-approval line on the badge’s hover, no paragraph (owner 14 Dec 2026)', async () => {
       current.month_close.inForce = version('month_close', { createdBy: 'admin-1', approvedBy: 'admin-1', approvedAt: '2026-11-30T07:12:00.000Z', signedOff: true, selfDecided: true });
       actAs('production_accountant', 'sara-1');
       renderSection();
-      const line = await within(card('month_close')).findByTestId('policy-approver');
-      await waitFor(() => expect(line).toHaveTextContent('Admin'));
-      expect(within(line).getByTestId('self-decision-badge')).toHaveTextContent('Self-approved (SuperAdmin)');
+      await waitFor(() => expect(within(card('month_close')).getByTestId('policy-version')).toHaveTextContent('v1 · Signed off'));
+      await waitFor(async () => expect(await badgeDetails('month_close')).toEqual(['In force from the start', 'Approved by Admin · 30 Nov 10:42', 'Self-approved by a SuperAdmin']));
+      expect(within(card('month_close')).queryByTestId('self-decision-badge')).toBeNull();
     });
   });
 
@@ -280,9 +278,8 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     current.month_close.inForce = version('month_close', { approvedBy: null, approvedByService: 'migration', approvedAt: '2026-11-29T00:00:00.000Z' });
     actAs('production_accountant', 'sara-1');
     renderSection();
-    const line = await within(card('month_close')).findByTestId('policy-approver');
-    expect(line).toHaveTextContent('System (migration)');
-    expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Built-in default');
+    expect(await within(card('month_close')).findByTestId('policy-version')).toHaveTextContent('v1 · Built-in default');
+    expect(await badgeDetails('month_close')).toEqual(['In force from the start', 'Approved by System (migration) · 29 Nov 03:30']);
   });
 
   it('a new plant: no version in force, the seeded template draft is listed and reza approves it (6.3a, N4)', async () => {
@@ -298,21 +295,22 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     const month = card('month_close');
     expect(await within(month).findByTestId('policy-not-in-force')).toHaveAccessibleName(/not configured/);
     expect(within(month).getByTestId('policy-pending')).toHaveTextContent('Version 1 — awaiting approval');
+    expect(within(month).getByTestId('policy-version')).toHaveTextContent('v1 · Awaiting approval');
     expect(within(month).getByTestId('policy-new-version')).toBeDisabled();
     fireEvent.click(within(month).getByTestId('policy-approve'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v2/policy-versions/mc-seed/approve')).toBe(true));
-    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Signed off'));
+    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-version')).toHaveTextContent('v1 · Signed off'));
     expect(within(card('month_close')).queryByTestId('policy-not-in-force')).toBeNull();
   });
 
-  it('M4 / M5: a unit’s adopted tolerance draft waits on the plant-wide card, named by its unit under an h3, and reza approves it', async () => {
+  it('M4 / M5: a unit’s adopted tolerance draft waits on the plant-wide card, named by its unit under an h4 (the card is an h3 in its group), and reza approves it', async () => {
     const adopted = version('reconciliation_tolerance', { id: 'tol-u2', unitId: 'unit-1', version: 2, state: 'proposed', basedOnId: 'reconciliation_tolerance-unit-1', createdBy: 'sara-1', effectiveFrom: '2026-12-07T08:00:00.000Z', body: { ...BODIES.reconciliation_tolerance, mode: 'absolute', value: 2 } });
     unitDrafts = { reconciliation_tolerance: [adopted] };
     actAs('manager_approver', 'reza-1');
     renderSection();
     const tolerance = card('reconciliation_tolerance');
     const list = await within(tolerance).findByTestId('policy-unit-pending-list');
-    expect(await within(list).findByRole('heading', { level: 3, name: 'Version 2 for EX-01 — awaiting approval' })).toBeInTheDocument();
+    expect(await within(list).findByRole('heading', { level: 4, name: 'Version 2 for EX-01 — awaiting approval' })).toBeInTheDocument();
     expect(within(list).getByTestId('policy-pending')).toHaveAttribute('data-stale', 'false');
     fireEvent.click(within(list).getByTestId('policy-approve'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v2/policy-versions/tol-u2/approve')).toBe(true));

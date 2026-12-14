@@ -38,14 +38,24 @@ describe('PLA cadence card (4.10b, F10)', () => {
     Object.assign(world, { caps: { canEditLossAccounting: false, canApproveLossAccounting: false, isSuperAdmin: false }, userId: 'user-reza', rows: [...EXT1_CADENCE_VIEWS], requested: [], decided: [] });
   });
 
-  it('a reader with neither capability sees the unit, its mode today and its timeline; Propose change closed', () => {
+  it('a reader with neither capability sees the unit and only its mode today; Propose change closed (owner 14 Dec 2026)', () => {
     render(<CadenceCard />);
     expect(within(unitRow()).getByText('Extruder1')).toBeInTheDocument();
     expect(within(unitRow()).getByTestId('cadence-mode')).toHaveTextContent('Declared · per day');
-    expect(within(unitRow()).getByTestId('cadence-timeline')).toHaveTextContent('Per shift from 1 Nov 2026 · per day 4 Nov 2026 · per shift from 5 Nov 2026 (Today: per day)');
-    // owner 14 Dec 2026: "Propose change" stays in the card head, closed with its reason; no decision buttons
-    expect(screen.getAllByRole('button').filter((button) => !button.hasAttribute('disabled')).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: PLA cadence']);
+    expect(unitRow()).not.toHaveTextContent('Nov 2026');
+    // "?", then "History" and "Propose change" in the card head, the latter closed with its reason; no decision buttons
+    expect(screen.getAllByRole('button').filter((button) => !button.hasAttribute('disabled')).map((button) => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['About this card: PLA cadence', 'History']);
     expect(screen.getByRole('button', { name: 'Change PLA cadence' })).toBeDisabled();
+  });
+
+  it('History opens each unit’s dated cadence as From · Cadence, newest first (owner 14 Dec 2026)', async () => {
+    render(<CadenceCard />);
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    const dialog = await screen.findByRole('dialog', { name: 'PLA cadence history' });
+    const unit = within(dialog).getByTestId('cadence-history-unit');
+    expect(within(unit).getByRole('heading', { name: 'Extruder1' })).toBeInTheDocument();
+    const cells = within(unit).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent?.replace(/\s/g, ' ')));
+    expect(cells).toEqual([['5 Nov 2026', 'Per shift'], ['4 Nov 2026', 'Per day'], ['1 Nov 2026', 'Per shift']]);
   });
 
   it('a writer (sara) sends exactly the DTO keys', async () => {

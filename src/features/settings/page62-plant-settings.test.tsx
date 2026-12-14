@@ -34,6 +34,11 @@ const valueOf = (scope: HTMLElement, term: string) => {
   return label.nextElementSibling as HTMLElement;
 };
 const EPOCH = '1970-01-01T00:00:00.000Z';
+/** The hover lines of a card's version badge (owner 14 Dec 2026), shown on keyboard focus; plant-date spaces as plain ones. */
+const badgeDetails = async (scope: HTMLElement) => {
+  within(scope).getByRole('button', { name: /^v\d/ }).focus();
+  return [...(await screen.findByRole('tooltip')).querySelectorAll('p')].map((line) => line.textContent?.replace(/\s/g, ' '));
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -41,25 +46,33 @@ afterEach(() => {
 });
 
 describe('page 62: Loss accounting rules (split from Plant settings 10 Dec 2026)', () => {
-  it('Loss accounting rules: Loss accounting, the PLA cadence (4.10b), the seven plant rules (P6); each with one help button', async () => {
+  it('Loss accounting rules: two groups — Accounting, then Close & follow-up; "?" only on the cards with a formula or hard rule; RCA triggers left for the RCA library (owner 14 Dec 2026)', async () => {
     show('SuperAdmin');
-    const rules = ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'RCA triggers', 'Work reminders'];
-    const order = ['Loss accounting', 'PLA cadence', ...rules];
-    for (const title of order) {
-      expect(within(await card(title)).getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+    const accounting = ['Loss accounting', 'PLA cadence', 'Tolerance and coding gates', 'Coverage gate', 'OEE rules'];
+    const close = ['Month close', 'Reconciliation deadlines', 'Work reminders'];
+    const withHelp = ['Loss accounting', 'PLA cadence', 'Tolerance and coding gates', 'Coverage gate', 'Month close'];
+    for (const title of [...accounting, ...close]) {
+      const help = within(await card(title)).queryByRole('button', { name: `About this card: ${title}` });
+      expect(Boolean(help), title).toBe(withHelp.includes(title));
     }
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Accounting', 'Close & follow-up']);
+    const titlesOf = (group: string) => within(screen.getByRole('region', { name: group })).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
     // UI review 62.3: the card with accounting weight comes first
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(order);
+    expect(titlesOf('Accounting').filter((title) => accounting.includes(title ?? ''))).toEqual(accounting);
+    expect(titlesOf('Close & follow-up')).toEqual(close);
+    expect(screen.queryByRole('heading', { name: 'RCA triggers' })).toBeNull();
     expect(await card('Loss accounting')).toHaveAttribute('id', 'loss-accounting');
   });
 
-  it('loss accounting: the facts of the version in force and since when; its help has the tolerance and the cross-check', async () => {
+  it('loss accounting: the rules in force as rows, the version and since when on the head badge; its help has the tolerance formula', async () => {
     show('SuperAdmin');
     const loss = await card('Loss accounting');
     const facts = await within(loss).findByTestId('loss-in-force');
     for (const text of ['Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
-    // UI review 62.4: the version is a row of the same list
-    expect(valueOf(facts, 'Version')).toHaveTextContent('2 · in force since 27 Oct 00:00');
+    // owner 14 Dec 2026: the version is one badge in the head, when and who on its hover; the card lists only the rules
+    expect(within(facts).queryByText('Version', { selector: 'dt' })).toBeNull();
+    await waitFor(() => expect(within(loss).getByTestId('loss-version-badge')).toHaveTextContent('v2 · Signed off'));
+    expect(await badgeDetails(loss)).toEqual(['In force since 27 Oct 00:00', 'Approved by Reza · 26 Oct 14:30']);
     await waitFor(() => expect(facts).toHaveTextContent('HDPE grade A'));
     // P4 4.2b: no accounting period or unit; each unit's PLA cadence decides
     for (const text of ['Accounting period', 'Accounting unit', 'HDPE Extruder 1']) expect(facts).not.toHaveTextContent(text);
@@ -68,21 +81,23 @@ describe('page 62: Loss accounting rules (split from Plant settings 10 Dec 2026)
     expect(valueOf(facts, 'Stops cross-check')).toHaveTextContent('On');
     fireEvent.click(within(loss).getByRole('button', { name: 'About this card: Loss accounting' }));
     const help = await screen.findByRole('dialog', { name: 'About loss accounting' });
-    expect(help).toHaveTextContent('Stops cross-check');
-    // each fact once: the values in force are the rows, the help explains the terms
+    // owner 14 Dec 2026: the "?" holds the formula only; the values in force are the rows
+    expect(help).toHaveTextContent('Identity tolerance');
     expect(help).not.toHaveTextContent('t in force');
   });
 
-  it('the seeded default reads "in force from the start", never 1970, in the card and in Versions (UI review 62.2)', async () => {
+  it('the seeded default reads "In force from the start", never 1970, on the badge and in Versions (UI review 62.2)', async () => {
     const replaced = version({ id: 'v1', version: 1, inForce: false, effectiveFrom: EPOCH, basedOnId: null });
     show('SuperAdmin', 'user-1', { inForce: { ...IN_FORCE, policyId: 'v1', version: 1, effectiveFrom: EPOCH, policy: DECLARED }, versions: [version({}), replaced] });
     const loss = await card('Loss accounting');
-    const facts = await within(loss).findByTestId('loss-in-force');
-    expect(valueOf(facts, 'Version')).toHaveTextContent('1 · in force from the start');
+    await within(loss).findByTestId('loss-in-force');
+    await waitFor(() => expect(within(loss).getByTestId('loss-version-badge')).toHaveTextContent('v1 ·'));
+    expect((await badgeDetails(loss))[0]).toBe('In force from the start');
     fireEvent.click(within(loss).getByTestId('loss-versions-toggle'));
-    const rows = within(await within(loss).findByTestId('loss-versions')).getAllByTestId('loss-version');
+    const rows = within(await screen.findByTestId('loss-versions')).getAllByTestId('loss-version');
     expect(rows[1]).toHaveTextContent('From the start');
     expect(loss).not.toHaveTextContent('1970');
+    expect(screen.getByTestId('loss-versions-dialog')).not.toHaveTextContent('1970');
   });
 
   it('a proposed version shows open with "Proposed" in info with its glyph, as the inbox; reza decides on its approval page (UI review 62.8, owner D28, fix round 6)', async () => {
@@ -111,7 +126,7 @@ describe('page 62: Loss accounting rules (split from Plant settings 10 Dec 2026)
     show('SuperAdmin');
     const loss = await card('Loss accounting');
     fireEvent.click(await within(loss).findByTestId('loss-versions-toggle'));
-    const list = await within(loss).findByTestId('loss-versions');
+    const list = await screen.findByTestId('loss-versions');
     const rows = within(list).getAllByTestId('loss-version');
     expect(rows).toHaveLength(VERSIONS.length);
     const inForce = within(rows[1]).getByText('In force').closest('[data-tone]') as HTMLElement;

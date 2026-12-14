@@ -1,13 +1,14 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/features/ux-kit/controls/button';
-import { LOSS_ACCOUNTING_RULES_PATH } from '@/features/master-data/components/master-data-sections';
+import { LOSS_ACCOUNTING_RULES_PATH, RCA_TRIGGERS_PATH } from '@/features/master-data/components/master-data-sections';
 import { useCrumbReach } from '../page-layout/crumb-reach';
 import { isPolicyNotApproved } from './policy-not-approved';
 
 const RULES_LABEL = 'Open Loss accounting rules';
-const PLANT_RULE_CARDS = new Set(['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'rca_policy', 'work_reminders']);
-/** The rules signed off outside the Plant rules cards, and the page that holds each. */
+const PLANT_RULE_CARDS = new Set(['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'work_reminders']);
+/** The rules signed off outside the Plant rules cards, and the page that holds each (RCA triggers: the RCA library, owner 14 Dec 2026). */
 const RULE_PAGES: Record<string, { href: string; label: string }> = {
+  rca_policy: { href: RCA_TRIGGERS_PATH, label: 'Open RCA triggers' },
   loss_accounting: { href: `${LOSS_ACCOUNTING_RULES_PATH}#loss-accounting`, label: RULES_LABEL },
   valuation_basis: { href: '/finance?tab=policies', label: 'Open Valuation' },
 };

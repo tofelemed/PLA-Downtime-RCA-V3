@@ -7,18 +7,20 @@ import type { UnitPeriodGrainView } from '@/api/v2/types/unit-cadence';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Section } from '@/features/ux-kit/page-layout';
 import { CardEditButton } from '../card-edit-button';
-import { CardHeadEnd } from '../card-head-end';
 import { useUnitNames } from '../loss-accounting/use-unit-names';
 import { cadenceHelp } from '../settings-help';
-import { cadenceTimeline, modeLabel } from './cadence-model';
+import { CadenceHistoryDialog } from './cadence-history-dialog';
+import { modeLabel } from './cadence-model';
 import { CadenceRequestDecision } from './cadence-request-decision';
 import { CadenceRequestDialog, type CadenceUnit } from './cadence-request-form';
-import { CadenceTimeline } from './cadence-timeline';
 
 const TITLE = 'PLA cadence';
 const CANNOT_REQUEST = 'Only the plant or integration administrator or production accounting can propose a cadence.';
+/** a unit whose mode today the server does not give (no approved loss accounting or calendar for it) */
+const NOT_SET = 'Not set';
 
 /** Open requests of a unit, one entry per request (a request may hold several rows). */
 function openRequests(rows: readonly UnitPeriodGrainView[]): UnitPeriodGrainView[][] {
@@ -27,21 +29,19 @@ function openRequests(rows: readonly UnitPeriodGrainView[]): UnitPeriodGrainView
   return [...byRequest.values()];
 }
 
-/** One unit as a label/value row: its name, then its mode today (the server's unit block, F10), its cadence and its open requests. */
+/** One unit as a label/value row (owner 14 Dec 2026): its name, its mode today (the server's unit block, F10), its open requests. */
 function CadenceUnitRow({ unit }: { unit: CadenceUnit }) {
   const grains = useUnitPeriodGrains(unit.id);
   const inForce = useLossAccountingInForce(unit.id);
-  const rows = grains.data?.items ?? [];
   const block = inForce.data?.unit ?? null;
-  const segments = cadenceTimeline(rows, block?.cadenceRowId ?? null);
+  const requests = openRequests(grains.data?.items ?? []);
   return (
     <li className="grid gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr]" data-testid="cadence-unit">
       <span className="text-muted-foreground">{unit.name}</span>
       <div className="min-w-0 space-y-2">
-        {block && <p data-testid="cadence-mode">{modeLabel(block)}</p>}
+        <p data-testid="cadence-mode">{block ? modeLabel(block) : inForce.isLoading ? null : NOT_SET}</p>
         <DataState state={dataStateOf(grains)} error={grains.error} onRetry={() => void grains.refetch()}>
-          <CadenceTimeline segments={segments} />
-          {openRequests(rows).map((request) => (
+          {requests.map((request) => (
             <CadenceRequestDecision key={request[0].requestId} rows={request} />
           ))}
         </DataState>
@@ -63,21 +63,27 @@ function useCadenceUnits(): { units: CadenceUnit[]; query: ReturnType<typeof use
 }
 
 /**
- * Loss accounting rules, "PLA cadence" (P4 4.10b, F10; owner 14 Dec 2026): one label/value row per unit with whether
- * it is accounted per shift or per day and from when, and the mode that applies today. "Propose change" at the end of
- * the head opens the request dialog for loss accounting writers (closed with the reason for everyone else); approvers
- * decide open requests in the unit's row (never their own).
+ * Loss accounting rules, "PLA cadence" (P4 4.10b, F10; owner 14 Dec 2026): one label/value row per unit with the mode
+ * that applies today ("Declared · per shift"); "History" in the head opens every unit's dated stretches, and "Propose
+ * change" the request dialog for loss accounting writers (closed with the reason for everyone else); approvers decide
+ * open requests in the unit's row (never their own).
  */
-export function CadenceCard() {
+export function CadenceCard({ className }: { className?: string }) {
   const { units, query } = useCadenceUnits();
   const { canEditLossAccounting } = useCapabilities();
   const [changing, setChanging] = useState(false);
+  const [listing, setListing] = useState(false);
   const ready = units.length > 0;
-  const propose = ready ? (
-    <CardEditButton text="Propose change" label="Change PLA cadence" blockedReason={canEditLossAccounting ? null : CANNOT_REQUEST} onClick={() => setChanging(true)} testId="cadence-change" />
+  const actions = ready ? (
+    <>
+      <Button size="sm" variant="secondary" onClick={() => setListing(true)} data-testid="cadence-history">
+        History
+      </Button>
+      <CardEditButton text="Propose change" label="Change PLA cadence" blockedReason={canEditLossAccounting ? null : CANNOT_REQUEST} onClick={() => setChanging(true)} testId="cadence-change" />
+    </>
   ) : undefined;
   return (
-    <Section framed id="pla-cadence" title={TITLE} actions={<CardHeadEnd title={TITLE} help={cadenceHelp()}>{propose}</CardHeadEnd>} attributes={{ 'data-testid': 'plant-pla-cadence' }}>
+    <Section framed id="pla-cadence" title={TITLE} headingLevel={3} className={className} help={cadenceHelp()} actionsBesideHelp actions={actions} attributes={{ 'data-testid': 'plant-pla-cadence' }}>
       <DataState state={dataStateOf(query, { isEmpty: !ready })} error={query.error} onRetry={() => void query.refetch()} detail="No unit has an approved profile yet.">
         <ul className="divide-y divide-border text-sm">
           {units.map((unit) => (
@@ -85,6 +91,7 @@ export function CadenceCard() {
           ))}
         </ul>
       </DataState>
+      {listing && <CadenceHistoryDialog units={units} onClose={() => setListing(false)} />}
       {changing && <CadenceRequestDialog units={units} onClose={() => setChanging(false)} />}
     </Section>
   );

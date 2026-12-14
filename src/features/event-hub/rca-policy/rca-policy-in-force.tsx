@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
+import { usePolicyCurrent } from '@/api/v2/queries/plant-policies';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { PendingPolicyVersions } from '@/features/plant-policies/pending-policy-versions';
 import { Button } from '@/features/ux-kit/controls/button';
 import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
 import { Section } from '@/features/ux-kit/page-layout';
+import { SELF_APPROVED_LINE } from '@/features/ux-kit/self-decision-kind';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { PolicyFactList } from './policy-fact-list';
 import { PolicyRuleCards, type ProposeOf } from './policy-rule-cards';
@@ -40,6 +43,17 @@ function VersionFacts({ policy, scope }: { policy: RcaPolicyVersion; scope: Poli
   );
 }
 
+/**
+ * The version card's "!" when a SuperAdmin approved its own draft (owner 14 Dec 2026: one line on hover, no paragraph): the flag is the server's, on the plant-rule view of the
+ * same version (`policy-versions/current`, the read the pending drafts below already make).
+ */
+function SelfApprovedNotice({ policy }: { policy: RcaPolicyVersion }) {
+  const current = usePolicyCurrent('rca_policy', policy.unitId);
+  const inForce = current.data?.inForce;
+  if (!inForce || inForce.id !== policy.id || !inForce.selfDecided) return null;
+  return <WarnGlyph text={SELF_APPROVED_LINE} testId="rca-policy-self-approved" />;
+}
+
 export interface InForceViewProps {
   policy: RcaPolicyVersion;
   scope: PolicyScope;
@@ -62,7 +76,14 @@ export function InForceView({ policy, scope, onScope }: InForceViewProps) {
   );
   return (
     <div className="space-y-4">
-      <Section framed title="Version in force" titleAside={<ScopeSelect scope={scope} onChange={onScope} />} actions={history} attributes={{ 'data-testid': 'rca-policy-version-card' }}>
+      <Section
+        framed
+        title="Version in force"
+        titleAside={<ScopeSelect scope={scope} onChange={onScope} />}
+        notices={<SelfApprovedNotice policy={policy} />}
+        actions={history}
+        attributes={{ 'data-testid': 'rca-policy-version-card' }}
+      >
         <VersionFacts policy={policy} scope={scope} />
       </Section>
       <PendingPolicyVersions kind="rca_policy" unitId={scope.unitId} headingLevel={2} />

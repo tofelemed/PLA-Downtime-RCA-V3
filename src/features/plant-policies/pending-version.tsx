@@ -14,19 +14,24 @@ function changedFacts(draft: readonly PolicyFact[], inForce: readonly PolicyFact
   return draft.filter(([term, value]) => current.get(term) !== value);
 }
 
+/** The heading level of a pending draft, one below its host's. */
+export type PendingHeadingLevel = 2 | 3 | 4;
+
+const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4' } as const;
+
 export interface PendingVersionProps {
   version: PolicyVersionView;
   inForceFacts: readonly PolicyFact[];
   stale: boolean;
   /** the unit a unit-scoped draft applies to, named on a plant-wide card (review M4) */
   unitName?: string;
-  /** the host's next heading level: 3 inside a framed section (h2), 2 directly under the page title (review M5) */
-  headingLevel?: 2 | 3;
+  /** the host's next heading level: 3 inside a framed section (h2), 4 inside a grouped card (h3), 2 directly under the page title (review M5) */
+  headingLevel?: PendingHeadingLevel;
 }
 
 /** One pending draft: what it changes against the version in force, who drafted it, and its decisions. */
 export function PendingVersion({ version, inForceFacts, stale, unitName, headingLevel = 3 }: PendingVersionProps) {
-  const Heading = headingLevel === 2 ? 'h2' : 'h3';
+  const Heading = HEADINGS[headingLevel];
   const factsOf = usePolicyFacts(version.kind);
   const users = useUserNames();
   const { timezone } = usePlantTimezone();
