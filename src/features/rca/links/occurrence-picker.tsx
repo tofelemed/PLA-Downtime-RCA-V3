@@ -8,6 +8,7 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { hasWindow, pickerWindow, type LinkPickerFilters } from '../model/link-picker';
 import { useRcaFormat } from '../use-rca-format';
 import { useUnitNames } from '../use-unit-names';
+import { plantWords } from './link-reason';
 import { LinkRowButton, type PickerProps } from './link-row-button';
 
 interface Context extends Pick<PickerProps, 'onLink' | 'busy' | 'linkedIds'> {
@@ -32,7 +33,7 @@ function stackedColumn(context: Context): DataTableColumn<RcaOccurrenceView> {
         lines={[
           { parts: [context.dateTime(row.startTime), context.unitName(row.unitId)], tone: 'strong' },
           { parts: [row.assetName ?? 'No asset', row.reasonName ?? 'Not coded'] },
-          { parts: row.description ? [row.description] : [] },
+          { parts: row.description ? [plantWords(row.description)] : [] },
           { parts: [plural(row.eventCount, 'event', 'events', context.number)], tone: 'muted' },
         ]}
         action={linkButton(row, context)}
@@ -48,7 +49,7 @@ function columnsOf(context: Context): DataTableColumn<RcaOccurrenceView>[] {
     { id: 'unit', header: 'Unit', cell: (row) => context.unitName(row.unitId) },
     { id: 'asset', header: 'Asset', cell: (row) => row.assetName ?? <span className="text-muted-foreground">No asset</span> },
     { id: 'reason', header: 'Reason', cell: (row) => row.reasonName ?? <span className="text-muted-foreground">Not coded</span> },
-    { id: 'description', header: 'Description', cell: (row) => <span className="line-clamp-2">{row.description ?? '—'}</span> },
+    { id: 'description', header: 'Description', cell: (row) => <span className="line-clamp-2">{row.description ? plantWords(row.description) : '—'}</span> },
     { id: 'events', header: 'Events', cell: (row) => context.number(row.eventCount), align: 'right' },
     {
       id: 'link',

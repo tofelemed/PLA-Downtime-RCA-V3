@@ -1,5 +1,9 @@
 import { EntityManager } from 'typeorm';
 import { RcaStatus, statusOf } from '../domain/rca/case-workflow';
+import {
+  rootCauseEvidenceFacts,
+  RootCauseEvidenceFacts,
+} from '../domain/rca/root-cause-evidence';
 import { RcaCause } from '../rca/entities/rca-cause.entity';
 import { RCA } from '../rca/rca.entity';
 import { RcaCaseCauseV2UpdateDto } from '../v2/rca/rca-case-causes-v2.dto';
@@ -80,4 +84,25 @@ export async function codedRootCauses(
     [rca.tenantId, rca.id],
   );
   return rows[0]?.n ?? 0;
+}
+
+/** D12 gate input: the typed root causes of the case checked against its evidence items. */
+export async function rootCauseEvidence(
+  manager: EntityManager,
+  rca: RCA,
+): Promise<RootCauseEvidenceFacts> {
+  const rows: Array<{ id: string; evidence_ids: string[] | null }> =
+    await manager.query(
+      `SELECT "id", "evidence_ids" FROM "rca_causes"
+        WHERE "tenant_id" = $1 AND "rca_id" = $2 AND "kind" = 'root'`,
+      [rca.tenantId, rca.id],
+    );
+  return rootCauseEvidenceFacts({
+    rootCauses: rows.map((row) => ({
+      id: row.id,
+      evidenceIds: row.evidence_ids,
+    })),
+    caseEvidenceIds: new Set(readEvidence(rca.evidence).map((item) => item.id)),
+    rootCause: rca.rootCause ?? null,
+  });
 }

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { actAs } from '@/test/acting-user';
-import { NOW } from '../page19-fixtures';
+import { CLOSED_CASE, NOW, readinessOf } from '../page19-fixtures';
 import { renderWorkspace, stubWorkspace } from '../page19-render';
-import { analysisAnswers, NO_ANALYSES } from './page19-analysis-fixtures';
+import { analysisAnswers, CAUSES, NO_ANALYSES } from './page19-analysis-fixtures';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -20,90 +20,121 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const card = (name: string) => screen.findByRole('region', { name });
-const helpButtons = (region: HTMLElement) => within(region).getAllByRole('button', { name: /^About this card: / });
+const card = (name: string) => screen.findByRole('region', { name }, { timeout: 15000 });
+const helpButtons = (region: HTMLElement) => within(region).queryAllByRole('button', { name: /^About this card: / });
 
-/** Opens the card's one help and returns its dialog. */
-async function openHelp(region: HTMLElement) {
-  fireEvent.click(helpButtons(region)[0]);
-  return screen.findByRole('dialog');
-}
+/** The readiness of the closed investigation with the server's method facts (P03 §8 item 23). */
+const readinessWith = (patch: Record<string, unknown>, rules: Record<string, unknown> = {}) => {
+  const base = readinessOf(CLOSED_CASE);
+  return [/\/rcas\/c1\/readiness$/, () => ({ ...base, ...patch, rules: { ...base.rules, ...rules } })] as [RegExp, () => unknown];
+};
 
-describe('page 19 phase D1: Analysis methods (ruling 23)', () => {
-  it('one help, the flat "Definition" link, nine tiles with their statuses, the logic-tree words', async () => {
-    stubWorkspace({ answers: analysisAnswers() });
+describe('P03 §8 item 23: the Methods card', () => {
+  it('nine tiles, no "?" and no descriptions on the tiles; the state comes from the server, "In progress" for a saved method it does not count', async () => {
+    stubWorkspace({ answers: [readinessWith({ methodsWithContent: ['fmea'] }), ...analysisAnswers()] });
     renderWorkspace('/rca/c1/analysis');
-    const methods = await card('Analysis methods');
-    expect(helpButtons(methods)).toHaveLength(1);
-    expect(within(methods).getByRole('link', { name: 'Definition' })).toHaveAttribute('href', '/rca/c1/definition');
-    expect(screen.queryByRole('link', { name: 'Case definition' })).toBeNull();
+    const methods = await card('Methods');
+    expect(helpButtons(methods)).toHaveLength(0);
     expect(within(screen.getByTestId('analysis-tools')).getAllByRole('link')).toHaveLength(9);
-    expect(screen.getByTestId('tool-logic-tree')).toHaveTextContent('Causes by category, with their evidence; a person confirms each one.');
-    await waitFor(() => expect(within(screen.getByTestId('tool-five-why')).getByTestId('tool-status')).toHaveTextContent('Saved'));
+    expect(screen.getByTestId('tool-logic-tree')).not.toHaveTextContent('Causes by category');
+    await waitFor(() => expect(within(screen.getByTestId('tool-fmea')).getByTestId('tool-status')).toHaveTextContent('Done'));
+    expect(within(screen.getByTestId('tool-five-why')).getByTestId('tool-status')).toHaveTextContent('In progress');
     expect(within(screen.getByTestId('tool-barrier')).getByTestId('tool-status')).toHaveTextContent('Not started');
-    const help = await openHelp(methods);
-    expect(within(help).getByRole('heading', { name: 'About analysis methods' })).toBeInTheDocument();
-    expect(help).toHaveTextContent('write the agreed root-cause narrative in the definition');
-    expect(help).toHaveTextContent('never block a save');
-    expect(help).not.toHaveTextContent(/case definition/i);
+    expect(within(methods).queryByTestId('method-required')).toBeNull();
+  });
+
+  it('"Required" where the class needs the method, "Required (one of n)" for a group; the missing method is the card\'s one "!" before accept', async () => {
+    const blocker = { code: 'METHOD_REQUIRED', field: 'methods', message: 'a 5-Why is required for this consequence class' };
+    stubWorkspace({
+      answers: [
+        readinessWith({ status: 'Analysis', investigation: { blockers: [blocker], advice: [] }, methodsWithContent: [] }, { methodGroups: [['five_why'], ['fishbone', 'logic_tree']] }),
+        ...analysisAnswers('Analysis', NO_ANALYSES),
+      ],
+    });
+    renderWorkspace('/rca/c1/analysis');
+    const methods = await card('Methods');
+    await waitFor(() => expect(within(screen.getByTestId('tool-five-why')).getByTestId('method-required')).toHaveTextContent(/^Required$/));
+    const group = within(screen.getByTestId('tool-fishbone')).getByTestId('method-required');
+    expect(group).toHaveTextContent('Required (one of 2)');
+    expect(group).toHaveAttribute('title', 'One of: Fishbone, Logic tree');
+    expect(within(screen.getByTestId('tool-fmea')).queryByTestId('method-required')).toBeNull();
+    expect(within(methods).getAllByTestId('warn-glyph')).toHaveLength(1);
+    expect(within(methods).getByTestId('warn-glyph')).toHaveAccessibleName('A 5-Why is required for this consequence class');
   });
 });
 
-describe('page 19 phase D1: Causes (ruling 31, Ask 3, Ask 5)', () => {
-  it('a framed card with one help; evidence names open their items; "No supporting evidence linked"; Retired is neutral', async () => {
+describe('P03 §8 item 24: the Causes card (D10, D12, D13)', () => {
+  it('a table, one value per cell, root causes first; cause-code names without codes; Retired is neutral; evidence by title', async () => {
     stubWorkspace({ answers: analysisAnswers() });
     renderWorkspace('/rca/c1/analysis');
     const causes = await card('Causes');
     expect(causes).toHaveAttribute('id', 'causes');
-    expect(helpButtons(causes)).toHaveLength(1);
-    const root = await screen.findByTestId('causes-root');
-    expect(within(root).getByRole('link', { name: 'Lubricant sample analysis LAB-OIL-EXT1-20261017' })).toHaveAttribute('href', '/rca/c1/evidence/ev-1');
-    expect(within(root).getByRole('link', { name: 'Gearbox trip record' })).toHaveAttribute('href', '/rca/c1/evidence/ev-2');
-    expect(within(screen.getByTestId('causes-contributing')).getByText('No supporting evidence linked')).toHaveClass('text-muted-foreground');
-    const retired = within(screen.getByTestId('causes-direct')).getByTestId('cause-code-retired');
+    expect(helpButtons(causes)).toHaveLength(0);
+    await within(causes).findByText(CAUSES[0].statement);
+    expect(within(causes).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Kind', 'Cause', 'Cause code', 'Evidence', 'Logic-tree nodes']);
+    const rows = within(causes).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(['Root cause', 'Direct cause', 'Contributing cause']);
+    expect(rows[0]).toHaveTextContent('Inspection plan did not detect progressive contamination');
+    expect(causes).not.toHaveTextContent('ME-INSPECTION-GAP');
+    expect(within(rows[0]).getByTestId('cause-evidence-links')).toHaveTextContent('Lubricant sample analysis LAB-OIL-EXT1-20261017, Gearbox trip record');
+    const retired = within(rows[1]).getByTestId('cause-code-retired');
     expect(retired).toHaveTextContent('Retired');
     expect(retired).toHaveAttribute('data-tone', 'neutral');
-    const help = await openHelp(causes);
-    expect(within(help).getByRole('heading', { name: 'About causes' })).toBeInTheDocument();
-    for (const part of ['What it shows', 'Locked', 'Cause codes', 'Two root-cause places', 'Not verified']) expect(within(help).getByRole('heading', { name: part })).toBeInTheDocument();
   });
 
-  it('in Closure review a neutral "Locked" badge says why on hover and focus; no add, edit or delete', async () => {
+  it('D12: a cause the server flags as unsupported reads "Not supported by evidence" (neutral)', async () => {
+    const flagged = CAUSES.map((cause) => ({ ...cause, supportedByEvidence: cause.id !== 'k1' }));
+    stubWorkspace({ answers: [[/\/rcas\/c1\/causes$/, () => flagged], ...analysisAnswers()] });
+    renderWorkspace('/rca/c1/analysis');
+    const causes = await card('Causes');
+    const label = await within(causes).findByTestId('cause-unsupported');
+    expect(label).toHaveTextContent('Not supported by evidence');
+    expect(label).toHaveAttribute('data-tone', 'neutral');
+    expect(within(causes).getAllByTestId('cause-unsupported')).toHaveLength(1);
+  });
+
+  it('in Closure review a neutral "Locked" badge says why on hover and focus; no add and rows do not open', async () => {
     stubWorkspace({ answers: analysisAnswers('Closure Review') });
     renderWorkspace('/rca/c1/analysis');
-    await screen.findByTestId('causes-root');
+    const causes = await card('Causes');
+    await within(causes).findByText(CAUSES[0].statement);
     const locked = screen.getByTestId('causes-locked');
     expect(locked).toHaveTextContent('Locked');
     expect(locked).toHaveAttribute('data-tone', 'neutral');
     expect(locked).toHaveAttribute('tabindex', '0');
-    expect(locked).toHaveAttribute('title', expect.stringMatching(/locked once closure is requested/));
     expect(locked).toHaveAccessibleDescription(/Causes are locked once closure is requested; they can be changed again if the closure is rejected\./);
-    expect(locked.querySelector('svg')).not.toBeNull();
     expect(screen.queryByTestId('add-cause')).toBeNull();
-    expect(screen.queryByTestId('edit-cause')).toBeNull();
-    expect(screen.queryByTestId('delete-cause')).toBeNull();
+    expect(within(causes).queryByRole('button', { name: /^Edit cause / })).toBeNull();
   });
 
-  it('an open investigation has no Locked badge and offers "Add cause" to a writer', async () => {
+  it('an open investigation offers "Add cause" (a dialog) and opens a cause in the edit dialog by its row', async () => {
     stubWorkspace({ answers: analysisAnswers('Analysis') });
     renderWorkspace('/rca/c1/analysis');
-    await screen.findByTestId('causes-root');
+    const causes = await card('Causes');
+    await within(causes).findByText(CAUSES[0].statement);
     expect(screen.queryByTestId('causes-locked')).toBeNull();
-    expect(screen.getByTestId('add-cause')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('add-cause'));
+    expect(await screen.findByRole('dialog', { name: 'Add cause' })).toBeInTheDocument();
+    expect(screen.getByTestId('save-cause')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(within(causes).getByText(CAUSES[2].statement));
+    const edit = await screen.findByRole('dialog', { name: 'Edit cause' });
+    expect(within(edit).getByLabelText(/^Statement/)).toHaveValue(CAUSES[2].statement);
+    expect(within(edit).getByTestId('delete-cause')).toBeInTheDocument();
   });
 });
 
-describe('page 19 phase D1: the tool frame (ruling 24)', () => {
-  it('"‹ All methods" above the card, one help, the save state in the head with the short date, said once', async () => {
+describe('P03 D16: the tool sub page', () => {
+  it('"<investigation> › 5-Why" with the investigation as the parent link; the save state beside the title, said once', async () => {
     stubWorkspace({ answers: analysisAnswers() });
     renderWorkspace('/rca/c1/analysis/five-why');
-    const tool = await screen.findByTestId('analysis-tool-card');
-    const back = screen.getByRole('link', { name: 'All methods' });
-    expect(back).toHaveAttribute('href', '/rca/c1/analysis');
-    expect(tool.contains(back)).toBe(false);
-    expect(back.compareDocumentPosition(tool) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(helpButtons(tool)).toHaveLength(1);
-    const head = within(tool).getByTestId('section-head');
+    await screen.findByTestId('analysis-tool-card');
+    const head = screen.getByTestId('sub-page-head');
+    expect(within(head).getByRole('heading', { level: 2, name: '5-Why' })).toBeInTheDocument();
+    expect(within(head).getByTestId('sub-page-parent')).toHaveAttribute('href', '/rca/c1/analysis');
+    expect(within(head).getByTestId('sub-page-parent')).toHaveTextContent(CLOSED_CASE.title);
+    expect(screen.queryByRole('link', { name: 'All methods' })).toBeNull();
     const state = await within(head).findByTestId('save-state');
     expect(state).toHaveTextContent('Saved');
     expect(state).toHaveAttribute('data-tone', 'success');
@@ -112,16 +143,17 @@ describe('page 19 phase D1: the tool frame (ruling 24)', () => {
     expect(screen.getAllByTestId('save-state')).toHaveLength(1);
   });
 
-  it('an open investigation: typing turns the head badge to "Unsaved changes"; the foot keeps the save button only', async () => {
+  it('an open investigation: typing turns the head badge to "Unsaved changes"; Save is in the head', async () => {
     stubWorkspace({ answers: analysisAnswers('Analysis') });
     renderWorkspace('/rca/c1/analysis/five-why');
     const tool = await screen.findByTestId('analysis-tool-card');
     fireEvent.change(await within(tool).findByLabelText('Problem statement'), { target: { value: 'Extruder stopped for an hour' } });
-    const head = within(tool).getByTestId('section-head');
+    const head = screen.getByTestId('sub-page-head');
     await waitFor(() => expect(within(head).getByTestId('save-state')).toHaveTextContent('Unsaved changes'));
     expect(within(head).getByTestId('save-state')).toHaveAttribute('data-tone', 'info');
     expect(screen.getAllByTestId('save-state')).toHaveLength(1);
-    expect(within(tool).getByTestId('save-tool')).toHaveTextContent('Save 5-Why');
+    expect(within(head).getByTestId('save-tool')).toHaveTextContent('Save 5-Why');
+    expect(within(tool).queryByTestId('save-tool')).toBeNull();
   });
 
   it('a tool nobody saved shows no save state in the head', async () => {
@@ -133,52 +165,41 @@ describe('page 19 phase D1: the tool frame (ruling 24)', () => {
   });
 });
 
-const TOOL_HELP: Array<[string, string, string, string[]]> = [
-  ['logic-tree', 'Logic tree', 'About logic tree', ['Confirmed root cause']],
-  ['event-diagram', 'Event diagram', 'About event diagram', ['Severity']],
-  ['timeline', 'Event timeline', 'About event timeline', ['Entries']],
-  ['five-why', '5-Why', 'About 5-Why', ['Depth', 'Refused root causes', 'Checklist']],
-  ['fishbone', 'Fishbone', 'About fishbone', ['Candidates']],
-  ['fmea', 'FMEA', 'About FMEA', ['Ratings', 'Scoring']],
-  ['fault-tree', 'Fault tree', 'About fault tree', ['Probability', 'Not computed']],
-  ['barrier', 'Barrier analysis', 'About barrier analysis', ['Barriers']],
-  ['change', 'Change analysis', 'About change analysis', ['Changes']],
-];
-
-describe('page 19 phase D1: one help per method (tool-help)', () => {
-  it.each(TOOL_HELP)('%s: one help titled in lower case with its parts', async (slug, name, title, parts) => {
+describe('P03 §6: a method keeps a "?" only for a formula or a hard rule', () => {
+  it.each(['logic-tree', 'event-diagram', 'timeline', 'fishbone', 'barrier', 'change'])('%s: no "?"', async (slug) => {
     stubWorkspace({ answers: analysisAnswers() });
     renderWorkspace(`/rca/c1/analysis/${slug}`);
-    const tool = await screen.findByTestId('analysis-tool-card');
-    expect(within(tool).getByRole('heading', { level: 2, name })).toBeInTheDocument();
-    expect(helpButtons(tool)).toHaveLength(1);
-    const help = await openHelp(tool);
-    expect(within(help).getByRole('heading', { name: title })).toBeInTheDocument();
-    for (const part of ['What it shows', ...parts]) expect(within(help).getByRole('heading', { name: part })).toBeInTheDocument();
-    expect(help).not.toHaveTextContent(/server/i);
+    await screen.findByTestId('analysis-tool-card');
+    expect(helpButtons(screen.getByTestId('sub-page-head'))).toHaveLength(0);
   });
 
-  it("FMEA: the scoring part names the saved record's rules in words", async () => {
+  it("FMEA: the scoring rules of the saved record", async () => {
     stubWorkspace({ answers: analysisAnswers() });
     renderWorkspace('/rca/c1/analysis/fmea');
-    const help = await openHelp(await screen.findByTestId('analysis-tool-card'));
+    await screen.findByTestId('analysis-tool-card');
+    fireEvent.click(helpButtons(screen.getByTestId('sub-page-head'))[0]);
+    const help = await screen.findByRole('dialog');
+    expect(within(help).getByRole('heading', { name: 'Rules of the FMEA' })).toBeInTheDocument();
     await waitFor(() => expect(help).toHaveTextContent('Scored with the RCA policy rules when saved: RPN (worst severity × occurrence × detection); needs action from RPN 100 or severity 9.'));
   });
 
   it('5-Why: the depth guideline and the refused phrases come from the RCA policy', async () => {
-    const readiness = { rules: { fiveWhyGuidelineLevels: 5, fiveWhyUnsupportedRootCauses: ['operator error', 'human error'], consequenceClass: 'significant' } };
-    stubWorkspace({ answers: [[/\/rcas\/c1\/readiness$/, () => ({ rcaId: 'c1', status: 'Closed', next: [], investigation: { blockers: [], advice: [] }, closure: { blockers: [], effectiveness: null }, approver: { canApprove: false, reason: null }, linkedRecurrences: 0, ...readiness })], ...analysisAnswers()] });
+    stubWorkspace({ answers: [readinessWith({}, { fiveWhyGuidelineLevels: 5, fiveWhyUnsupportedRootCauses: ['operator error', 'human error'] }), ...analysisAnswers()] });
     renderWorkspace('/rca/c1/analysis/five-why');
-    const help = await openHelp(await screen.findByTestId('analysis-tool-card'));
-    await waitFor(() => expect(help).toHaveTextContent("The RCA policy's guideline is 5 levels"));
+    await screen.findByTestId('analysis-tool-card');
+    fireEvent.click(helpButtons(screen.getByTestId('sub-page-head'))[0]);
+    const help = await screen.findByRole('dialog');
+    await waitFor(() => expect(help).toHaveTextContent("5 levels is the RCA policy's guideline, not a gate."));
     expect(help).toHaveTextContent('A bare "operator error" or "human error" is not accepted as the root cause.');
   });
 
   it('fault tree: the basis of the probability and that minimal cut sets are not computed', async () => {
     stubWorkspace({ answers: analysisAnswers() });
     renderWorkspace('/rca/c1/analysis/fault-tree');
-    const help = await openHelp(await screen.findByTestId('analysis-tool-card'));
-    expect(help).toHaveTextContent('computed from the saved tree, with independent basic events');
-    expect(help).toHaveTextContent('Minimal cut sets are not computed.');
+    await screen.findByTestId('analysis-tool-card');
+    fireEvent.click(helpButtons(screen.getByTestId('sub-page-head'))[0]);
+    const help = await screen.findByRole('dialog');
+    expect(help).toHaveTextContent('Computed from the saved tree with independent basic events');
+    expect(help).toHaveTextContent('minimal cut sets are not computed.');
   });
 });

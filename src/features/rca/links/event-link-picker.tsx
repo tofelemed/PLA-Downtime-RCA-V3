@@ -7,6 +7,7 @@ import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { hasWindow, pickerWindow, type LinkPickerFilters } from '../model/link-picker';
 import { useRcaFormat } from '../use-rca-format';
 import { useUnitNames } from '../use-unit-names';
+import { plantWords } from './link-reason';
 import { LinkRowButton, type PickerProps } from './link-row-button';
 
 interface Context extends Pick<PickerProps, 'onLink' | 'busy' | 'linkedIds'> {
@@ -30,7 +31,7 @@ function stackedColumn(context: Context): DataTableColumn<ProductionEventView> {
         lines={[
           { parts: [context.dateTime(event.startTime), context.unitName(event.unitId)], tone: 'strong' },
           { parts: [humanize(event.classification.physicalType)], tone: 'muted' },
-          { parts: event.description ? [event.description] : [] },
+          { parts: event.description ? [plantWords(event.description)] : [] },
         ]}
         action={linkButton(event, context)}
       />
@@ -44,7 +45,7 @@ function columnsOf(context: Context): DataTableColumn<ProductionEventView>[] {
     { id: 'start', header: 'Start', cell: (event) => context.dateTime(event.startTime), nowrap: true },
     { id: 'unit', header: 'Unit', cell: (event) => context.unitName(event.unitId) },
     { id: 'kind', header: 'Kind', cell: (event) => humanize(event.classification.physicalType) },
-    { id: 'description', header: 'Description', cell: (event) => <span className="line-clamp-2">{event.description ?? '—'}</span> },
+    { id: 'description', header: 'Description', cell: (event) => <span className="line-clamp-2">{event.description ? plantWords(event.description) : '—'}</span> },
     {
       id: 'link',
       header: <span className="sr-only">Link</span>,

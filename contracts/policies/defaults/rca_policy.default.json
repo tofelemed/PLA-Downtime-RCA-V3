@@ -164,6 +164,9 @@
         ],
         "minTeamMembers": 3
       }
+    },
+    "rootCauseEvidence": {
+      "blockFrom": "significant"
     }
   }
 }

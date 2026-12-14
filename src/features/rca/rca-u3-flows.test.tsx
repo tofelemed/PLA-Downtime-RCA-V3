@@ -176,7 +176,7 @@ describe('RCA U3 flows', () => {
     const onChange = vi.fn();
     wrap(<EvidenceTaskFields form={EMPTY_EVIDENCE_FORM} onChange={onChange} />);
     await screen.findByRole('option', { name: 'Reza Ahmadi' });
-    expect(screen.getByRole('group', { name: 'Evidence request' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Request status')).toHaveValue('');
     expect(screen.queryByLabelText(/^Task/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Requested from'), { target: { value: 'u-2' } });
     expect(onChange).toHaveBeenCalledWith({ taskAssigneeId: 'u-2' });

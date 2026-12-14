@@ -163,16 +163,15 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     await expectEscCloses();
   });
 
-  it('Add a link: titled parts (the card title belongs to the page, ruling 40), labelled h-9 controls; the Reason popover opens with its search and Esc closes it', async () => {
+  it('Link a record (P03 D8): labelled compact controls, no part titles; the Reason popover opens with its search and Esc closes it', async () => {
     renderInCase(<AddLinkForm rcaId="c1" />);
-    expect(screen.getByRole('group', { name: 'What to link' })).toContainElement(screen.getByLabelText('Link'));
-    expect(screen.getByRole('group', { name: 'Find it' })).toContainElement(screen.getByLabelText('Unit'));
-    expect(screen.getByLabelText('Link').className).toMatch(/h-8/);
+    expect(screen.queryByRole('group', { name: 'What to link' })).toBeNull();
+    expect(screen.getByLabelText('Record type').className).toMatch(/h-8/);
     expect(screen.getByLabelText('Unit').className).toMatch(/h-8/);
     expect(screen.getByTestId('link-reference').className).toMatch(/\bh-8\b/);
-    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'work_order' } });
+    fireEvent.change(screen.getByLabelText('Record type'), { target: { value: 'work_order' } });
     expect(screen.getByRole('button', { name: 'Link' }).className).toMatch(/\bh-8\b/);
-    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'event' } });
+    fireEvent.change(screen.getByLabelText('Record type'), { target: { value: 'event' } });
     expect(screen.getByLabelText('From')).toBeInTheDocument();
     expect(screen.getByLabelText('To')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: /Reason/ }));

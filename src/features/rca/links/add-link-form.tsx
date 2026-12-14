@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { FormField } from '@/features/ux-kit/form-field';
-import { FormPart } from '@/features/ux-kit/form-part';
 import { hasWindow, linkedLossLineKeys, type LinkPickerFilters } from '../model/link-picker';
 import { LINK_TYPE_LABELS } from '../model/rca-labels';
 import { useRcaFormat } from '../use-rca-format';
@@ -46,7 +45,7 @@ function WorkOrderField({ busy, onLink }: { busy: boolean; onLink: (targetId: st
 
 function LinkTypeField({ value, onChange }: { value: PickerType; onChange: (type: PickerType) => void }) {
   return (
-    <FormField id="link-type" label="Link">
+    <FormField id="link-type" label="Record type">
       <select id="link-type" className={`${SELECT_CLASS} w-full sm:w-56`} value={value} onChange={(e) => onChange(PICKER_TYPES.find((type) => type === e.target.value) ?? 'event')}>
         {PICKER_TYPES.map((type) => (
           <option key={type} value={type}>
@@ -98,9 +97,9 @@ function PickerFinder({ linkType, filters, picker, linkedKeys }: PickerFinderPro
 }
 
 /**
- * Adds a link, in its own card (page 19 ruling 40): part "What to link" (the link type), then part "Find it" — events,
- * approved loss lines and stop occurrences picked from server searches (unit, reason, window, text; default window 30
- * days around the trigger event), work orders by number. A raw reference stays available under "Advanced".
+ * Adds a link (the body of "Link a record…", P03 §8 item 22): the record type, then the finder — events, approved
+ * loss lines and stop occurrences picked from server searches (unit, reason, window, text; default window 30 days
+ * around the trigger event), work orders by number. A raw reference stays available under "Advanced".
  */
 export function AddLinkForm({ rcaId }: { rcaId: string }) {
   const link = useLinkTargetToRca();
@@ -122,18 +121,14 @@ export function AddLinkForm({ rcaId }: { rcaId: string }) {
   const picker = { onLink: pick, busy: link.isPending, linkedIds, filters: filters.value };
   return (
     <div className="space-y-4" data-testid="add-link">
-      <FormPart title="What to link">
-        <LinkTypeField value={linkType} onChange={setLinkType} />
-      </FormPart>
-      <FormPart title="Find it">
-        <div className="min-w-0 space-y-3 sm:col-span-2">
-          {linkType === 'work_order' ? (
-            <WorkOrderField busy={link.isPending} onLink={(targetId) => submit('work_order', targetId)} />
-          ) : (
-            <PickerFinder linkType={linkType} filters={filters} picker={picker} linkedKeys={linkedKeys} />
-          )}
-        </div>
-      </FormPart>
+      <LinkTypeField value={linkType} onChange={setLinkType} />
+      <div className="min-w-0 space-y-3">
+        {linkType === 'work_order' ? (
+          <WorkOrderField busy={link.isPending} onLink={(targetId) => submit('work_order', targetId)} />
+        ) : (
+          <PickerFinder linkType={linkType} filters={filters} picker={picker} linkedKeys={linkedKeys} />
+        )}
+      </div>
       <LinkFeedback message={message} error={link.error} />
       <RawReferenceForm busy={link.isPending} onLink={submit} />
     </div>

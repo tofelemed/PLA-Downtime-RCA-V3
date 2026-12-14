@@ -4,7 +4,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import type { RcaCauseView } from '@/features/master-data/api/master-data-types';
 import { RCA_CAUSES } from '@/features/master-data/api/record-resource';
 import { useRecordLookup } from '@/features/master-data/api/use-record-queries';
-import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 
 export interface CauseCodeSelectProps {
   id: string;
@@ -14,7 +14,8 @@ export interface CauseCodeSelectProps {
   onChange: (causeCodeId: string) => void;
 }
 
-const optionText = (code: { code: string; name: string }) => codeNameLabel(code);
+/** P03 D13: a cause by its name; the code only when the library holds no name (codes stay in Configuration). */
+const optionText = (code: { code: string; name: string }) => code.name.trim() || code.code;
 
 interface KeptCode {
   id: string;
@@ -31,7 +32,7 @@ function keptCode(assigned: CauseCodeSelectProps['assigned'], activeIds: Readonl
 }
 
 /**
- * Item 7: a code of the plant's cause library. Only active codes can be newly assigned; a retired code
+ * Item 7: a cause of the plant's cause library, by name. Only active causes can be newly assigned; a retired one
  * already on the cause stays shown by name with a "Retired" badge.
  */
 export function CauseCodeSelect({ id, value, assigned, onChange }: CauseCodeSelectProps) {
@@ -39,9 +40,9 @@ export function CauseCodeSelect({ id, value, assigned, onChange }: CauseCodeSele
   const kept = keptCode(assigned, new Set(codes.items.map((code) => code.id)));
   const retired = kept !== null && !kept.active && value === kept.id;
   return (
-    <FormField id={id} label="Cause code" hint={codes.isLoading ? 'Loading the cause library…' : 'Active codes of the cause library'}>
-      <select id={id} className="h-8 w-full rounded border bg-background px-2 text-[13px] max-md:h-10" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">No code</option>
+    <FormField id={id} label="Cause code">
+      <select id={id} className={FORM_SELECT_CLASS} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">No cause code</option>
         {kept && <option value={kept.id}>{kept.text}</option>}
         {codes.items.map((code) => (
           <option key={code.id} value={code.id}>
