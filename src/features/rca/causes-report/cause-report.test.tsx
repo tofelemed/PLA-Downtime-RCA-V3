@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaCauseReportView } from '@/api/v2/types/rca-cause-report';
 import { actAs } from '@/test/acting-user';
-import { bandSummary, causeCasesHref, causeReportQuery, filtersFromParams, KIND_LABELS, paramsFromFilters, SORT_LABELS } from './cause-report-model';
+import { barFigureOf, causeCasesHref, causeReportQuery, filtersFromParams, KIND_LABELS, noticeLinesOf, paramsFromFilters, SORT_LABELS } from './cause-report-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -54,20 +54,23 @@ describe('item 1.1 recurring-cause ranking', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('filters come from the URL with safe defaults; the query names no currency (USD only, owner decision 9)', () => {
-    expect(filtersFromParams(new URLSearchParams('kind=bogus&unitId=x&sort=y'))).toEqual({ kind: 'all', unitId: '', sort: 'cases' });
+  it('filters come from the URL with safe defaults; the unit is the header’s; the query names no currency (USD only, owner decision 9)', () => {
+    expect(filtersFromParams(new URLSearchParams('kind=bogus&unitId=x&sort=y'))).toEqual({ kind: 'all', sort: 'cases' });
     const chosen = filtersFromParams(new URLSearchParams(`kind=root&unitId=${UNIT}&sort=approvedLoss`));
-    expect(paramsFromFilters(chosen)).toEqual({ kind: 'root', unitId: UNIT, sort: 'approvedLoss' });
-    expect(causeReportQuery(chosen)).toEqual({ kind: 'root', unitId: UNIT, sort: 'approvedLoss' });
+    expect(paramsFromFilters(chosen)).toEqual({ kind: 'root', sort: 'approvedLoss' });
+    expect(causeReportQuery(chosen, UNIT)).toEqual({ kind: 'root', unitId: UNIT, sort: 'approvedLoss' });
     expect(causeReportQuery(filtersFromParams(new URLSearchParams()))).toEqual({ sort: 'cases' });
     expect(causeCasesHref('cc-1')).toBe('/rca?causeCodeId=cc-1');
   });
 
-  it('page 22: the band and toggle words; the phone summary in the options’ words', () => {
+  it('page 22: the choice and toggle words; the bar figure is the chosen ranking’s server figure; the "!" only for money roles', () => {
     expect(KIND_LABELS.all).toBe('All cause kinds');
     expect(SORT_LABELS.cases).toBe('Investigations');
-    expect(bandSummary({ kind: 'all' }, 'All units')).toBe('All units · All cause kinds');
-    expect(bandSummary({ kind: 'root' }, 'EXT1 — Extruder1')).toBe('EXT1 — Extruder1 · Root causes');
+    expect(REPORT.items.map((item) => barFigureOf(item, 'cases'))).toEqual(['2', '5', '1']);
+    expect(REPORT.items.map((item) => barFigureOf(item, 'approvedLoss'))).toEqual(['1500.5', null, null]);
+    expect(noticeLinesOf(REPORT.items, true)).toHaveLength(1);
+    expect(noticeLinesOf(REPORT.items, false)).toEqual([]);
+    expect(noticeLinesOf([REPORT.items[0], REPORT.items[2]], true)).toEqual([]);
   });
 
   it('shows the rows in the server order with the server figures only, and drills to the cases', async () => {
@@ -76,10 +79,10 @@ describe('item 1.1 recurring-cause ranking', () => {
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-causes'));
     expect(request?.searchParams.get('kind')).toBe('root');
     expect(request?.searchParams.has('currency')).toBe(false);
-    const links = screen.getAllByTestId('cause-report-cases');
+    const links = screen.getAllByTestId('cause-report-cause');
     expect(links.map((link) => link.dataset.code)).toEqual(['MIS-01', 'LUB-02', 'OPS-03']);
     expect(links[0]).toHaveAttribute('href', '/rca?causeCodeId=cc-1');
-    const rows = screen.getAllByRole('row').slice(1);
+    const rows = screen.getAllByRole('row').filter((row) => row.closest('tbody'));
     expect(within(rows[1]).getByTestId('cause-report-retired')).toHaveTextContent('Retired');
     expect(within(rows[0]).queryByTestId('cause-report-retired')).toBeNull();
     const losses = screen.getAllByTestId('cause-report-loss');
@@ -108,10 +111,10 @@ describe('item 1.1 recurring-cause ranking', () => {
     report = { items: [], view: null, basis: null, asOf: '2026-10-19T00:00:00Z' };
     renderAt('/reliability/causes');
     expect(await screen.findByText(/names a cause code of the library yet/)).toBeInTheDocument();
-    expect(screen.queryByTestId('cause-report-cases')).toBeNull();
+    expect(screen.queryByTestId('cause-report-cause')).toBeNull();
   });
 
-  it('cleanup (page 22): the band names its fields by their options; the notes are in the card help; the currency in the heading', async () => {
+  it('cleanup (page 22): the header names its choice by its options; the notes are in the card help; the currency in the heading', async () => {
     renderAt('/reliability/causes');
     await screen.findByTestId('cause-report');
     expect(screen.queryByText(/The cause codes your investigations name most often/)).toBeNull();
@@ -119,9 +122,9 @@ describe('item 1.1 recurring-cause ranking', () => {
     expect(screen.queryByText(/Value basis/)).toBeNull();
     expect(screen.queryByTestId('cause-report-count')).toBeNull();
     expect(screen.queryByTestId('cause-report-controls')).toBeNull();
-    const band = screen.getByRole('group', { name: 'Reliability scope' });
-    expect(within(band).getByRole('combobox', { name: 'Units' })).toBeInTheDocument();
-    expect(within(band).getByRole('combobox', { name: 'Cause kind' })).toBeInTheDocument();
+    const choices = screen.getByRole('group', { name: 'Recurring cause choices' });
+    expect(within(choices).getByRole('combobox', { name: 'Cause kind' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Units' })).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Top recurring causes' });
     fireEvent.click(within(card).getByRole('button', { name: 'About this card: Top recurring causes' }));
