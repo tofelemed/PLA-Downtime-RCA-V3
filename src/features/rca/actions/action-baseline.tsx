@@ -25,7 +25,8 @@ function Criteria({ baseline, policyVersion }: { baseline: RcaActionBaseline; po
   );
 }
 
-function Counted({ baseline }: { baseline: RcaActionBaseline }) {
+/** The baseline the server counted, in words, with its exposure coverage (CA3). */
+export function BaselineCounted({ baseline }: { baseline: RcaActionBaseline }) {
   const { shortDay } = useRcaFormat();
   const { decimal, number } = useNumberFormat();
   const metric = labelOf(RCA_BASELINE_METRIC_LABELS, baseline.metric).toLowerCase();
@@ -48,7 +49,7 @@ function Counted({ baseline }: { baseline: RcaActionBaseline }) {
 }
 
 /** Which baseline the verdict and the realized difference were worked out from, once a correction exists (owner, 14 Nov 2026). */
-function ResultsBaseline({ action, baseline }: { action: RcaActionView; baseline: RcaActionBaseline }) {
+export function ResultsBaseline({ action, baseline }: { action: RcaActionView; baseline: RcaActionBaseline }) {
   const text = hasCorrection(baseline) ? resultsBaselineText(action.postAction) : null;
   if (!text) return null;
   return (
@@ -68,7 +69,7 @@ export function ActionBaseline({ action }: { action: RcaActionView }) {
   return (
     <div className="space-y-1" data-testid="action-baseline">
       <p className="text-sm">
-        <Counted baseline={baseline} />
+        <BaselineCounted baseline={baseline} />
       </p>
       <Criteria baseline={baseline} policyVersion={action.baselinePolicyVersion ?? undefined} />
       <BaselineCorrection action={action} baseline={baseline} />

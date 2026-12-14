@@ -40,7 +40,7 @@ describe('P03 D1: Actions tab', () => {
     await screen.findByText('Replace screen changer seals with the high-temperature grade');
   });
 
-  it('one status tone map: open is neutral; Overdue is a warning badge; a row opens its actions', async () => {
+  it('one status tone map: open is neutral; Overdue is a warning badge; a row opens the action page', async () => {
     stubList();
     renderList('/rca?tab=actions');
     const open = (await screen.findByText('Add a pressure trend alarm at 180 bar')).closest('tr') as HTMLElement;
@@ -49,7 +49,7 @@ describe('P03 D1: Actions tab', () => {
     expect(within(late).getByText('In progress')).toHaveAttribute('data-tone', 'info');
     expect(within(late).getByTestId('action-overdue')).toHaveAttribute('data-tone', 'warning');
     fireEvent.click(late);
-    expect(where.current).toBe(`/rca/${REVIEW_ID}/actions`);
+    expect(where.current).toBe(`/rca/${REVIEW_ID}/actions/a1`);
   });
 
   it('the Overdue actions and Effectiveness pending drills land on their filters, everyone\'s actions', async () => {

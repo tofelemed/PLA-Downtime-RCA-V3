@@ -7,9 +7,9 @@ const base = (kind: string, entityType: string, entityId: string, detail: Record
 });
 
 describe('work reminders in the bell (item 6)', () => {
-  it('an overdue corrective action names the action and the case and opens its actions', () => {
+  it('an overdue corrective action names the action and the case and opens the action\'s page (P03 D9)', () => {
     const n = base('rca_action_overdue', 'rca_action', 'a1', { level: 1, title: 'Realign the pump', rcaId: 'c1', caseTitle: 'Pump trips', dueAt: '2026-10-10T00:00:00.000Z' });
-    expect(notificationText(n, {})).toEqual({ title: 'Corrective action overdue', body: 'Realign the pump in “Pump trips”', href: '/rca/c1/actions' });
+    expect(notificationText(n, {})).toEqual({ title: 'Corrective action overdue', body: 'Realign the pump in “Pump trips”', href: '/rca/c1/actions/a1' });
     expect(notificationText({ ...n, detail: { ...n.detail, level: 2 } }, {}).title).toBe('Corrective action overdue — escalated to you');
   });
 

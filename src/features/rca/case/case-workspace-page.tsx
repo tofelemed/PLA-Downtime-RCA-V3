@@ -29,7 +29,8 @@ const EvidenceFormPage = named(() => import('./evidence/evidence-form-page'), 'E
 const AnalysisIndexPage = named(() => import('./analysis/analysis-index-page'), 'AnalysisIndexPage');
 const AnalysisToolPage = named(() => import('./analysis/analysis-tool-page'), 'AnalysisToolPage');
 const ActionsPage = named(() => import('./actions/actions-page'), 'ActionsPage');
-const RecommendationFormPage = named(() => import('./actions/recommendation-form-page'), 'RecommendationFormPage');
+const ActionRecordPage = named(() => import('./actions/action-record-page'), 'ActionRecordPage');
+const ActionNewPage = named(() => import('./actions/action-new-page'), 'ActionNewPage');
 const HistoryPage = named(() => import('./history/history-page'), 'HistoryPage');
 const DefinitionPage = named(() => import('./definition/definition-page'), 'DefinitionPage');
 
@@ -58,8 +59,10 @@ function CaseRoutes() {
         <Route path="analysis" element={<AnalysisIndexPage />} />
         <Route path="analysis/:tool" element={<AnalysisToolPage />} />
         <Route path="actions" element={<ActionsPage />} />
-        <Route path="actions/recommendations/new" element={<RecommendationFormPage />} />
-        <Route path="actions/recommendations/:recommendationId/edit" element={<RecommendationFormPage />} />
+        <Route path="actions/new" element={<ActionNewPage />} />
+        <Route path="actions/recommendations/new" element={<ActionsPage />} />
+        <Route path="actions/recommendations/:recommendationId/edit" element={<ActionsPage />} />
+        <Route path="actions/:actionId" element={<ActionRecordPage />} />
         <Route path="links" element={<LinksRedirect />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="*" element={<Navigate to={basePath} replace />} />

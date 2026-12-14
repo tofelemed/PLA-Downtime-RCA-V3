@@ -10,11 +10,11 @@ import { Button } from '@/features/ux-kit/controls/button';
 import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { recommendationText } from '../model/rca-labels';
+import { useRcaTaskCreator } from './actions/create-task-button';
 import { useCaseWorkspace } from './case-context';
 import { CaseExportItems } from './case-export-menu';
 import { CaseExportPdf } from './case-export-pdf';
 import { DeleteCaseDialog, useCanDeleteCase } from './delete-case';
-import { useCreateCaseTask } from './use-case-task';
 import { useCopyCaseLink } from './use-copy-case-link';
 
 type MenuDialog = 'pdf' | 'dismiss' | 'delete';
@@ -54,7 +54,7 @@ function useMenuChoices() {
 export function CaseMoreMenu() {
   const navigate = useNavigate();
   const copyLink = useCopyCaseLink();
-  const task = useCreateCaseTask();
+  const task = useRcaTaskCreator({});
   const choices = useMenuChoices();
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
   const onOpenChange = (which: MenuDialog) => (open: boolean) => setDialog(open ? which : null);
@@ -71,7 +71,7 @@ export function CaseMoreMenu() {
           <CaseExportItems />
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void copyLink()} data-testid="copy-case-link">Copy link</DropdownMenuItem>
-          {choices.task && <DropdownMenuItem disabled={task.busy || !task.ready} onSelect={task.create} data-testid="create-case-task">Create investigation task</DropdownMenuItem>}
+          {choices.task && <DropdownMenuItem disabled={task.busy || !task.ready} onSelect={() => void task.run()} data-testid="create-case-task">Create investigation task</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => navigate('/tasks')} data-testid="open-tasks">Tasks</DropdownMenuItem>
           {choices.reevaluation && <DropdownMenuItem onSelect={() => setDialog('dismiss')} data-testid="dismiss-reevaluation">Dismiss the re-evaluation…</DropdownMenuItem>}
           {choices.deletable && <DropdownMenuItem onSelect={() => setDialog('delete')} data-testid="delete-case">Delete…</DropdownMenuItem>}

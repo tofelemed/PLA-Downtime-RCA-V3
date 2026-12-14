@@ -32,7 +32,7 @@ describe('tasks band controls (page 27 ruling 3)', () => {
 describe('task components (U1)', () => {
   it('G-5: links an RCA task straight to its case', () => {
     expect(linkTargetOf(TASK)).toBe('/rca/c1');
-    expect(linkTargetOf({ ...TASK, rcaActionId: 'a1' })).toBe('/rca/c1/actions#action-a1');
+    expect(linkTargetOf({ ...TASK, rcaActionId: 'a1' })).toBe('/rca/c1/actions/a1');
   });
 
   it('F-9: asks before marking a task complete, and the dialog click does not open the row', async () => {

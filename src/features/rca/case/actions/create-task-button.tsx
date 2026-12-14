@@ -32,7 +32,8 @@ async function taskExists(rcaId: string, title: string): Promise<boolean> {
 
 const isActionTaskConflict = (error: unknown) => error instanceof V2ApiError && error.code === 'ACTION_TASK_EXISTS';
 
-function labelsOf({ recommendation, action }: CreateTaskButtonProps): { text: string; aria: string } {
+/** The button's words: "Create task" (action), "Create task from recommendation", "Create investigation task". */
+export function rcaTaskLabels({ recommendation, action }: CreateTaskButtonProps): { text: string; aria: string } {
   if (action) return { text: 'Create task', aria: `Create task for action ${action.title}` };
   if (recommendation) return { text: 'Create task from recommendation', aria: `Create task from recommendation ${recommendation.title}` };
   return { text: 'Create investigation task', aria: 'Create investigation task' };
@@ -53,18 +54,17 @@ function ExistingTaskNote({ action }: { action: TaskAction }) {
 }
 
 /**
- * Creates a task in Task Management for the case, one recommendation (never twice for the same title) or
- * one action (sent with `rcaActionId`; the server refuses a second open task with 409 ACTION_TASK_EXISTS).
+ * Creates a task in Task Management for the case (no props, e.g. a header menu's "Create investigation task"), one
+ * recommendation (never twice for the same title) or one action (sent with `rcaActionId`; the server refuses a second
+ * open task with 409 ACTION_TASK_EXISTS, then `conflict` is set).
  */
-export function CreateTaskButton(props: CreateTaskButtonProps) {
-  const { recommendation, action } = props;
+export function useRcaTaskCreator({ recommendation, action }: CreateTaskButtonProps) {
   const { rca } = useCaseWorkspace();
   const { session } = useAuth();
   const create = useCreateTask();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
-  const labels = labelsOf(props);
   const bodyOf = (userId: string): CreateTaskInput => {
     if (action) return actionTask(rca, action, userId);
     return recommendation ? recommendationTask(rca, recommendation, userId) : caseTask(rca, userId);
@@ -88,24 +88,31 @@ export function CreateTaskButton(props: CreateTaskButtonProps) {
       setBusy(false);
     }
   };
+  return { run, busy, conflict, ready: Boolean(session) };
+}
+
+/** The creator as a grey button sized by its place (row, card head); a table row's click is not triggered by it. */
+export function CreateTaskButton(props: CreateTaskButtonProps) {
+  const { action } = props;
+  const creator = useRcaTaskCreator(props);
+  const labels = rcaTaskLabels(props);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Button
         type="button"
-        size="sm"
-        variant="outline"
-        disabled={busy || !session}
+        variant="secondary"
+        disabled={creator.busy || !creator.ready}
         aria-label={labels.aria}
         data-testid={action ? 'create-action-task' : undefined}
         onKeyDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
-          void run();
+          void creator.run();
         }}
       >
         {labels.text}
       </Button>
-      {conflict && action && <ExistingTaskNote action={action} />}
+      {creator.conflict && action && <ExistingTaskNote action={action} />}
     </span>
   );
 }
