@@ -22,7 +22,7 @@ const isUnder = (path: string, prefix: string) => path === prefix || path.starts
 /**
  * Gives the routes under a section's path prefixes that section's refusal eyebrow ("Configuration", pages 43–63 C-1),
  * so a refused user sees the section above the page's title with no breadcrumb (UI review 9.17). A route that names
- * its own eyebrow keeps it (work orders: "Asset reliability"); who may open a page is unchanged.
+ * its own eyebrow keeps it (work orders: "Reliability"); who may open a page is unchanged.
  */
 export function withGateEyebrow(routes: readonly AppRoute[], eyebrow: string, prefixes: readonly string[]): AppRoute[] {
   return routes.map((route) => (route.gateEyebrow || !prefixes.some((prefix) => isUnder(route.path, prefix)) ? route : { ...route, gateEyebrow: eyebrow }));

@@ -61,7 +61,6 @@ const loaded = async (entry?: string) => {
 const bodyRows = (found: HTMLElement) => within(found).getAllByRole('row').filter((row) => row.closest('tbody'));
 const operationCalls = () => calls.filter((call) => call.method === 'GET' && call.url.pathname.endsWith('/work-order-operations'));
 const narrow = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
-const importPanel = () => screen.getByTestId('work-orders-import');
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -81,99 +80,102 @@ afterEach(() => {
   actAs('SuperAdmin');
 });
 
-describe('page 26: header and band (rulings 1–4)', () => {
-  it('header: the eyebrow "Asset reliability" above the one h1, no breadcrumb, the tab title names both', async () => {
+describe('page 26: header and card head (rulings 1–4; owner 15 Dec 2026)', () => {
+  it('header: the eyebrow "Reliability" above the one h1, no breadcrumb, the tab title names both; no band', async () => {
     await loaded();
-    const eyebrow = screen.getByText('Asset reliability');
+    const eyebrow = screen.getByText('Reliability');
     const heading = screen.getByRole('heading', { level: 1, name: 'Work-order operations' });
     expect(eyebrow.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(document.title.startsWith('Asset reliability · Work-order operations')).toBe(true);
+    expect(document.title.startsWith('Reliability · Work-order operations')).toBe(true);
+    expect(screen.queryByRole('group', { name: 'Operations scope' })).toBeNull();
   });
 
-  it('band before the cards: the unlabelled asset field reads "Every asset"; a choice goes to the URL and the request', async () => {
+  it('card head: the unlabelled asset field reads "Every asset"; a choice goes to the URL and the request', async () => {
     await loaded();
-    const band = screen.getByRole('group', { name: 'Operations scope' });
-    expect(band.compareDocumentPosition(screen.getByRole('heading', { level: 2, name: 'Operations' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const field = within(band).getByRole('combobox', { name: 'Asset' });
+    const filters = within(screen.getByTestId('work-orders-operations')).getByTestId('section-filters');
+    const field = within(filters).getByRole('combobox', { name: 'Asset' });
     expect(field).toHaveAttribute('placeholder', 'Every asset');
     expect(screen.queryByText('Asset', { selector: 'label' })).toBeNull();
-    fireEvent.click(within(band).getByRole('button', { name: 'Open the asset list' }));
-    expect(within(band).getAllByRole('option').map((option) => option.textContent)).toEqual(['Every asset', 'Main drive and gearbox · EXT1-Main', 'Gear pump · EXT2-GP']);
-    fireEvent.click(within(band).getByRole('option', { name: 'Main drive and gearbox · EXT1-Main' }));
+    fireEvent.click(within(filters).getByRole('button', { name: 'Open the asset list' }));
+    expect(within(filters).getAllByRole('option').map((option) => option.textContent)).toEqual(['Every asset', 'Main drive and gearbox · EXT1-Main', 'Gear pump · EXT2-GP']);
+    fireEvent.click(within(filters).getByRole('option', { name: 'Main drive and gearbox · EXT1-Main' }));
     expect(screen.getByTestId('location')).toHaveTextContent('assetId=a1');
     await waitFor(() => expect(operationCalls().at(-1)?.url.searchParams.getAll('assetIds')).toEqual(['a1']));
-    expect(within(band).getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'Main drive and gearbox · EXT1-Main');
+    expect(within(filters).getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'Main drive and gearbox · EXT1-Main');
   });
 
-  it('stop scope: "Operations of one stop" links to the stop\'s Repair tab with the exit glyph; "Show every stop" leaves it', async () => {
+  it('stop scope: the "One stop" chip links to the stop\'s Repair tab with the exit glyph; its × shows every stop', async () => {
     await loaded('/master-data/work-orders?eventId=e1');
-    const band = screen.getByRole('group', { name: 'Operations scope' });
-    const scope = within(band).getByRole('status');
-    expect(scope).toHaveTextContent('Operations of one stop');
-    const link = within(scope).getByRole('link', { name: 'one stop' });
+    const chip = screen.getByTestId('work-orders-stop');
+    expect(within(screen.getByTestId('section-filters')).getByTestId('work-orders-stop')).toBe(chip);
+    const link = within(chip).getByRole('link', { name: 'One stop' });
     expect(link).toHaveAttribute('href', '/events/e1?tab=repair');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(operationCalls()[0]?.url.searchParams.getAll('eventIds')).toEqual(['e1']);
-    fireEvent.click(within(band).getByRole('button', { name: 'Show every stop' }));
+    fireEvent.click(within(chip).getByRole('button', { name: 'Show every stop' }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/master-data\/work-orders$/);
-    expect(within(band).queryByRole('status')).toBeNull();
+    expect(screen.queryByTestId('work-orders-stop')).toBeNull();
   });
 });
 
-describe('page 26: cards and help (rulings 5–7)', () => {
-  it('one help button per card, named by the card; the dialogs carry the definitions in plain words', async () => {
+describe('page 26: the one "?" and Import (owner 15 Dec 2026)', () => {
+  it('one help, named by the card, with the rule and data basis only', async () => {
     await loaded();
     const helps = screen.getAllByRole('button', { name: /^About this card: / });
-    expect(helps.map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Operations', 'About this card: Import the CMMS export']);
-    expect(screen.queryByRole('button', { name: 'About work-order operations' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'About the CMMS import' })).toBeNull();
+    expect(helps.map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Operations']);
     fireEvent.click(helps[0]);
     const operationsHelp = await screen.findByRole('dialog', { name: 'About work-order operations' });
     expect(operationsHelp).toHaveTextContent('Maintenance operations from the CMMS, linked to the stops they repaired.');
     expect(operationsHelp).toHaveTextContent('Mean active repair time (MTTR)');
     expect(operationsHelp).toHaveTextContent('oldest first');
-    expect(operationsHelp.textContent).not.toMatch(/upsert|server/i);
-    fireEvent.keyDown(operationsHelp, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Import the CMMS export' }));
-    const importHelp = await screen.findByRole('dialog', { name: 'About the CMMS import' });
-    expect(importHelp).toHaveTextContent('replaces the stored operation with the same work-order and operation numbers, or adds it');
-    expect(importHelp.textContent).not.toMatch(/upsert|server/i);
+    expect(operationsHelp.textContent).not.toMatch(/upsert|server|MQTT|gateway/i);
+  });
+
+  it('writers get "Import" (grey) at the right end of the card head; it opens the import step page', async () => {
+    await loaded();
+    const end = within(screen.getByTestId('work-orders-operations')).getByTestId('section-head-end');
+    const open = within(end).getByRole('link', { name: 'Import' });
+    expect(open).toHaveAttribute('href', '/master-data/work-orders/import');
+    expect(screen.queryByTestId('work-orders-import')).toBeNull();
   });
 });
 
-describe('page 26: rows (rulings 8–13, Ask 1)', () => {
-  it('wide row: eight headings, mono numbers with the CMMS text under them, short plant dates, waiting, Open and the absences', async () => {
+describe('page 26: rows (rulings 8–13, Ask 1; one value per cell, owner 14 Dec 2026)', () => {
+  it('wide row: one value per cell, mono numbers, short plant dates, waiting and its reason apart, the absences', async () => {
     const found = await loaded();
-    expect(within(found).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Work order', 'Kind', 'Asset', 'Actual start', 'Actual end', 'Waiting', 'Stop', 'Source']);
+    expect(within(found).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Work order', 'Operation', 'Description', 'Kind', 'Code', 'Asset', 'Actual start', 'Actual end', 'Waiting', 'Waiting reason', 'Stop', 'Source']);
     const [first, second, running, other] = bodyRows(found);
-    const numbers = within(first).getByText('WO-EXT1-20261017-01 / 0010');
-    expect(numbers).toHaveClass('font-mono');
-    expect(numbers.nextElementSibling).toHaveTextContent('Replace drive coupling');
-    expect(first).toHaveTextContent('Repair');
-    expect(first).toHaveTextContent('Main drive and gearbox · EXT1-Main');
-    expect(within(first).getAllByRole('cell')[3]).toHaveTextContent(/^17 Oct 08:10$/);
-    expect(within(first).getAllByRole('cell')[4]).toHaveTextContent(/^17 Oct 08:40$/);
+    const cells = within(first).getAllByRole('cell');
+    expect(within(cells[0]).getByText('WO-EXT1-20261017-01')).toHaveClass('font-mono');
+    expect(cells[1]).toHaveTextContent(/^0010$/);
+    expect(cells[2]).toHaveTextContent('Replace drive coupling');
+    expect(cells[3]).toHaveTextContent('Repair');
+    expect(cells[4]).toHaveTextContent(/^EXT1-Main$/);
+    expect(cells[5]).toHaveTextContent(/^Main drive and gearbox$/);
+    expect(cells[6]).toHaveTextContent(/^17 Oct 08:10$/);
+    expect(cells[7]).toHaveTextContent(/^17 Oct 08:40$/);
     expect(found.textContent).not.toContain('2026-10-17');
-    expect(within(first).getAllByRole('cell')[5]).toHaveTextContent(/^—$/);
-    const waiting = within(second).getAllByRole('cell')[5];
-    expect(waiting).toHaveTextContent('45 min · Permit to work');
-    expect(within(waiting).getByTitle('2700 s')).toHaveTextContent('45 min');
-    const open = within(first).getByRole('link', { name: 'Open the stop' });
-    expect(open).toHaveTextContent(/^Open$/);
-    expect(open).toHaveAttribute('href', '/events/e1?tab=repair');
-    expect(open.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(within(running).getAllByRole('cell')[4]).toHaveTextContent('Still running');
-    expect(other).toHaveTextContent('Not linked');
+    expect(cells[8]).toHaveTextContent(/^—$/);
+    expect(cells[10]).toHaveTextContent(/^Linked$/);
+    const waiting = within(second).getAllByRole('cell');
+    expect(within(waiting[8]).getByTitle('2700 s')).toHaveTextContent('45 min');
+    expect(waiting[9]).toHaveTextContent(/^Permit to work$/);
+    expect(within(running).getAllByRole('cell')[7]).toHaveTextContent('Still running');
+    expect(within(running).getAllByRole('cell')[2]).toHaveTextContent(/^—$/);
+    expect(within(other).getAllByRole('cell')[10]).toHaveTextContent('Not linked');
     expect(other).toHaveTextContent('Other (not counted)');
   });
 
-  it('description line: a row without CMMS text shows the numbers alone', async () => {
+  it('a linked row opens its stop\'s Repair tab (the number is the keyboard path); an unlinked row leads nowhere', async () => {
     const found = await loaded();
-    const numbers = within(bodyRows(found)[2]).getByText('WO-EXT2-20261029-03 / 0020');
-    expect(numbers.nextElementSibling).toBeNull();
-    expect(within(bodyRows(found)[2]).getAllByRole('cell')[0]).toHaveTextContent(/^WO-EXT2-20261029-03 \/ 0020$/);
+    const [first, , , other] = bodyRows(found);
+    expect(within(first).getByRole('link', { name: 'WO-EXT1-20261017-01' })).toHaveAttribute('href', '/events/e1?tab=repair');
+    expect(within(other).queryByRole('link')).toBeNull();
+    fireEvent.click(within(other).getAllByRole('cell')[3]);
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/master-data\/work-orders$/);
+    fireEvent.click(within(first).getAllByRole('cell')[3]);
+    expect(screen.getByTestId('location')).toHaveTextContent('/events/e1?tab=repair');
   });
 
   it('phone rows: one column of stacked lines, every fact kept, the running row and no empty waiting line', async () => {
@@ -202,7 +204,7 @@ describe('page 26: empty and error (ruling 14)', () => {
     operations = [];
     renderPage(`/master-data/work-orders${search}`);
     expect(await screen.findByText(text)).toBeInTheDocument();
-    if (role === 'master_data_admin') expect(screen.queryByTestId('work-orders-import')).toBeNull();
+    if (role === 'master_data_admin') expect(screen.queryByTestId('work-orders-import-open')).toBeNull();
   });
 
   it('a failed request shows the error and Retry, never an empty text', async () => {
@@ -213,48 +215,12 @@ describe('page 26: empty and error (ruling 14)', () => {
   });
 });
 
-describe('page 26: the import (rulings 17, 18)', () => {
-  const ROWS = 'workOrderId,operationId,kind,startedAt,assetCode\nWO-1,0010,repair,2026-10-29T10:35:00Z,EXT2-GP';
-
-  it('Check and Import say why they are disabled while the box is empty', async () => {
-    await loaded();
-    const panel = importPanel();
-    for (const name of ['Check', 'Import']) {
-      const button = within(panel).getByRole('button', { name });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAccessibleDescription('Paste the rows first.');
-    }
-    fireEvent.change(within(panel).getByRole('textbox'), { target: { value: ROWS } });
-    expect(within(panel).getByRole('button', { name: 'Check' })).toBeEnabled();
-    expect(within(panel).getByRole('button', { name: 'Import' })).toBeEnabled();
-    expect(within(panel).queryByText('Paste the rows first.')).toBeNull();
-  });
-
-  it('a refusal reads "The import was refused; nothing was stored" with the row problems; the rows stay', async () => {
-    const refusal = errorBody('WORK_ORDER_IMPORT_INVALID', 'Some rows are not valid', { errors: [{ line: 2, message: 'no active asset with the code PEL-01 in your units' }] });
-    reply = (call) => {
-      if (call.url.pathname.endsWith('/work-order-operations/import')) return jsonResponse(422, refusal);
-      if (call.url.pathname.endsWith('/work-order-operations')) return jsonResponse(200, listPage(OPERATIONS));
-      return undefined;
-    };
-    await loaded();
-    const panel = importPanel();
-    fireEvent.change(within(panel).getByRole('textbox'), { target: { value: ROWS } });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Import' }));
-    const alert = await within(panel).findByRole('alert');
-    expect(alert).toHaveTextContent('The import was refused; nothing was stored');
-    expect(within(panel).getByText('Row 2: no active asset with the code PEL-01 in your units')).toBeInTheDocument();
-    expect(within(panel).getByRole('textbox')).toHaveValue(ROWS);
-    expect(screen.queryByText(/server/i)).toBeNull();
-  });
-});
-
 describe('page 26: roles (rulings 20, 24)', () => {
   it.each(['production_accountant', 'quality_approver', 'production_engineer', 'operator'])('%s gets the refusal with the eyebrow', async (role) => {
     actAs(role);
     renderPage();
     expect(await screen.findByText('Your roles in this plant do not include Work-order operations.')).toBeInTheDocument();
-    expect(screen.getByText('Asset reliability')).toBeInTheDocument();
+    expect(screen.getByText('Reliability')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Work-order operations' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
@@ -265,13 +231,13 @@ describe('page 26: roles (rulings 20, 24)', () => {
       actAs(role);
       const { unmount } = renderPage();
       await table();
-      expect(importPanel()).toBeInTheDocument();
+      expect(screen.getByTestId('work-orders-import-open')).toBeInTheDocument();
       unmount();
     }
     actAs('master_data_admin');
     renderPage();
     await table();
-    expect(screen.queryByTestId('work-orders-import')).toBeNull();
+    expect(screen.queryByTestId('work-orders-import-open')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
   });
 });
