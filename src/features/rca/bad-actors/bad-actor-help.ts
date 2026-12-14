@@ -4,76 +4,24 @@ import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 import { basisSentence, valueBasisLabel } from '@/features/ux-kit/labels/value-basis';
 import { toDigits, type DigitSystem } from '@/lib/dates';
 
-const WHAT_IT_SHOWS: HelpSection = {
-  heading: 'What it shows',
-  text: 'The assets (or each asset’s failure modes) with the most approved lost quantity, approved value or incidents over the review window, largest first, with each asset’s bad-actor trigger and investigation. The window is the RCA policy’s rolling window ending at the end of the review month.',
-};
+/** How the ranking is built (the rule, trimmed: owner 14 Dec 2026 "? only for a formula or a hard rule"). */
+function rankingOf(report: BadActorReportView): HelpSection {
+  const unit = report.uom ? ` (${report.uom}, the unit with the most approved loss)` : '';
+  return {
+    heading: 'How assets are ranked',
+    lines: [
+      `Largest first by the chosen measure over the window; the top ${report.limit} only, so no total.`,
+      `Approved lost quantity${unit} and value: approved loss lines of approved periods starting in the window, attributed to the asset (and failure mode) of their cause event. Periods not approved, or that no approved plan or declared target covers, add nothing.`,
+      'Incidents: unplanned stops and failure work orders starting in the window, a repeat incident once. Unplanned downtime: each unplanned stop’s own time in the window.',
+      'A row opens the asset’s unplanned stops overlapping the window (no work orders), so their count can differ from Incidents.',
+    ],
+  };
+}
 
 const TRIGGER: HelpSection = {
   heading: 'Bad-actor trigger',
-  text:
-    'The cumulative same-mode downtime rule of the RCA policy. “Triggered” means it fired on a stop of this asset that started in the window, on the date shown; it recommends an investigation, or opens a Draft one when the RCA trigger settings say so. “Over the limit” means the figure has reached the limit and the rule has not fired on a stop of the window. ' +
-    'The figure under the badge is the asset’s largest same-mode unplanned downtime in the review window as the events stand now. The rule counted its own window back from the stop it fired on, as the events stood then (an open stop up to that moment), so after a firing the figure can read below the limit: the rule’s days reach back before the review window, and stops may have been recoded, closed shorter or retracted since.',
+  text: 'Fires when the asset’s cumulative same-mode unplanned downtime reaches the RCA policy’s limit (multiplied by the critical-asset factor for a critical asset). The figure on hover is today’s; the rule counted its own window back from the stop it fired on, so after a firing it can read below the limit.',
 };
-
-const LEADS: HelpSection = {
-  heading: 'Where the rows lead',
-  terms: [
-    { term: 'An asset', text: 'Event Hub: the asset’s unplanned stops of the review window. It lists stops overlapping the window and no work orders, so its count can differ from Incidents.' },
-    { term: 'Quantity and value', text: 'No list of their own: approved loss lines are not listed by asset. Open the asset’s stops; each stop’s event page shows its attributed losses.' },
-    { term: 'Investigation linked', text: 'The investigation the firing created or was linked to.' },
-    { term: 'Investigation recommended', text: 'RCA analysis › Recommended, where the recommendation is created into an investigation, linked to an open one or dismissed. The list holds every open recommendation, not only this asset’s.' },
-    { term: 'Start investigation', text: 'A new investigation prefilled with the asset and its failure mode; investigation writers only.' },
-  ],
-};
-
-const PAGE_15: HelpSection = {
-  heading: 'Downtime › Causes & Pareto › Assets',
-  text: 'That view ranks allocated stop time of every schedule class in its own window, drafts included. This review ranks approved loss and unplanned incidents over the RCA policy’s window. The same asset shows different figures on the two pages.',
-};
-
-const WHEN_MISSING: HelpSection = {
-  heading: 'When figures are missing',
-  terms: [
-    { term: 'Totals are incomplete', text: 'Periods of the window whose loss is not included: not approved yet, or no approved plan or declared target covers them.' },
-    { term: 'Not valued', text: 'No approved price applies to the asset’s lines; never shown as 0.' },
-    { term: 'No approved value', text: 'The asset has no approved loss line to value.' },
-    { term: 'No approved loss or stops in this window', text: 'No asset has approved loss or an incident in the window.' },
-  ],
-};
-
-const withUnit = (name: string, unit: string | null) => (unit ? `${name} (${unit})` : name);
-
-function fitOf(report: BadActorReportView): HelpSection {
-  const unit = report.uom ? `in ${report.uom}, the unit` : 'in the unit';
-  return {
-    heading: 'How the figures fit together',
-    lines: [
-      'Approved lost quantity and value: approved plan loss lines of approved periods starting in the window, attributed to the asset (and failure mode) of their cause event. On a computed plant the cause event is a stop; on a declared plant it is the production loss event the OT system declares.',
-      'Periods not approved yet, and periods no approved plan or declared target covers, add nothing; the note above the table counts them.',
-      'Incidents and unplanned downtime come from the events as they stand now: unplanned stops and failure work orders starting in the window, a repeat incident counted once; downtime is each unplanned stop’s own time, not shared with overlapping stops, counted to the window’s end while a stop is open. Micro-stops are not separated in this count.',
-      `Quantity is ranked ${unit} with the most approved loss; lines in other units are not shown here.`,
-      `The list is the top ${report.limit}, not every asset, so it has no total. The order and every figure come as calculated; the page adds nothing.`,
-    ],
-  };
-}
-
-function figuresOf(report: BadActorReportView): HelpSection {
-  return {
-    heading: 'Figures',
-    terms: [
-      { term: withUnit('Approved lost quantity', report.uom), text: 'Approved loss lines of the asset; “—” when it has none.' },
-      {
-        term: withUnit('Approved value', report.currency),
-        text: 'The same lines in one valuation view (see Data basis); “Not valued” when no approved price applies, never 0; “partly valued” when some lines are.',
-      },
-      { term: 'Incidents', text: 'Unplanned stops and failure work orders starting in the window; a repeat incident counts once.' },
-      { term: 'Unplanned downtime', text: 'Each unplanned stop’s own time in the window.' },
-      { term: 'Bad-actor trigger', text: 'Triggered · Over the limit · Below the limit · Trigger off, with the asset’s largest same-mode unplanned downtime in the window against the policy’s limit (multiplied by the critical-asset factor of the RCA trigger settings for a critical asset) and, once it fired, when.' },
-      { term: 'Investigation', text: 'Investigation linked (opens it) · Investigation recommended (opens the open recommendations) · Start investigation.' },
-    ],
-  };
-}
 
 /** Where the value view comes from (ruling 21.10, pla-sme M4). */
 const VIEW_NOTES: Readonly<Record<string, string>> = {
@@ -88,7 +36,7 @@ export interface BadActorHelpInput {
   digits?: DigitSystem;
 }
 
-/** The former ⓘ word for word (test ids kept), the view's source added, then the basis sentence as sent. */
+/** The window, the value view with its source, then the basis sentence as sent (test ids kept). */
 function dataBasisOf({ report, windowText, digits }: BadActorHelpInput): HelpSection {
   const view = valueBasisLabel(report.view, report.viewSource ? VIEW_NOTES[report.viewSource] : undefined);
   const window = `Rolling ${toDigits(String(report.windowDays), digits)} days: ${windowText} (both included). ${view}.`;
@@ -105,16 +53,11 @@ function dataBasisOf({ report, windowText, digits }: BadActorHelpInput): HelpSec
   };
 }
 
-/**
- * The one help of Top bad actors (rulings S14, 21.8–21.11): what the list is, how its figures are built (the declared
- * cause event, incidents, unshared downtime), the trigger as two facts, where each row leads and why quantity and value
- * do not, how it differs from Downtime › Assets, the missing-data words and the data basis.
- */
+/** The one "?" of Bad actors: how the ranking is built, the trigger rule and the data basis. */
 export function badActorHelp(input: BadActorHelpInput): CardHelpContent {
-  const { report } = input;
   return {
-    eyebrow: 'Asset reliability',
-    title: 'About top bad actors',
-    sections: [WHAT_IT_SHOWS, fitOf(report), figuresOf(report), TRIGGER, LEADS, PAGE_15, WHEN_MISSING, dataBasisOf(input)],
+    eyebrow: 'Reliability',
+    title: 'About bad actors',
+    sections: [rankingOf(input.report), TRIGGER, dataBasisOf(input)],
   };
 }
