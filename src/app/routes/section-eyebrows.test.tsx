@@ -16,7 +16,7 @@ vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-
 const ROUTES = withMenuGates([...INTEGRATION_ROUTES, ...ADMINISTRATION_ROUTES, ...PLANNING_ROUTES]);
 const eyebrowOf = (path: string) => ROUTES.find((route) => route.path === path)?.gateEyebrow;
 
-/** Pages 43–63 C-1: a refusal carries its section's eyebrow — Configuration (43–55), Integration (56–59), Administration (60–63). */
+/** Pages 43–63 C-1: a refusal carries its section's eyebrow — Configuration (43–55), Administration (56–63; Connectivity moved there, owner 14 Dec). */
 describe('section eyebrows on the refusal pages', () => {
   it('every /master-data route without its own reads "Configuration"; work orders keep "Asset reliability"', () => {
     const masterData = ROUTES.filter((route) => route.path.startsWith('/master-data'));
@@ -51,9 +51,9 @@ describe('section eyebrows on the refusal pages', () => {
     for (const path of paths) expect(eyebrowOf(path), path).toBe('Configuration');
   });
 
-  it('every Integration route reads "Integration"', () => {
+  it('every Connectivity route reads "Administration"', () => {
     expect(INTEGRATION_ROUTES.length).toBeGreaterThan(5);
-    for (const route of INTEGRATION_ROUTES) expect(route.gateEyebrow, route.path).toBe('Integration');
+    for (const route of INTEGRATION_ROUTES) expect(route.gateEyebrow, route.path).toBe('Administration');
   });
 
   it('the Administration routes read "Administration"', () => {

@@ -27,7 +27,7 @@ const toConsole = <Navigate to="/connectivity" replace />;
 
 /**
  * Integration area: Connectivity (the integration console and its sub-pages). Owner 18 Oct 2026: SuperAdmin only. A
- * refusal carries the section's eyebrow "Integration" (pages 43–63 C-1). Source Status Rules were deleted with external
+ * refusal carries the section's eyebrow "Administration" (Connectivity moved there, owner 14 Dec 2026) (pages 43–63 C-1). Source Status Rules were deleted with external
  * reports (P8 8.1b), source mapping rules with the mappings (8.1d), and New signal, Source priority and Enhanced
  * historian with the `measurement` topic (owner 12 Dec 2026): an old link lands on the console.
  */
@@ -45,4 +45,4 @@ const integrationRoutes: readonly AppRoute[] = [
   { path: '/enhanced-historian', element: toConsole },
 ];
 
-export const INTEGRATION_ROUTES: readonly AppRoute[] = withGateEyebrow(integrationRoutes, 'Integration', ['/connectivity', '/enhanced-historian']);
+export const INTEGRATION_ROUTES: readonly AppRoute[] = withGateEyebrow(integrationRoutes, 'Administration', ['/connectivity', '/enhanced-historian']);
