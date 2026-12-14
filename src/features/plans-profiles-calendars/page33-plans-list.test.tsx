@@ -144,7 +144,7 @@ describe('page 33 — Plans list', () => {
     expect(within(second).getByText('Version 1 in force')).toBeTruthy();
     expect(within(first).queryByText(/in force/)).toBeNull();
     const link = within(first).getByRole('link', { name: 'Period accounting of Extruder1 HD5502 — 17 Oct 2026' });
-    expect(link.getAttribute('href')).toBe('/plans/p1');
+    expect(link.getAttribute('href')).toBe('/period-accounting?plan=p1');
     // the row button standard: a small secondary button, no arrow
     expect(link).toHaveClass('h-7');
     expect(link.querySelector('[data-exit-glyph]')).toBeNull();
