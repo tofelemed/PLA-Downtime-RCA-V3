@@ -133,7 +133,7 @@ describe('Plant settings on the CPA standard (owner 14 Dec 2026)', () => {
     await waitFor(() => expect(valueOf(plant, 'Organization')).toHaveTextContent('Marun'));
     expect(valueOf(plant, 'Code')).toHaveTextContent('HDPE-TRAIN');
     expect(valueOf(plant, 'Time zone')).toHaveTextContent(/^Asia\/Tehran$/);
-    await waitFor(() => expect(within(plant).getByRole('link', { name: 'Edit plant' })).toHaveAttribute('href', '/setup/plants/tenant-a/edit'));
+    await waitFor(() => expect(within(plant).getByRole('link', { name: 'Edit plant' })).toHaveAttribute('href', '/setup/plants/tenant-a/edit?from=settings'));
     expect(within(plant).queryByTestId('plant-notice')).toBeNull();
   });
 

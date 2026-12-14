@@ -31,6 +31,7 @@ function show(path: string, route: string, node: ReactNode) {
           <Route path={route} element={node} />
           <Route path="/setup/plants" element={<p>Organizations and plants list</p>} />
           <Route path="/setup/hierarchy" element={<p>Plant hierarchy page</p>} />
+          <Route path="/setup/plant-settings" element={<p>Plant settings page</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -157,5 +158,13 @@ describe('page 44 forms (owner 14 Dec 2026: step forms)', () => {
     expect(screen.queryByText(LOCK)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(await screen.findByText('Plant hierarchy page')).toBeInTheDocument();
+  });
+
+  it('edit plant opened from Plant settings: the parent link and Cancel return there', async () => {
+    show('/setup/plants/tenant-a/edit?from=settings', '/setup/plants/:plantId/edit', <PlantEditPage />);
+    await screen.findByRole('heading', { level: 1, name: 'Edit HDPE plant' });
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant settings');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Plant settings page')).toBeInTheDocument();
   });
 });

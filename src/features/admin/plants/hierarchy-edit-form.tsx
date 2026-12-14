@@ -25,13 +25,14 @@ const EYEBROW = 'Configuration';
 
 /**
  * Where Cancel and a save return, and the title's parent link: the plant hierarchy when the edit started there
- * (`?from=hierarchy`), else Plant setup.
+ * (`?from=hierarchy`), Plant settings (`?from=settings`), else Plant setup.
  */
 function useBackTarget() {
   const [params] = useLatestSearchParams();
-  return params.get('from') === 'hierarchy'
-    ? { to: '/setup/hierarchy', label: 'Plant hierarchy' }
-    : { to: PLANTS_PAGE, label: pageNameOf(PLANTS_PAGE) };
+  const from = params.get('from');
+  if (from === 'hierarchy') return { to: '/setup/hierarchy', label: 'Plant hierarchy' };
+  if (from === 'settings') return { to: '/setup/plant-settings', label: 'Plant settings' };
+  return { to: PLANTS_PAGE, label: pageNameOf(PLANTS_PAGE) };
 }
 
 /** `/setup/plants/organizations/:id/edit` and `/setup/plants/:id/edit`: name, description and (plants) time zone. */

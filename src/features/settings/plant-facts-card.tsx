@@ -26,7 +26,7 @@ export function PlantFactsCard() {
   const zone = usePlantTimezone();
   const { canManagePlants } = useCapabilities();
   const mayEdit = canManagePlants && Boolean(tenant.data?.canEdit);
-  const edit = tenantId ? <CardEditButton label="Edit plant" blockedReason={mayEdit ? null : CANNOT_EDIT} to={plantEditPath(tenantId)} /> : undefined;
+  const edit = tenantId ? <CardEditButton label="Edit plant" blockedReason={mayEdit ? null : CANNOT_EDIT} to={`${plantEditPath(tenantId)}?from=settings`} /> : undefined;
   const notice = zone.source === 'utc-fallback' ? <WarnGlyph text={NO_ZONE} testId="plant-notice" /> : undefined;
   return (
     <Section framed id="plant" title="Plant" titleAside={notice} actions={edit}>
