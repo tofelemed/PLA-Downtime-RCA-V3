@@ -26,10 +26,10 @@ export function ClassThresholdsEditor({ rows, onChange, error }: ClassThresholds
           <Input className="w-48" list="asset-class-options" aria-label={`Asset class ${i + 1}`} value={row.assetClass} onChange={(e) => update(i, { assetClass: e.target.value })} />
           <Input className="w-28" inputMode="numeric" aria-label={`Seconds for class ${i + 1}`} value={row.seconds} onChange={(e) => update(i, { seconds: e.target.value })} />
           <span className="text-sm text-muted-foreground">s</span>
-          <Button type="button" size="sm" variant="ghost" onClick={() => onChange(rows.filter((_, j) => j !== i))}>Remove</Button>
+          <Button type="button" size="sm" variant="secondary" aria-label={`Remove asset class ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}>Remove</Button>
         </div>
       ))}
-      <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, { assetClass: '', seconds: '' }])}>Add an asset class</Button>
+      <Button type="button" size="sm" variant="secondary" onClick={() => onChange([...rows, { assetClass: '', seconds: '' }])}>Add an asset class</Button>
       {error && <p className="text-sm text-destructive">{error}</p>}
     </fieldset>
   );

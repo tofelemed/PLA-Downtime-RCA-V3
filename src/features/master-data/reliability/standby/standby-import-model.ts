@@ -44,12 +44,13 @@ export const standbyImportSummary = (r: StandbyImportResult) =>
 export const STANDBY_PATH = '/master-data/standby-equipment';
 
 /**
- * The result dialog of a stored log import: the counts are in `message` (`standbyImportSummary` in the
- * plant's digits); Back to Standby equipment · Next.
+ * The result of a stored log import: the counts (`standbyImportSummary` in the plant's digits) are its one line under
+ * the title on the import's success screen (`recordLabel`, owner 14 Dec 2026), and its `message` elsewhere.
  */
 export function standbyImportResult(message: string, capabilities?: Capabilities): SaveResult {
   return {
     title: 'Standby log imported',
+    recordLabel: message,
     message,
     listPath: STANDBY_PATH,
     listLabel: sectionNameOf(STANDBY_PATH),

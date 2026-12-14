@@ -6,7 +6,7 @@ import type { MicroStopPolicyView, TransitionAllowanceView } from '@/api/v2/type
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 import { policySaveResult } from './policy-save-result';
-import { allowanceHelp, microStopHelp, stopEngineHelp, MICRO_STOP_INFO, STOP_ENGINE_INFO } from './stop-policy-help';
+import { allowanceHelp, microStopHelp, stopEngineHelp, versionHelp } from './stop-policy-help';
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -54,14 +54,12 @@ const renderPage = (path = '/master-data/stop-policy') =>
 
 const textOf = (help: ReturnType<typeof stopEngineHelp>) => JSON.stringify(help);
 
-const setWidth = (wide: boolean) =>
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 640px') ? wide : false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined, onchange: null, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }));
-
 /** "engine" as a word ("engineer" is fine): the banned word of the base brief (UI review 51.2) */
 const ENGINE = /\bengine\b/i;
 const labelsOf = (root: ParentNode) => Array.from(root.querySelectorAll('[aria-label],[title]')).map((el) => `${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('title') ?? ''}`);
 
-// Page 51 (owner D24): Stop and plan policy — header, band, the version strip, cards and helps, preview, forms, roles
+// Page 51 (owner D24) on the CPA standard (owner 14 Dec 2026): Production rules › Stop and plan policy — header, scope, the
+// version card, cards and helps, preview, step dialogs, roles
 describe('page 51 · Stop and plan policy', () => {
   beforeEach(() => {
     actAs('manager_approver');
@@ -70,98 +68,86 @@ describe('page 51 · Stop and plan policy', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header and band: "Configuration" above the title; the scope "Applies to" reads "Whole plant", unlabelled', async () => {
+  it('header: "Configuration" above "Production rules", the tabs and the scope "Applies to" ("Whole plant") top right; no band', async () => {
     renderPage();
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('Configuration')).toBeInTheDocument();
-    expect(within(banner).getByRole('heading', { level: 1, name: 'Stop and plan policy' })).toBeInTheDocument();
-    const band = screen.getByRole('group', { name: 'Policy scope' });
-    expect(within(band).getByRole('combobox', { name: 'Applies to' })).toHaveAttribute('placeholder', 'Whole plant');
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Production rules' })).toBeInTheDocument();
+    expect(within(banner).getByRole('link', { name: 'Stop and plan policy' })).toBeInTheDocument();
+    expect(within(banner).getByRole('combobox', { name: 'Applies to' })).toHaveAttribute('placeholder', 'Whole plant');
+    expect(screen.queryByRole('group', { name: 'Policy scope' })).toBeNull();
     expect(screen.queryByText('Applies to', { selector: 'label' })).toBeNull();
   });
 
-  it('version once: the strip names version, scope and start; no "In force" or "Notes" row; the seed note is gone', async () => {
+  it('version once: its card names version, scope and start; the setting cards have no "In force" or "Notes" row; the seed note is gone', async () => {
     renderPage();
-    const strip = await screen.findByTestId('policy-version-line');
-    expect(strip).toHaveTextContent('Version 1 · plant-wide · in force from the start');
-    expect(screen.getAllByText(/Version 1 · plant-wide/)).toHaveLength(1);
-    await screen.findByTestId('micro-stop-current');
-    expect(screen.queryByText('In force', { selector: 'dt' })).toBeNull();
-    expect(screen.queryByText('Notes', { selector: 'dt' })).toBeNull();
+    const facts = await screen.findByTestId('policy-version-facts');
+    expect(facts).toHaveTextContent('Version1');
+    expect(facts).toHaveTextContent('Appliesplant-wide');
+    expect(facts).toHaveTextContent('In forceFrom the start');
+    const micro = await screen.findByTestId('micro-stop-current');
+    expect(within(micro).queryByText('In force', { selector: 'dt' })).toBeNull();
+    expect(within(micro).queryByText('Notes', { selector: 'dt' })).toBeNull();
+    expect(screen.queryByTestId('policy-note')).toBeNull();
     expect(document.body).not.toHaveTextContent('Built-in default; change it by recording a new version.');
   });
 
   it('a unit without its own version reads "plant-wide (this unit has no version of its own)"', async () => {
     renderPage('/master-data/stop-policy?unitId=u1');
-    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('plant-wide (this unit has no version of its own)');
+    expect(await screen.findByTestId('policy-version-facts')).toHaveTextContent('plant-wide (this unit has no version of its own)');
   });
 
-  // UI review 51.5: one separator rule; the note wraps below 640 px and truncates from 640 px with its full text
-  it('version once: every part after the first starts with "·"; the note wraps on a phone', async () => {
+  // UI review 51.5: the note truncates on one line with its full text on hover and focus
+  it('a person\'s note is one row, truncated, its full text on hover', async () => {
     micro = { ...MICRO, notes: 'Demo: the showcase plans do not deduct scheduled maintenance' };
     renderPage();
     const note = await screen.findByTestId('policy-note');
-    expect(note.textContent).toBe('· Demo: the showcase plans do not deduct scheduled maintenance');
-    expect(note.className.split(' ')).not.toContain('truncate');
-    expect(note).toHaveClass('sm:truncate', 'sm:max-w-md');
+    expect(note.textContent).toBe('Demo: the showcase plans do not deduct scheduled maintenance');
+    expect(note).toHaveClass('truncate');
     expect(note).toHaveAttribute('title', 'Demo: the showcase plans do not deduct scheduled maintenance');
-    expect(note.parentElement).toHaveClass('gap-x-1');
   });
 
-  it('backdate: the backdated part starts with "·" like the others', async () => {
-    micro = { ...MICRO, version: 2, effectiveFrom: '2026-11-01T02:30:00Z', requestedEffectiveFrom: '2026-11-01T02:30:00Z', backdateReason: 'Commissioning', notes: null };
-    renderPage();
-    expect((await screen.findByTestId('policy-backdate')).textContent?.startsWith('·')).toBe(true);
-  });
-
-  // UI review 51.3: a band with one control does not fold
-  it('band below 640 px: the unit field shows at full width, with no summary button', () => {
-    setWidth(false);
-    renderPage();
-    const band = screen.getByRole('group', { name: 'Policy scope' });
-    expect(within(band).getByRole('combobox', { name: 'Applies to' })).toBeInTheDocument();
-    expect(screen.queryByTestId('band-summary')).toBeNull();
-  });
-
-  // UI review 51.2: "engine" is a banned word: no visible text, help, accessible name, panel or dialog title holds it
-  it('words: no "engine" on the page, in its helps, its side panel or its result dialog', async () => {
+  // UI review 51.2: "engine" is a banned word: no visible text, help, accessible name, dialog or result holds it
+  it('words: no "engine" on the page, in its helps, its dialog or its result', async () => {
     renderPage('/master-data/stop-policy?unitId=u1');
     await screen.findByTestId('stop-engine-current');
     expect(screen.getByRole('heading', { level: 2, name: 'Stop detection' })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(ENGINE);
     expect(labelsOf(document.body).filter((label) => ENGINE.test(label))).toEqual([]);
-    for (const help of [stopEngineHelp(), microStopHelp(), allowanceHelp()]) expect(textOf(help)).not.toMatch(ENGINE);
-    expect(stopEngineHelp().title).toBe('About stop detection');
+    for (const help of [versionHelp(), stopEngineHelp(), microStopHelp(), allowanceHelp()]) expect(textOf(help)).not.toMatch(ENGINE);
+    expect(stopEngineHelp().title).toBe('Stop detection');
     fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Stop detection' }));
     const panel = await screen.findByRole('dialog', { name: 'Stop detection: new version' });
     expect(panel.textContent).not.toMatch(ENGINE);
+    for (let step = 0; step < 3; step += 1) fireEvent.click(within(panel).getByRole('button', { name: 'Next' }));
     expect(within(panel).getByRole('button', { name: 'Send stop detection settings for approval' })).toBeInTheDocument();
+    expect(panel.textContent).not.toMatch(ENGINE);
     expect(labelsOf(panel).filter((label) => ENGINE.test(label))).toEqual([]);
     const result = policySaveResult({ what: 'Stop detection', saved: { version: 2, effectiveFrom: EPOCH }, unitId: '', dateTime: () => 'now' });
     expect(result.title).toBe('Sent for approval — a second person approves it before it applies');
     expect(`${result.title} ${result.message}`).not.toMatch(ENGINE);
   });
 
-  it('backdate (Ask 51.5): a backdated version shows "Backdated" and its reason in the strip', async () => {
+  it('backdate (Ask 51.5): a backdated version shows the date and its reason as rows of the version card', async () => {
     micro = { ...MICRO, version: 2, effectiveFrom: '2026-11-01T02:30:00Z', requestedEffectiveFrom: '2026-11-01T02:30:00Z', backdateReason: 'Commissioning of the new extruder line', notes: null };
     renderPage();
-    const backdate = await screen.findByTestId('policy-backdate');
-    expect(backdate).toHaveTextContent('Backdated');
-    expect(backdate).toHaveTextContent('Commissioning of the new extruder line');
+    const facts = await screen.findByTestId('policy-version-facts');
+    expect(facts).toHaveTextContent('Backdated to');
+    expect(facts).toHaveTextContent('Reason for backdatingCommissioning of the new extruder line');
   });
 
-  it('cards and helps: three cards with one help each, no ⓘ, no "State engine preview" card; today\'s sentences in the helps', async () => {
+  it('cards and helps: four cards, "?" at the end of each head, no "State engine preview" card; the rules in the helps', async () => {
     renderPage();
     await screen.findByTestId('micro-stop-current');
     const helps = screen.getAllByRole('button', { name: /^About this card: / }).map((b) => b.getAttribute('aria-label'));
-    expect(helps).toEqual(['About this card: Stop detection', 'About this card: Micro-stops and trips', 'About this card: Grade-change allowance']);
+    expect(helps).toEqual(['About this card: Policy version', 'About this card: Grade-change allowance', 'About this card: Stop detection', 'About this card: Micro-stops and trips']);
     expect(screen.queryByRole('heading', { name: 'State engine preview' })).toBeNull();
-    expect(textOf(stopEngineHelp())).toContain(STOP_ENGINE_INFO);
-    expect(textOf(microStopHelp())).toContain(MICRO_STOP_INFO);
+    expect(textOf(versionHelp())).toContain('a SuperAdmin may approve its own');
+    expect(textOf(microStopHelp())).toContain('Total downtime includes them');
     expect(textOf(stopEngineHelp())).toContain('counted once in MTBF');
     expect(textOf(microStopHelp())).toContain('not an MTBF failure');
     expect(textOf(allowanceHelp())).toContain('applies to computed periods only');
-    for (const help of [stopEngineHelp(), microStopHelp(), allowanceHelp()]) expect(textOf(help)).not.toMatch(/server|oee_policy|D04|pilot/i);
+    for (const help of [versionHelp(), stopEngineHelp(), microStopHelp(), allowanceHelp()]) expect(textOf(help)).not.toMatch(/server|oee_policy|D04|pilot/i);
   });
 
   it('preview: disabled on the whole plant with "Choose a unit first."; with a unit a table of derived stops and slowdowns', async () => {
@@ -185,14 +171,18 @@ describe('page 51 · Stop and plan policy', () => {
     await waitFor(() => expect(card).toHaveTextContent('Extruder trip · TRIP-01'));
     expect(card).toHaveTextContent('XTRP · Not in the code library');
     fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Micro-stops and trips' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
     const editor = await screen.findByTestId('trip-reasons-editor');
     expect(within(editor).getAllByTestId('trip-reason-row')).toHaveLength(2);
     expect(within(editor).getByRole('button', { name: 'Add a trip reason' })).toBeInTheDocument();
+    expect(within(editor).queryByText(/A process trip is always/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send new version for approval' }));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST' && call.url.pathname.endsWith('/micro-stop-policies'))?.body).toMatchObject({ tripReasonCodes: ['TRIP-01', 'XTRP'] }));
   });
 
-  it('stop detection checks: a wrong field is marked with its own message; Send says why it is disabled', async () => {
+  it('stop detection checks: a wrong field is marked with its own message; Next says why it is disabled', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Propose new version of Stop detection' }));
     const restart = await screen.findByLabelText('Restart confirmation (seconds)');
@@ -200,10 +190,9 @@ describe('page 51 · Stop and plan policy', () => {
     expect(restart).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Stop debounce (seconds)')).not.toHaveAttribute('aria-invalid');
     expect(screen.getByText('Whole seconds from 0 to 86400')).toBeInTheDocument();
-    const record = screen.getByRole('button', { name: 'Send stop detection settings for approval' });
-    expect(record).toBeDisabled();
-    expect(document.getElementById(record.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Correct the marked fields first.');
-    expect(screen.getByLabelText('Notes')).toBeInTheDocument();
+    const next = screen.getByRole('button', { name: 'Next' });
+    expect(next).toBeDisabled();
+    expect(document.getElementById(next.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Correct the marked fields first.');
   });
 
   it('grade change (5.1): a stored planned version reads as the old setting; the form offers only the loss choice and can send it', async () => {
@@ -212,23 +201,28 @@ describe('page 51 · Stop and plan policy', () => {
     expect(value).toHaveTextContent('Deducted in the plan (old setting)');
     expect(within(value).queryByRole('button')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Grade-change allowance' }));
-    const record = await screen.findByRole('button', { name: 'Send for approval' });
-    expect(screen.getByLabelText(/Count the allowance against the plan/)).toBeChecked();
+    expect(await screen.findByLabelText(/Count the allowance against the plan/)).toBeChecked();
     expect(screen.queryByLabelText(/Plans already allow/)).toBeNull();
-    expect(record).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByTestId('allowance-review')).toHaveTextContent('Grade changesCount the allowance against the plan');
+    expect(screen.getByRole('button', { name: 'Send for approval' })).toBeEnabled();
   });
 
-  it('40 px: the Record buttons are the default size', async () => {
+  it('card heads: "Propose" is small and grey; the preview before it', async () => {
     renderPage();
-    expect(await screen.findByRole('button', { name: 'Propose new version of Stop detection' })).not.toHaveClass('h-9');
+    const propose = await screen.findByRole('button', { name: 'Propose new version of Stop detection' });
+    expect(propose).toHaveTextContent('Propose');
+    const preview = screen.getByTestId('preview-derived-stops');
+    expect(preview.compareDocumentPosition(propose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it.each(['production_accountant', 'production_engineer', 'reliability_engineer', 'quality_approver'])('roles (Ask 51.2): %s reads the page, no Record, the readers\' line once', async (role) => {
+  it.each(['production_accountant', 'production_engineer', 'reliability_engineer', 'quality_approver'])('roles (Ask 51.2): %s reads the page; "Propose" closed with the reason on hover', async (role) => {
     actAs(role);
     renderPage();
     await screen.findByTestId('micro-stop-current');
-    expect(screen.queryByRole('button', { name: /^Propose new version of/ })).toBeNull();
-    expect(screen.getAllByText('· Manager approvers record new versions.')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /^Propose new version of/ })).toHaveLength(3));
+    for (const button of screen.getAllByRole('button', { name: /^Propose new version of/ })) expect(button).toBeDisabled();
+    expect(screen.getAllByText('Manager approvers record new versions.')).toHaveLength(3);
   });
 
   it('roles (Ask 51.1): an operator gets the refusal under "Configuration" with the tab row of the pages it may open', () => {
@@ -240,9 +234,9 @@ describe('page 51 · Stop and plan policy', () => {
     expect(within(row).getAllByRole('link').map((link) => link.textContent)).toEqual(['Standby equipment']);
   });
 
-  it('dates: the strip reads the short plant form', async () => {
+  it('dates: the version card reads the short plant form', async () => {
     micro = { ...MICRO, version: 3, effectiveFrom: '2026-11-12T04:24:00Z', notes: null };
     renderPage();
-    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent(/in force since 12 Nov \d\d:\d\d$/);
+    expect(await screen.findByTestId('policy-version-facts')).toHaveTextContent(/In forceSince 12 Nov \d\d:\d\d$/);
   });
 });

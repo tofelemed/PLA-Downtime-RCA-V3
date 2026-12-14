@@ -10,11 +10,11 @@ export interface RetireButtonProps {
   onRetire: ((row: StandbyEquipmentView) => void) | null;
 }
 
-/** "Retire" (ghost) on a duty still running, named after its asset (page 47 ruling 20); nothing on an ended one. */
+/** "Retire" (small, grey) on a duty still running, named after its asset (page 47 ruling 20); nothing on an ended one. */
 export function RetireButton({ row, assetLabel, onRetire }: RetireButtonProps) {
   if (!onRetire || row.effectiveTo) return null;
   return (
-    <Button size="sm" variant="ghost" aria-label={`Retire standby duty of ${assetLabel(row.assetId)}`} onClick={() => onRetire(row)}>
+    <Button size="sm" variant="secondary" aria-label={`Retire standby duty of ${assetLabel(row.assetId)}`} onClick={() => onRetire(row)}>
       Retire
     </Button>
   );
@@ -24,20 +24,4 @@ export function RetireButton({ row, assetLabel, onRetire }: RetireButtonProps) {
 export function MtbfCell({ metrics, format }: { metrics: StandbyMetricsView; format: MetricFormat }) {
   const value = metrics.operatingMtbf.value;
   return value === null ? <>{mtbfText(metrics, format)}</> : <DurationText seconds={value} />;
-}
-
-export interface DrillButtonProps {
-  assetId: string;
-  /** the asset's code for the button's name ("Show the log of P-101B") */
-  code: string;
-  onDrill: (assetId: string) => void;
-}
-
-/** Ask 47.3: "Log ↓" shows the asset's log entries below. */
-export function DrillButton({ assetId, code, onDrill }: DrillButtonProps) {
-  return (
-    <Button size="sm" variant="ghost" aria-label={`Show the log of ${code}`} onClick={() => onDrill(assetId)}>
-      Log ↓
-    </Button>
-  );
 }

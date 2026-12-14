@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -24,59 +24,72 @@ function renderPage(reply: (call: V2Call) => Response | undefined) {
 }
 
 const box = () => screen.getByLabelText('Or paste the rows') as HTMLTextAreaElement;
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+const ROWS = 'assetCode,kind,startedAt,outcome\nP-9,demand,2026-10-01T08:00:00Z,success';
 
-describe('Standby log import page (SETUP_UX_FIXES Phase 4)', () => {
+/** File → Check (the local shaping check, nothing sent) → Confirm → Import. */
+async function importRows(rows: string) {
+  fireEvent.change(box(), { target: { value: rows } });
+  next();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+  next();
+  fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+}
+
+// owner 14 Dec 2026: "Production rules › Import standby log" on the shared CSV import steps
+describe('Standby log import page (steps)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     actAs('SuperAdmin');
   });
 
-  it('checks the rows here, then shows the row problems the server refused, the rows kept', async () => {
+  it('the check step lists the rows to fix here and sends nothing; Next stays closed', async () => {
+    actAs('operator');
+    const calls = renderPage(() => undefined);
+    fireEvent.change(box(), { target: { value: 'assetCode,kind,startedAt,outcome\nP-9,demand,2026-10-01 08:00,success' } });
+    next();
+    const check = await screen.findByTestId('csv-check-step');
+    expect(await within(check).findByText(/startedAt must be an ISO 8601 time/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('a refused import is the failure step with the server row problems; Back to the file keeps the rows', async () => {
     actAs('operator');
     const calls = renderPage((call) => (call.url.pathname.endsWith('/standby-records/import') ? refused() : undefined));
-    fireEvent.change(box(), { target: { value: 'assetCode,kind,startedAt,outcome\nP-9,demand,2026-10-01 08:00,success' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(await screen.findByText(/startedAt must be an ISO 8601 time/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
-    const rows = 'assetCode,kind,startedAt,outcome\nP-9,demand,2026-10-01T08:00:00Z,success';
-    fireEvent.change(box(), { target: { value: rows } });
-    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    expect(await screen.findByTestId('save-failure-alert')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Row problems' }).textContent).toContain('Row 1: assetId / assetCode must name an asset');
+    await importRows(ROWS);
+    const result = await screen.findByTestId('step-result-error');
+    expect(within(result).getByRole('list', { name: 'Row problems' }).textContent).toContain('Row 1: assetId / assetCode must name an asset');
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ records: [{ assetCode: 'P-9', kind: 'demand', startedAt: '2026-10-01T08:00:00Z', endedAt: null, outcome: 'success' }] });
-    expect(box().value).toBe(rows);
+    fireEvent.click(within(result).getByRole('button', { name: 'Back to the file' }));
+    expect(box().value).toBe(ROWS);
   });
 
-  it('a stored log import ends in the result dialog with its counts', async () => {
+  it('a stored log import ends in the success step with its counts and the list', async () => {
     renderPage((call) => (call.url.pathname.endsWith('/standby-records/import') ? jsonResponse(201, { total: 3, created: 2, updated: 1 }) : undefined));
-    fireEvent.change(box(), { target: { value: 'assetCode,kind,startedAt,outcome\nP-101B,demand,2026-10-01T08:00:00Z,success' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('Standby log imported')).toBeInTheDocument();
-    expect(within(dialog).getByText('Imported 3 entries: 2 new, 1 replaced (same externalRef).')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Back to Standby equipment' }).getAttribute('href')).toBe('/master-data/standby-equipment');
+    await importRows(ROWS);
+    const result = await screen.findByTestId('step-result-success');
+    expect(within(result).getByText('Standby log imported')).toBeInTheDocument();
+    expect(within(result).getByText('Imported 3 entries: 2 new, 1 replaced (same externalRef).')).toBeInTheDocument();
+    expect(within(result).getByRole('link', { name: 'Standby equipment' })).toHaveAttribute('href', '/master-data/standby-equipment');
   });
 
-  // page 47 ruling 25: eyebrow header without a back button; two framed cards; the columns' help; Cancel returns
-  it('header and cards: the eyebrow, no back button, one help on Expected columns, Cancel to the list', () => {
+  it('"Production rules › Import standby log", the parent clickable; the steps; the expected columns with their rule', () => {
     renderPage(() => undefined);
-    const header = screen.getByRole('banner');
-    expect(within(header).getByText('Configuration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Import standby log' })).toBeInTheDocument();
-    expect(screen.queryByTestId('page-back')).toBeNull();
-    const columns = screen.getByRole('heading', { level: 2, name: 'Expected columns' }).closest('section') as HTMLElement;
-    expect(columns).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/standby-equipment');
-    fireEvent.click(within(columns).getByRole('button', { name: 'About this card: Expected columns' }));
-    const help = screen.getByRole('dialog');
-    expect(within(help).getByText(/their order does not matter/)).toBeInTheDocument();
-    expect(within(help).getByText(/replaces that entry/)).toBeInTheDocument();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByRole('heading', { level: 1 })).toHaveTextContent('Import standby log');
+    expect(within(banner).getByTestId('page-parent')).toHaveAttribute('href', '/master-data/standby-equipment');
+    expect(within(banner).getByTestId('page-parent')).toHaveTextContent('Production rules');
+    expect(screen.getByTestId('step-indicator')).toHaveTextContent(/File.*Check.*Confirm/);
+    expect(screen.getByText('assetCode,kind,startedAt,endedAt,outcome,externalRef,notes')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Expected columns' }));
+    expect(within(screen.getByRole('dialog')).getByText(/replaces that entry/)).toBeInTheDocument();
   });
 
   it('a role that may not write the log gets no import form', () => {
     actAs('master_data_admin');
     renderPage(() => undefined);
     expect(screen.queryByLabelText('Or paste the rows')).toBeNull();
+    expect(screen.getByText('Your role does not record the standby log.')).toBeInTheDocument();
   });
 });

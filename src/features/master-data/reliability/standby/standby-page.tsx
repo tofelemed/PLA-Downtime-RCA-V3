@@ -1,70 +1,53 @@
-import { useLocation } from 'react-router-dom';
-import { Button } from '@/features/ux-kit/controls/button';
+import { useState } from 'react';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { ViewRow } from '@/features/pla-analytics/components/view-row';
-import { resolveView, type ViewMode } from '@/features/pla-analytics/model/view-modes';
-import { AddDialog, useAddDialog } from '@/features/ux-kit/add-dialog';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Section } from '@/features/ux-kit/page-layout';
 import { ActionIcon } from '@/lib/icons';
-import { MasterDataLayout } from '../../components/master-data-layout';
+import { CardHeadEnd } from '../shared/card-head-end';
+import { ProductionRulesPage } from '../shared/production-rules-layout';
 import { useReliabilityFormat, type ReliabilityFormat } from '../shared/use-reliability-format';
-import { registrationsHelp } from './standby-help';
 import { StandbyMetricsSection } from './standby-metrics-section';
-import { StandbyRegisterForm } from './standby-register-form';
+import { StandbyRegisterDialog } from './standby-register-form';
 import { StandbyRegistrationsTable } from './standby-registrations-table';
 
-/** Two distinct questions (page 47 ruling 19): which equipment is on standby duty, and how it performed in a window. */
-const VIEWS: readonly ViewMode[] = [
-  { value: 'registrations', label: 'Registrations' },
-  { value: 'measures', label: 'Measures' },
-];
-interface RegistrationsViewProps {
+const REGISTRATIONS = 'Registrations';
+
+interface RegistrationsCardProps {
   format: ReliabilityFormat;
   canWrite: boolean;
   onRegister: () => void;
 }
 
-/**
- * The Registrations view: one framed card with "Register standby" in its head. The view row
- * already names the view, so the card's title is for screen readers only (UI review 47.5).
- */
-function RegistrationsView({ format, canWrite, onRegister }: RegistrationsViewProps) {
+/** The registrations card: "Register standby" (primary, small) at the right end of its head, for standby writers. */
+function RegistrationsCard({ format, canWrite, onRegister }: RegistrationsCardProps) {
   const register = canWrite ? (
-    <Button onClick={onRegister} data-testid="standby-register-new">
+    <Button size="sm" onClick={onRegister} data-testid="standby-register-new">
       <ActionIcon.add aria-hidden="true" />
       Register standby
     </Button>
-  ) : undefined;
+  ) : null;
   return (
-    <Section framed titleHidden title="Registrations" actions={register} help={registrationsHelp()} attributes={{ 'data-testid': 'standby-registrations' }}>
+    <Section framed title={REGISTRATIONS} actions={register ? <CardHeadEnd title={REGISTRATIONS}>{register}</CardHeadEnd> : undefined} attributes={{ 'data-testid': 'standby-registrations' }}>
       <StandbyRegistrationsTable format={format} canWrite={canWrite} />
     </Section>
   );
 }
 
 /**
- * `/master-data/standby-equipment` (SME D9, page 47): spare pumps and standby compressors in two views — Registrations,
- * and Measures with the window in its band and the demand / test / running log below. Standby writers register,
- * retire and import; master-data administrators read.
+ * `/master-data/standby-equipment` (SME D9, page 47; Configuration › Production rules › Standby equipment, owner 14 Dec
+ * 2026): spare pumps and standby compressors in three cards one under another — Registrations, then the Measures and
+ * the demand / test / running Log entries of the header window. Standby writers register, retire and import;
+ * master-data administrators read.
  */
 export function StandbyEquipmentPage() {
   const { canWriteStandby } = useCapabilities();
   const format = useReliabilityFormat();
-  const adding = useAddDialog();
-  const location = useLocation();
-  const view = resolveView(VIEWS, new URLSearchParams(location.search).get('view'));
+  const [registering, setRegistering] = useState(false);
   return (
-    <MasterDataLayout title="Standby equipment" eyebrow="Configuration" alsoAllowed={canWriteStandby}>
-      <ViewRow param="view" options={VIEWS} label="Standby views" />
-      {view === 'measures' ? (
-        <StandbyMetricsSection format={format} canWrite={canWriteStandby} />
-      ) : (
-        <RegistrationsView format={format} canWrite={canWriteStandby} onRegister={adding.open} />
-      )}
-      <AddDialog open={adding.isOpen} onOpenChange={adding.setOpen} title="Register standby equipment" testId="standby-register-dialog">
-        <StandbyRegisterForm format={format} onSaved={adding.saved} onCancel={adding.close} />
-      </AddDialog>
-      {adding.resultElement}
-    </MasterDataLayout>
+    <ProductionRulesPage alsoAllowed={canWriteStandby}>
+      <RegistrationsCard format={format} canWrite={canWriteStandby} onRegister={() => setRegistering(true)} />
+      <StandbyMetricsSection format={format} canWrite={canWriteStandby} />
+      {registering && <StandbyRegisterDialog format={format} onClose={() => setRegistering(false)} />}
+    </ProductionRulesPage>
   );
 }

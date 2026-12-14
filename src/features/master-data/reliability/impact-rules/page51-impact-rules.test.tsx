@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { UnitImpactRuleView } from '@/api/v2/types/unit-impact';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
-import { impactRulesHelp, RULES_INFO } from './impact-rules-help';
+import { APPROVAL_RULE, impactRulesHelp } from './impact-rules-help';
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -50,7 +50,10 @@ const show = (path = '/master-data/unit-impact-rules') =>
     </QueryClientProvider>,
   );
 
-// Page 51 (owner D24): Unit impact rules — band, card, columns by role, cells, audit line (Ask 51.3), phone, help
+const audits = async (table: HTMLElement) => (await within(table).findAllByTestId('impact-rule-state')).map((cell) => cell.getAttribute('title'));
+
+// Page 51 (owner D24) on the CPA standard (owner 14 Dec 2026): Production rules › Unit impact rules — one card, columns by
+// role, one value per cell, the audit line on hover (Ask 51.3), phone, help
 describe('page 51 · Unit impact rules', () => {
   beforeEach(() => {
     actAs('manager_approver');
@@ -59,19 +62,22 @@ describe('page 51 · Unit impact rules', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header and band: "Configuration"; the unit field reads "All units"; "Add rule" in the Rules card head', () => {
+  it('header: "Configuration" and "Production rules"; the unit filter and "Add rule" in the Rules card head, not in the header', () => {
     show();
-    expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
-    expect(within(screen.getByTestId('impact-rules-filters')).getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', 'All units');
-    expect(within(screen.getByTestId('impact-rules-card')).getByTestId('impact-rule-new')).toBeInTheDocument();
-    expect(within(screen.getByRole('banner')).queryByTestId('impact-rule-new')).toBeNull();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByText('Configuration')).toBeInTheDocument();
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Production rules' })).toBeInTheDocument();
+    const card = screen.getByTestId('impact-rules-card');
+    expect(within(card).getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', 'All units');
+    expect(within(card).getByTestId('impact-rule-new')).toBeInTheDocument();
+    expect(within(banner).queryByTestId('impact-rule-new')).toBeNull();
   });
 
-  it('columns: Actions for approvers only; no Unit column with one unit chosen', async () => {
+  it('columns: code and name apart, Actions for approvers only; no Unit column with one unit chosen', async () => {
     const manager = show();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
     await within(table).findAllByTestId('impact-rule-row');
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Asset', 'Unit', 'Impact on the unit', 'Standby', 'Why', 'Effective', 'State', 'Actions']);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Asset', 'Name', 'Unit', 'Impact', 'Standby', 'Takeover', 'Why', 'Effective', 'State', 'Actions']);
     manager.unmount();
     actAs('reliability_engineer');
     const writer = show('/master-data/unit-impact-rules?unitId=u1');
@@ -87,10 +93,11 @@ describe('page 51 · Unit impact rules', () => {
     expect(screen.queryByTestId('impact-rule-new')).toBeNull();
   });
 
-  it('cells: the standby with its takeover, "No standby", "From …" for an open validity, no arrow and no ISO date', async () => {
+  it('cells: the standby code with its name on hover, its takeover apart, "No standby", "From …", no arrow and no ISO date', async () => {
     show();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
-    expect(await within(table).findByText(/Spare feed pump · P-101B · within/)).toBeInTheDocument();
+    expect(await within(table).findByText('P-101B')).toHaveAttribute('title', 'Spare feed pump');
+    expect(within(table).getAllByText('Feed pump').length).toBeGreaterThan(0);
     expect(within(table).getAllByText('No standby').length).toBeGreaterThan(0);
     expect(within(table).getAllByText(/^From 17 Oct \d\d:\d\d$/).length).toBeGreaterThan(0);
     expect(table.textContent).not.toContain('→');
@@ -98,14 +105,15 @@ describe('page 51 · Unit impact rules', () => {
     expect(table.textContent).toContain('Partial: 25 % of the rate');
   });
 
-  it('audit line (Ask 51.3, X-4): who drafted, who approved and when; the draft names its author; the self-approval badge; "In force"', async () => {
+  it('audit line on hover (Ask 51.3, X-4): who drafted, who approved and when; the draft names its author; the self-approval badge; "In force"', async () => {
     show();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
-    const audits = (await within(table).findAllByTestId('impact-rule-audit')).map((line) => line.textContent);
-    expect(audits[0]).toMatch(/^Version 1 · drafted by Farid · approved by Reza, 17 Oct \d\d:\d\d$/);
-    expect(audits[1]).toBe('Version 1 · drafted by Farid');
+    const lines = await audits(table);
+    expect(lines[0]).toMatch(/^Version 1 · drafted by Farid · approved by Reza, 17 Oct \d\d:\d\d$/);
+    expect(lines[1]).toBe('Version 1 · drafted by Farid');
     expect(within(table).getByText('Self-approved (SuperAdmin)')).toBeInTheDocument();
     expect(within(table).getAllByTestId('in-force')).toHaveLength(2);
+    expect(within(table).queryByText(/drafted by/)).toBeNull();
   });
 
   // UI review 51.4: each fact once: "In force" takes the state badge's place; an approved rule not in force keeps "Approved"
@@ -117,7 +125,7 @@ describe('page 51 · Unit impact rules', () => {
     const [current, later] = await within(table).findAllByTestId('impact-rule-state');
     expect(within(current).getByTestId('in-force')).toHaveTextContent('In force');
     expect(within(current).queryByText('Approved')).toBeNull();
-    expect(within(current).getByTestId('impact-rule-audit')).toHaveTextContent('approved by Reza');
+    expect(current.getAttribute('title')).toContain('approved by Reza');
     expect(within(later).getByText('Approved')).toBeInTheDocument();
     expect(within(later).queryByTestId('in-force')).toBeNull();
   });
@@ -134,19 +142,18 @@ describe('page 51 · Unit impact rules', () => {
     expect(within(table).getAllByText('No standby')[0]).toHaveClass('whitespace-nowrap');
   });
 
-  // UI review 51.3: a band with one control does not fold
-  it('band below 640 px: the unit field shows, with no summary button', () => {
+  it('below 640 px the unit filter stays in the card head, with no band summary', () => {
     setWidth(false);
     show();
-    expect(within(screen.getByTestId('impact-rules-filters')).getByRole('combobox', { name: 'Unit' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('impact-rules-card')).getByRole('combobox', { name: 'Unit' })).toBeInTheDocument();
     expect(screen.queryByTestId('band-summary')).toBeNull();
   });
 
-  it('a reader reads "Retired — kept as history" in the State cell', async () => {
+  it('a reader reads "Retired — kept as history" on the State cell\'s hover', async () => {
     actAs('production_accountant');
     show();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
-    expect(await within(table).findByText('Retired — kept as history')).toBeInTheDocument();
+    expect((await audits(table)).some((line) => line?.endsWith('Retired — kept as history'))).toBe(true);
   });
 
   it('phone: one stacked column with the facts of the row', async () => {
@@ -155,18 +162,21 @@ describe('page 51 · Unit impact rules', () => {
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
     const first = (await within(table).findAllByTestId('impact-rule-stacked'))[0];
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
-    expect(first).toHaveTextContent('Feed pump · P-101');
-    expect(first).toHaveTextContent('Why: one of two trains');
-    expect(first).toHaveTextContent('drafted by Farid');
+    expect(first).toHaveTextContent('P-101');
+    expect(first).toHaveTextContent('Feed pump');
+    expect(first).toHaveTextContent('one of two trains');
+    expect(within(first).getByTestId('impact-rule-state').getAttribute('title')).toContain('drafted by Farid');
   });
 
-  it('help: one button, today\'s sentence word for word, equivalent downtime, no "server"', () => {
+  it('help: one "?" at the head\'s end, the impact words and the approval rule only, equivalent downtime, no "server"', () => {
     show();
     expect(within(screen.getByTestId('impact-rules-card')).getAllByRole('button', { name: /^About this card: / }).map((b) => b.getAttribute('aria-label'))).toEqual(['About this card: Rules']);
-    const help = JSON.stringify(impactRulesHelp());
-    expect(impactRulesHelp().title).toBe('About unit impact rules');
-    expect(help).toContain(RULES_INFO);
-    expect(help).toContain('equivalent downtime');
-    expect(help).not.toMatch(/server/i);
+    const help = impactRulesHelp();
+    expect(help.title).toBe('About unit impact rules');
+    expect(help.sections.map((section) => section.heading)).toEqual(['Impact on the unit', 'Approval']);
+    const text = JSON.stringify(help);
+    expect(text).toContain(APPROVAL_RULE);
+    expect(text).toContain('equivalent downtime');
+    expect(text).not.toMatch(/server/i);
   });
 });
