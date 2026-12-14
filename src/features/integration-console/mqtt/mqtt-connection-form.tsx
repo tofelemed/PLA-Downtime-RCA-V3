@@ -1,61 +1,118 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { Button } from '@/features/ux-kit/controls/button';
+import { StepForm, useSteps, type FormStep, type StepOutcome } from '@/features/ux-kit/step-form';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { ConsoleRefusal } from '../components/console-refusal';
+import { connectionPath, consolePath } from '../paths';
 import { AdvancedFields } from './form/advanced-fields';
-import { MainFields } from './form/main-fields';
-import { useConnectionForm } from './hooks/use-connection-form';
+import { BrokerFields, TopicFields } from './form/main-fields';
+import { ReviewStep } from './form/review-step';
+import { useConnectionForm, type ConnectionFormState } from './hooks/use-connection-form';
+import { stepBlockedReason, stepOfErrors } from './model/form-steps';
 import { isGatewayConnection } from './model/gateway-form';
-import { PARKED_LABELS } from './model/mqtt-health';
-import { hasAdvancedErrors } from './model/server-field-errors';
 
 export interface MqttConnectionFormProps {
   /** null = create */
   connection: ConnectionView | null;
   onClose: () => void;
-  onSaved: (connection: ConnectionView) => void;
+  /** opt-in: told after a save (the success screen shows either way) */
+  onSaved?: (connection: ConnectionView) => void;
 }
 
-/** A connection stored with a profile kind removed in P8 8.1c (parked): saving the form replaces its profile. */
-function RemovedProfileNotice({ connection }: { connection: ConnectionView | null }) {
-  if (!connection || isGatewayConnection(connection)) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="mqtt-removed-profile">
-      <StatusBadge tone="warning">{PARKED_LABELS.profile_kind_removed}</StatusBadge>
-      <span className="text-muted-foreground">Save the connection with a topic prefix: it reads no data until then.</span>
-    </div>
-  );
+function formSteps(state: ConnectionFormState, connection: ConnectionView | null): FormStep[] {
+  const fields = { form: state.form, errors: state.errors, onChange: state.change };
+  const removedProfile = connection !== null && !isGatewayConnection(connection);
+  const hasSecret = connection?.hasSecret ?? false;
+  return [
+    { key: 'broker', label: 'Broker', content: <BrokerFields {...fields} hasSecret={hasSecret} />, blockedReason: stepBlockedReason(state.form, 'broker') },
+    { key: 'topics', label: 'Topics', content: <TopicFields {...fields} removedProfile={removedProfile} />, blockedReason: stepBlockedReason(state.form, 'topics') },
+    { key: 'advanced', label: 'Advanced', content: <AdvancedFields {...fields} />, blockedReason: stepBlockedReason(state.form, 'advanced') },
+    { key: 'review', label: 'Review', content: <ReviewStep form={state.form} hasSecret={hasSecret} editing={connection !== null} /> },
+  ];
+}
+
+function savedOutcome(saved: ConnectionView, editing: boolean): StepOutcome {
+  return {
+    kind: 'success',
+    title: editing ? 'Connection saved' : 'Connection created',
+    detail: saved.displayName,
+    actions: (
+      <>
+        <Button asChild>
+          <Link to={connectionPath(saved.id)} data-testid="connection-saved-open">
+            Open connection
+          </Link>
+        </Button>
+        <Button asChild variant="secondary">
+          <Link to={consolePath()}>Connectivity</Link>
+        </Button>
+      </>
+    ),
+  };
+}
+
+interface OutcomeInput {
+  saved: ConnectionView | null;
+  failed: unknown;
+  editing: boolean;
+  backToForm: () => void;
+}
+
+/** Saved: where to go next. Refused: the reason and the way back to the step of the refused field. */
+function outcomeOf({ saved, failed, editing, backToForm }: OutcomeInput): StepOutcome | null {
+  if (saved) return savedOutcome(saved, editing);
+  if (!failed) return null;
+  return {
+    kind: 'error',
+    title: 'The connection was not saved',
+    detail: <ConsoleRefusal error={failed} />,
+    actions: (
+      <Button onClick={backToForm} data-testid="connection-refused-back">
+        Back to the form
+      </Button>
+    ),
+  };
 }
 
 /**
- * The MQTT connection form on one page (owner decision 12 Dec 2026): name, broker URL, user, password and topic
- * prefix, then Advanced (closed; TLS, client id, session timings). Client-side rules mirror the server's; a 422 lands
- * on its field, and Advanced opens when the field is inside it. Leaving with unsaved changes asks first.
+ * The OT connection as a step form (owner 14 Dec 2026): Broker → Topics → Advanced → Review, each Next waiting for the
+ * same client-side rules the save checks; then the success screen, or the failure screen with the way back to the step
+ * of the refused field (a server 422 lands on its field). The same create and change calls as before; the form, and with
+ * it the typed password, lives in memory only. Leaving with unsaved changes asks first.
  */
 export function MqttConnectionForm({ connection, onClose, onSaved }: MqttConnectionFormProps) {
-  const state = useConnectionForm(connection, onSaved);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const fieldProps = { form: state.form, errors: state.errors, onChange: state.change };
+  const [saved, setSaved] = useState<ConnectionView | null>(null);
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const state = useConnectionForm(connection, (result) => {
+    setSaved(result);
+    onSaved?.(result);
+  });
+  const steps = formSteps(state, connection);
+  const position = useSteps(steps.length);
   const { confirmLeave } = useUnsavedChangesGuard(state.dirty);
   const cancel = async () => {
     if (await confirmLeave()) onClose();
   };
+  const failed = state.failed && state.failed !== dismissed ? state.failed : null;
+  const backToForm = () => {
+    setDismissed(state.failed);
+    position.goTo(stepOfErrors(state.errors));
+  };
+  const outcome = outcomeOf({ saved, failed, editing: connection !== null, backToForm });
   return (
-    <div className="space-y-4" data-testid="mqtt-connection-form">
-      <RemovedProfileNotice connection={connection} />
-      <MainFields {...fieldProps} hasSecret={connection?.hasSecret ?? false} />
-      <AdvancedFields {...fieldProps} open={advancedOpen || hasAdvancedErrors(state.errors)} onToggle={setAdvancedOpen} />
-      <ConsoleRefusal error={state.failed} />
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={() => void cancel()}>
-          Cancel
-        </Button>
-        <Button onClick={() => void state.save()} disabled={state.isPending} data-testid="connection-save">
-          {connection ? 'Save changes' : 'Create connection'}
-        </Button>
-      </div>
+    <div data-testid="mqtt-connection-form">
+      <StepForm
+        testId="connection-form"
+        steps={steps}
+        state={position}
+        submitLabel={connection ? 'Save changes' : 'Create connection'}
+        onSubmit={() => void state.save()}
+        submitting={state.isPending}
+        onCancel={() => void cancel()}
+        outcome={outcome}
+      />
     </div>
   );
 }

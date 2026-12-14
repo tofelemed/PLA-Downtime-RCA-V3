@@ -46,20 +46,27 @@ describe('page 56 — the rejected message', () => {
     actAs('SuperAdmin');
   });
 
-  it('header and band: the problem once in a read-only field, the facts, the state, the way back; no red badge', async () => {
+  it('header: "Connectivity › <problem>" with the list as left, the state beside it; the facts as rows; no red badge', async () => {
     show();
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Administration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Rejected message' })).toBeInTheDocument();
-    const band = screen.getByRole('group', { name: 'Rejected message' });
-    expect(await within(band).findByRole('textbox', { name: 'Problem' })).toHaveTextContent('Source not mapped to a unit');
-    expect(await within(band).findByText('Marun OT feeds (UI e2e) · Pelletizer1')).toBeInTheDocument();
-    const state = within(band).getByTestId('exception-state');
+    expect(await within(header).findByRole('heading', { level: 1, name: 'Source not mapped to a unit' })).toBeInTheDocument();
+    expect(within(header).getByTestId('page-parent')).toHaveAttribute('href', BACK);
+    const state = within(header).getByTestId('exception-state');
     expect(state).toHaveTextContent('Open');
     expect(state.className).toContain('text-warning');
-    expect(within(band).getByRole('link', { name: 'Rejected messages' })).toHaveAttribute('href', BACK);
+    expect(screen.queryByRole('group', { name: 'Rejected message' })).toBeNull();
+    const facts = screen.getByRole('region', { name: 'What happened' });
+    expect(await within(facts).findByRole('link', { name: 'Marun OT feeds (UI e2e)' })).toHaveAttribute('href', '/connectivity/connections/c1');
+    expect(within(facts).getByText('Source object').nextElementSibling).toHaveTextContent('Pelletizer1');
     expect(document.querySelector('[data-tone="danger"]')).toBeNull();
     expect(screen.getAllByText('Source not mapped to a unit')).toHaveLength(1);
+  });
+
+  it('Resolve card: Dry run, Try again and Dismiss at the right end of its head', async () => {
+    show();
+    const card = await screen.findByRole('region', { name: 'Resolve' });
+    const end = within(card).getByTestId('section-head-end');
+    expect(within(end).getAllByRole('button').map((button) => button.textContent)).toEqual(['Dry run', 'Try again', 'Dismiss']);
   });
 
   it('disabled reasons: Try again and Dismiss say why beside them', async () => {

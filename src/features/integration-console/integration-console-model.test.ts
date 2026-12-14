@@ -52,7 +52,7 @@ describe('connections: supported sources and refusals', () => {
     expect(isSourceSupported('pi_web_api')).toBe(false);
     expect(isSourceSupported('kafka')).toBe(false);
     expect(sourceTypeText('pi_web_api')).toBe(PI_RETIRED_TEXT);
-    expect(PI_RETIRED_TEXT).toBe('PI Web API — no longer supported. Traverse Forge reads the MQTT gateway only.');
+    expect(PI_RETIRED_TEXT).toBe('PI Web API — no longer supported. Traverse Forge reads the OT feed only.');
     expect(sourceTypeText('mqtt')).toBe('MQTT');
   });
 

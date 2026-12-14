@@ -16,7 +16,8 @@ const { ConnectionWizard } = await import('./connections/connection-wizard');
 const { ConnectionDetail } = await import('./connections/connection-detail');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
 const { JobCommandDialog } = await import('./jobs/job-command-dialog');
-const { ConnectionBand } = await import('./connections/connection-band');
+const { ConnectionHeaderActions } = await import('./connections/connection-header-actions');
+const { ConnectionFactsCard } = await import('./connections/connection-facts-card');
 const { ConsoleTabRow } = await import('./console/console-tab-row');
 
 interface Call {
@@ -67,8 +68,7 @@ describe('integration console flows (plan 3.7)', () => {
   it('a stored PI Web API row reads "PI Web API — no longer supported" and offers no edit, even to an integration admin', () => {
     reply = () => json(200, { items: [], nextCursor: null });
     actAs('integration_admin');
-    const band = wrap(<ConnectionBand connectionId={PI_CONNECTION.id} connection={PI_CONNECTION} />);
-    expect(screen.getByTestId('connection-retired')).toHaveTextContent(PI_RETIRED_TEXT);
+    const band = wrap(<ConnectionHeaderActions connection={PI_CONNECTION} />);
     expect(screen.queryByTestId('connection-edit')).toBeNull();
     expect(screen.queryByTestId('connection-toggle')).toBeNull();
     band.unmount();
@@ -78,7 +78,8 @@ describe('integration console flows (plan 3.7)', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     editor.unmount();
     wrap(<ConnectionDetail connection={PI_CONNECTION} timezone="UTC" />);
-    expect(screen.getByTestId('connection-detail')).toHaveTextContent(PI_RETIRED_TEXT);
+    expect(screen.getByTestId('connection-retired')).toHaveTextContent(PI_RETIRED_TEXT);
+    expect(screen.queryByRole('region', { name: 'Subscription' })).toBeNull();
   });
 
   it('the console shows two tabs and reads no intake capabilities for them (Source mappings went in P8 8.1d)', () => {
@@ -129,11 +130,16 @@ describe('integration console flows (plan 3.7)', () => {
     it('canWriteIntegration: an integration admin edits the connection; a production engineer only reads it', () => {
       reply = () => json(200, { items: [], nextCursor: null });
       actAs('integration_admin');
-      const admin = wrap(<ConnectionBand connectionId={MQTT_CONNECTION.id} connection={MQTT_CONNECTION} />);
+      const admin = wrap(<ConnectionHeaderActions connection={MQTT_CONNECTION} />);
       expect(screen.getByTestId('connection-edit')).toBeTruthy();
       admin.unmount();
       actAs('production_engineer');
-      wrap(<ConnectionBand connectionId={MQTT_CONNECTION.id} connection={MQTT_CONNECTION} />);
+      wrap(
+        <>
+          <ConnectionHeaderActions connection={MQTT_CONNECTION} />
+          <ConnectionFactsCard connection={MQTT_CONNECTION} />
+        </>,
+      );
       expect(screen.queryByTestId('connection-edit')).toBeNull();
       expect(screen.queryByTestId('connection-toggle')).toBeNull();
       expect(screen.getByTestId('connection-endpoint')).toBeTruthy();

@@ -64,20 +64,28 @@ describe('page 56 — one connection', () => {
     actAs('SuperAdmin');
   });
 
-  it('band: selector, facts, state; Edit, Deactivate and two exits at its end; the h1 is "Connection"', async () => {
+  it('header: "Connectivity › <connection>", the state beside it, Production loss events, Deactivate and Edit top right', async () => {
     show();
-    expect(screen.getByRole('heading', { level: 1, name: 'Connection' })).toBeInTheDocument();
-    const band = screen.getByRole('group', { name: 'Connection' });
-    expect(await within(band).findByTestId('connection-endpoint')).toHaveTextContent('mqtt://mqtt:1883 · MQTT 5 · user lab · gateway proact/marun/hdpe');
-    expect(band).toHaveTextContent('Settings version 1 · Credential stored (write-only)');
-    expect(within(band).getByTestId('connection-active')).toHaveTextContent('Active');
-    expect(within(band).getByTestId('connection-edit')).toHaveTextContent('Edit');
-    expect(within(band).getByTestId('connection-toggle')).toHaveTextContent('Deactivate');
-    const events = await within(band).findByRole('link', { name: 'Production loss events' });
+    const header = screen.getByRole('banner');
+    expect(await within(header).findByRole('heading', { level: 1, name: 'Marun HDPE gateway (UI e2e)' })).toBeInTheDocument();
+    expect(within(header).getByTestId('page-parent')).toHaveAttribute('href', '/connectivity');
+    expect(within(header).getByTestId('connection-active')).toHaveTextContent('Active');
+    expect(within(header).getByTestId('connection-edit')).toHaveTextContent('Edit');
+    expect(within(header).getByTestId('connection-toggle')).toHaveTextContent('Deactivate');
+    const events = await within(header).findByRole('link', { name: 'Production loss events' });
     expect(events.getAttribute('href')).toBe('/events?kinds=production_loss&units=u1');
-    expect(events.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(within(band).getByRole('link', { name: 'All connections' })).toHaveAttribute('href', '/connectivity');
+    expect(screen.queryByRole('group', { name: 'Connection' })).toBeNull();
     expect(document.title).toMatch(/^Marun HDPE gateway \(UI e2e\) · Connection/);
+  });
+
+  it('facts card: one value per row; the password only as Stored, never shown', async () => {
+    show();
+    const card = await screen.findByRole('region', { name: 'Connection' });
+    expect(within(card).getByTestId('connection-endpoint')).toHaveTextContent('mqtt://mqtt:1883');
+    for (const [label, value] of [['Type', 'MQTT 5'], ['User name', 'lab'], ['Password', 'Stored'], ['Topic prefix', 'proact/marun/hdpe'], ['TLS', 'None (mqtt://)'], ['Settings version', '1']]) {
+      expect(within(card).getByText(label).nextElementSibling).toHaveTextContent(value);
+    }
+    expect(within(card).getByTestId('connection-secret')).toHaveTextContent('Stored');
   });
 
   it('no tabs (12 Dec 2026): an old ?tab= link opens the same card stack', async () => {
@@ -90,12 +98,13 @@ describe('page 56 — one connection', () => {
     }
   });
 
-  it('subscription card: the status beside the title, the commands in its head, four facts; no "worker"', async () => {
+  it('subscription card: the status beside the title, the small grey commands in its head, no "?"; no "worker"', async () => {
     show();
     const card = await screen.findByRole('region', { name: 'Subscription' });
     const head = within(card).getByTestId('section-head');
     expect(within(head).getByTestId('mqtt-status-badge')).toHaveTextContent('Connected');
-    expect(within(head).getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['Pause', 'Drain', 'Stop']));
+    expect(within(head).getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['Pause', 'Drain', 'Stop', 'Audit trail']));
+    expect(within(head).queryByRole('button', { name: /^About this card: / })).toBeNull();
     expect(card.textContent).not.toMatch(/worker/i);
   });
 
@@ -110,6 +119,7 @@ describe('page 56 — one connection', () => {
     expect(await screen.findByTestId('mqtt-received')).toHaveTextContent('15');
     expect(screen.getByTestId('mqtt-rejected')).toHaveTextContent('3');
     expect(screen.getByRole('link', { name: 'List the open rejected messages of this connection' })).toHaveAttribute('href', '/connectivity?tab=rejected&connection=c1');
+    expect(screen.getByTestId('mqtt-rejected')).toHaveAttribute('title', 'Open rejected messages of this connection, parked ones included.');
     for (const gone of ['Heartbeat', 'In flight', 'Reconnects', 'Last observation', 'Technical connection details']) expect(screen.queryByText(gone)).toBeNull();
     expect(screen.queryByTestId('mqtt-counters')).toBeNull();
   });

@@ -13,20 +13,24 @@ export interface MqttConnectionPanelProps {
 }
 
 /**
- * MQTT panel of one connection (owner decision 12 Dec 2026): one card stack without tabs — the subscription (status,
- * commands, last PLA and downtime message, received and rejected counts) and, for writers, the connection test. An old
- * `?tab=…` link opens the same page.
+ * The OT connection's cards in the page's bento grid (owner 12 and 14 Dec 2026, no tabs): the subscription (status,
+ * commands, last PLA and downtime message, received and rejected counts) beside the facts and, for writers, the
+ * connection test across the row. An old `?tab=…` link opens the same page.
  */
 export function MqttConnectionPanel({ connection, timezone }: MqttConnectionPanelProps) {
   const { canWriteIntegration } = useCapabilities();
   const session = useConsoleSession();
   const subscription = useMqttSubscription(connection.id, connection.isActive);
   return (
-    <div className="space-y-4">
+    <>
       <DataState state={dataStateOf(subscription)} error={subscription.error}>
         <SubscriptionStatus connection={connection} subscription={subscription} timezone={timezone} />
       </DataState>
-      {canWriteIntegration && <MqttTestPanel connection={connection} last={session.testOf(connection.id)} timezone={timezone} onTested={(result) => session.recordTest(connection.id, result)} />}
-    </div>
+      {canWriteIntegration && (
+        <div className="lg:col-span-2">
+          <MqttTestPanel connection={connection} last={session.testOf(connection.id)} timezone={timezone} onTested={(result) => session.recordTest(connection.id, result)} />
+        </div>
+      )}
+    </>
   );
 }

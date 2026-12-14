@@ -14,7 +14,7 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 
 const { ConsolePage } = await import('./pages/console-page');
 const { ConnectionEditorPage } = await import('./pages/connection-editor-page');
-const { ConnectionBand } = await import('./connections/connection-band');
+const { ConnectionHeaderActions } = await import('./connections/connection-header-actions');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
 const { MqttConnectionForm } = await import('./mqtt/mqtt-connection-form');
 const { MqttTestPanel } = await import('./mqtt/mqtt-test-panel');
@@ -44,7 +44,7 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     actAs('SuperAdmin');
   });
 
-  it('header: no description or "Times in" line; New connection in the card head; Connections is a report card with its help; an h-9 switch in the band', async () => {
+  it('header: no description or "Times in" line; New connection and Show inactive in the card head; Connections is a framed card without "?"', async () => {
     wrap(<ConsolePage />);
     expect(screen.getByRole('heading', { name: 'Connectivity', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText(/Connections to plant sources/)).toBeNull();
@@ -52,23 +52,20 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     const card = screen.getByRole('region', { name: 'Connections' });
     expect(within(card).getByTestId('new-connection')).toBeInTheDocument();
     expect(card.className).toContain('bg-card');
-    expect(within(card).getByRole('button', { name: 'About this card: Connections' })).toBeInTheDocument();
-    const band = screen.getByRole('group', { name: 'Connections scope' });
-    expect(within(band).getByLabelText('Show inactive').parentElement?.className).toContain('h-9');
+    expect(within(card).queryByRole('button', { name: 'About this card: Connections' })).toBeNull();
+    const filters = within(card).getByTestId('section-filters');
     expect(await within(card).findByText('No active connections')).toBeInTheDocument();
-    expect(within(card).getByText('Turn on Show inactive, or create one with New connection.')).toBeInTheDocument();
-    fireEvent.click(within(band).getByLabelText('Show inactive'));
+    fireEvent.click(within(filters).getByLabelText('Show inactive'));
     expect(await within(card).findByText('No connections yet')).toBeInTheDocument();
-    expect(within(card).getByText('Create one with New connection.')).toBeInTheDocument();
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
-  it('Rejected messages tab: Connection, Problem, State as unlabelled h-9 band selects; Refresh at the card title; own empty message', async () => {
+  it('Rejected messages tab: Connection, Problem, State as unlabelled selects in the card head; Refresh at its end; own empty message', async () => {
     wrap(<ConsolePage />, '/connectivity?tab=rejected');
     const card = screen.getByRole('region', { name: 'Rejected messages' });
     expect(within(card).getByTestId('quarantine-refresh')).toBeInTheDocument();
     const bar = screen.getByTestId('quarantine-filters');
-    expect(bar.className).toContain('items-end');
+    expect(within(card).getByTestId('section-filters')).toContainElement(bar);
     expect(within(bar).queryAllByText(/^(Connection|Problem|State)$/)).toHaveLength(0);
     for (const name of ['Connection', 'Problem', 'State']) expect(within(bar).getByRole('combobox', { name }).className).toContain('h-8');
     expect(await within(card).findByText('Nothing is waiting for these filters.')).toBeInTheDocument();
@@ -121,7 +118,7 @@ describe('Connectivity dialogs and the connection form open and close', () => {
   const buttonsOf = (dialog: HTMLElement) => within(dialog).getAllByRole('button').map((button) => button.textContent?.trim()).filter(Boolean);
 
   it('Deactivate: a 420 px confirm in sentence case, Cancel before the action, Esc closes', async () => {
-    wrap(<ConnectionBand connectionId="c1" connection={CONNECTION} />);
+    wrap(<ConnectionHeaderActions connection={CONNECTION} />);
     fireEvent.click(screen.getByTestId('connection-toggle'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Deactivate Gateway sim?')).toBeInTheDocument();
@@ -131,7 +128,7 @@ describe('Connectivity dialogs and the connection form open and close', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
-  it('Job command: 560 px, Cancel before the action, Esc closes', async () => {
+  it('Job command: on the dialog shell (480 px), Cancel before the action, Esc closes', async () => {
     const job = {
       id: 'j1', connectionId: 'c1', scope: { mode: 'window', purpose: 'limited' }, state: 'running', leaseOwner: null, leaseExpiry: null, heartbeatAt: null,
       committedCursor: null, lastObservationAt: null, lastSuccessAt: null, retryCount: 0, lastError: null,
@@ -139,7 +136,7 @@ describe('Connectivity dialogs and the connection form open and close', () => {
     } as IngestionJobView;
     wrap(<StopCommand job={job} />);
     const dialog = await screen.findByTestId('job-command-dialog');
-    expect(dialog.className).toContain('sm:max-w-[560px]');
+    expect(dialog.className).toContain('max-w-[480px]');
     const buttons = buttonsOf(dialog).filter((label) => label !== 'Close');
     expect(buttons.indexOf('Cancel')).toBe(buttons.length - 2);
     expect(within(dialog).getByTestId('job-command-confirm')).toBe(within(dialog).getAllByRole('button').filter((b) => b.textContent?.trim() !== 'Close').at(-1));
@@ -160,10 +157,11 @@ describe('Connectivity dialogs and the connection form open and close', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
-  it('MQTT connection form: one page, Cancel then the primary action on the right', () => {
+  it('OT connection form: a step form, Cancel at the start and Next at the end', () => {
     wrap(<MqttConnectionForm connection={null} onClose={() => undefined} onSaved={() => undefined} />);
-    expect(screen.getByLabelText('Topic prefix')).toBeInTheDocument();
-    expect(screen.queryByTestId('mqtt-step-gateway')).toBeNull();
-    expect(screen.getAllByRole('button').map((button) => button.textContent).slice(-2)).toEqual(['Cancel', 'Create connection']);
+    expect(screen.getByLabelText('Broker URL')).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button').map((button) => button.textContent);
+    expect(buttons[buttons.length - 2]).toBe('Cancel');
+    expect(buttons.at(-1)).toBe('Next');
   });
 });

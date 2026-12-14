@@ -1,38 +1,25 @@
-import { useId, useReducer, useState } from 'react';
-import { useReplayRun, useRequestReplay, useResolveException } from '@/api/v2/queries/ingestion-exceptions';
+import { useId } from 'react';
 import type { IngestionExceptionDetailView } from '@/api/v2/types/integrations';
+import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { Button } from '@/features/ux-kit/controls/button';
 import { Input } from '@/features/ux-kit/controls/input';
-import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { DANGER_APART } from '../components/band-links';
+import { Section } from '@/features/ux-kit/page-layout';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { Field } from '../components/field';
 import { ReplayRunStatus } from '../jobs/replay-run-status';
-import { canReplayAfterDryRun, resolutionReducer, type Resolution } from '../model/exception-flow';
+import type { Resolution } from '../model/exception-flow';
+import { useExceptionResolution, type ExceptionResolution } from './use-exception-resolution';
 
-const CLOSED_TEXT: Record<'resolved' | 'irrecoverable', string> = {
-  resolved: 'This message was stored by Try again.',
-  irrecoverable: 'This message was dismissed.',
-};
-
-const isAccepted = (value: unknown): value is { jobId: string } => typeof (value as { jobId?: unknown } | null)?.jobId === 'string';
-
-/** Why "Try again" waits (page 56 ruling 18); null once it may run. */
-function replayReason(why: string, dryRunDone: boolean): string | null {
-  if (!why) return 'Enter the reason and run a dry run first.';
-  return dryRunDone ? null : 'Run a dry run that finds this message first.';
-}
-
-/** "Dismiss" (closes the item as irrecoverable), in the danger tone and set apart, with its reason while no reason is typed (ruling 18). */
-function IrrecoverableCommand({ why, pending, onConfirm }: { why: string; pending: boolean; onConfirm: () => Promise<void> }) {
+/** "Dismiss" (closes the item as irrecoverable), grey, its reason on hover while no reason is typed (ruling 18). */
+function DismissCommand({ resolution }: { resolution: ExceptionResolution }) {
   const reasonId = useId();
-  const closeWhy = why ? null : 'Enter the reason first.';
+  const { closeWhy, resolvePending } = resolution;
   return (
     <>
       <ConfirmDialog
         trigger={
-          <Button variant="outline" className={DANGER_APART} disabled={Boolean(closeWhy) || pending} aria-describedby={closeWhy ? reasonId : undefined} data-testid="exception-irrecoverable">
+          <Button size="sm" variant="secondary" disabled={Boolean(closeWhy) || resolvePending} aria-describedby={closeWhy ? reasonId : undefined} data-testid="exception-irrecoverable">
             Dismiss
           </Button>
         }
@@ -40,9 +27,27 @@ function IrrecoverableCommand({ why, pending, onConfirm }: { why: string; pendin
         description="It leaves Rejected messages for good and is never tried again. The reason is kept in the audit trail."
         confirmLabel="Dismiss"
         destructive
-        onConfirm={onConfirm}
+        onConfirm={() => resolution.close('irrecoverable')}
       />
       <DisabledReason id={reasonId} reason={closeWhy} />
+    </>
+  );
+}
+
+/** Dry run, Try again (its reason on hover until a dry run found the message) and Dismiss, at the right end of the card head. */
+function ResolveCommands({ resolution }: { resolution: ExceptionResolution }) {
+  const replayId = useId();
+  const { replayWhy } = resolution;
+  return (
+    <>
+      <Button size="sm" variant="secondary" onClick={() => void resolution.runDry()} disabled={resolution.dryRunPending} data-testid="exception-dry-run">
+        Dry run
+      </Button>
+      <Button size="sm" onClick={() => void resolution.close('replay')} disabled={Boolean(replayWhy) || resolution.resolvePending} aria-describedby={replayWhy ? replayId : undefined} data-testid="exception-replay">
+        Try again
+      </Button>
+      <DisabledReason id={replayId} reason={replayWhy} />
+      <DismissCommand resolution={resolution} />
     </>
   );
 }
@@ -50,52 +55,23 @@ function IrrecoverableCommand({ why, pending, onConfirm }: { why: string; pendin
 /** The run of a dry run or a replay, or the closed note. */
 function ResolutionProgress({ state }: { state: Resolution }) {
   if (state.step === 'dry-run' || state.step === 'replaying') return <ReplayRunStatus runId={state.runId} />;
-  if (state.step === 'closed') return <p role="status" className="text-sm">Dismissed.</p>;
+  if (state.step === 'closed') return <p role="status" className="text-[13px]">Dismissed.</p>;
   return null;
 }
 
 /**
- * Resolution of one open exception (ING05; page 56 rulings 17, 18): fix the mapping first, then a dry-run replay of
- * this record (counts), then the replay that resolves it once it normalises; or close it as irrecoverable with a reason.
- * Each disabled command says why beside it.
+ * The "Resolve" card of an open message (owner 14 Dec 2026): Dry run, Try again and Dismiss at the right end of its
+ * head, the audited reason and the run's progress in its body. The same calls as before (ING05; page 56 rulings 17, 18).
  */
 export function ExceptionActions({ exception }: { exception: IngestionExceptionDetailView }) {
-  const [reason, setReason] = useState('');
-  const [state, dispatch] = useReducer(resolutionReducer, { step: 'idle' });
-  const request = useRequestReplay();
-  const resolve = useResolveException();
-  const dryRun = useReplayRun(state.step === 'dry-run' ? state.runId : null);
-  const why = reason.trim();
-  const replayId = useId();
-  const runDry = async () => {
-    const body = { reason: why || 'dry run before resolving', exceptionIds: [exception.id], dryRun: true };
-    const accepted = await request.submit({ connectionId: exception.connectionId, body }).catch(() => null);
-    if (accepted) dispatch({ type: 'dry-run-started', runId: accepted.jobId });
-  };
-  const close = async (action: 'replay' | 'irrecoverable') => {
-    const outcome = await resolve.submit({ id: exception.id, action, reason: why }).catch(() => null);
-    if (!outcome) return;
-    dispatch(isAccepted(outcome) ? { type: 'replay-started', runId: outcome.jobId } : { type: 'closed' });
-  };
-  if (exception.state !== 'open') return <p className="text-sm text-muted-foreground">{CLOSED_TEXT[exception.state]}</p>;
-  const replayWhy = replayReason(why, canReplayAfterDryRun(dryRun.data));
+  const resolution = useExceptionResolution(exception);
   return (
-    <div className="space-y-3" data-testid="exception-actions" data-step={state.step}>
-      <Field id="resolve-reason" label="Reason" required hint="Kept in the audit trail.">
-        <Input id="resolve-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} />
+    <Section framed title="Resolve" actions={<ResolveCommands resolution={resolution} />} attributes={{ 'data-testid': 'exception-actions', 'data-step': resolution.state.step }}>
+      <Field id="resolve-reason" label="Reason" required>
+        <Input id="resolve-reason" className="w-full max-w-xl" title="Kept in the audit trail." value={resolution.reason} onChange={(event) => resolution.setReason(event.target.value)} maxLength={1000} />
       </Field>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button variant="outline" onClick={() => void runDry()} disabled={request.isPending} data-testid="exception-dry-run">
-          Dry run
-        </Button>
-        <Button onClick={() => void close('replay')} disabled={Boolean(replayWhy) || resolve.isPending} aria-describedby={replayWhy ? replayId : undefined} data-testid="exception-replay">
-          Try again
-        </Button>
-        <DisabledReason id={replayId} reason={replayWhy} />
-        <IrrecoverableCommand why={why} pending={resolve.isPending} onConfirm={() => close('irrecoverable')} />
-      </div>
-      <ConsoleRefusal error={request.error ?? resolve.error} />
-      <ResolutionProgress state={state} />
-    </div>
+      <ConsoleRefusal error={resolution.error} />
+      <ResolutionProgress state={resolution.state} />
+    </Section>
   );
 }

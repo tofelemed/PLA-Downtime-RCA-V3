@@ -65,18 +65,20 @@ describe('MQTT subscription card (12 Dec 2026)', () => {
     expect(screen.getByTestId('mqtt-last-pla')).not.toHaveTextContent('ago');
   });
 
-  it('keeps a persist failure prominent, never reporting healthy', () => {
+  it('keeps a persist failure prominent, never reporting healthy: the badge says so and the card\'s one "!" holds the error', () => {
     render(<SubscriptionStatus connection={MQTT_CONNECTION} subscription={subscription({ persistFailed: { at: '2026-10-11T07:59:45Z', error: 'Database write unavailable' } })} timezone="Asia/Tehran" />, { wrapper });
     expect(screen.getByTestId('mqtt-status')).toHaveAttribute('data-status', 'persist_failed');
     expect(screen.getByTestId('mqtt-status-badge')).toHaveTextContent('Receiving but cannot persist');
-    expect(screen.getByTestId('mqtt-persist-failure')).toHaveTextContent('Database write unavailable');
+    expect(screen.getByTestId('mqtt-notice')).toHaveAttribute('aria-label', expect.stringContaining('Persist failed: Database write unavailable'));
+    expect(screen.getByTestId('mqtt-notice').className).toContain('text-status-danger-fg');
   });
 
   it('keeps the no-job and pending-restart states', () => {
     const view = render(<SubscriptionStatus connection={MQTT_CONNECTION} subscription={subscription({}, null)} timezone="Asia/Tehran" />, { wrapper });
     expect(screen.getByTestId('mqtt-status')).toHaveAttribute('data-status', 'no_job');
     expect(screen.getByTestId('mqtt-status-badge')).toHaveTextContent('No subscription yet');
+    expect(screen.getByTestId('mqtt-notice')).toHaveAttribute('aria-label', expect.stringContaining('starts within 10 s'));
     view.rerender(<SubscriptionStatus connection={{ ...MQTT_CONNECTION, configVersion: 2 }} subscription={subscription()} timezone="Asia/Tehran" />);
-    expect(screen.getByTestId('mqtt-restart-pending')).toHaveTextContent('Restart pending');
+    expect(screen.getByTestId('mqtt-notice')).toHaveAttribute('aria-label', expect.stringContaining('Restart pending'));
   });
 });

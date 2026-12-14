@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,7 +21,7 @@ interface Call {
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const SECRET = 'typed-once-mqtt-secret';
 
-describe('MQTT connection form on one page (12 Dec 2026)', () => {
+describe('OT connection step form (owner 14 Dec 2026)', () => {
   let calls: Call[];
   let reply: (call: Call) => Response;
   let client: QueryClient;
@@ -39,37 +39,52 @@ describe('MQTT connection form on one page (12 Dec 2026)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  const fillMain = (name = 'HDPE gateway') => {
+  const next = () => fireEvent.click(screen.getByTestId('connection-form-next'));
+  const reasonOf = (button: HTMLElement) => document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent;
+  const fillBroker = (name = 'HDPE gateway') => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: name } });
     fireEvent.change(screen.getByLabelText('Broker URL'), { target: { value: 'mqtt://mqtt:1883' } });
-    fireEvent.change(screen.getByLabelText('Topic prefix'), { target: { value: 'proact/marun/hdpe' } });
   };
+  const fillTopics = () => fireEvent.change(screen.getByLabelText('Topic prefix'), { target: { value: 'proact/marun/hdpe' } });
 
-  it('one page: name, broker, user, password, topic prefix; Advanced closed; no wizard steps or removed fields', () => {
+  it('steps: Broker, Topics, Advanced, Review; each Next waits for the save\'s own rules, the reason on hover; no removed fields', () => {
     reply = () => json(200, { items: [], nextCursor: null });
     wrap(<MqttConnectionForm connection={null} onClose={() => undefined} onSaved={() => undefined} />);
-    for (const label of ['Name', 'Broker URL', 'User name', 'Password', 'Topic prefix']) expect(screen.getByLabelText(label)).toBeVisible();
-    expect(screen.getByTestId('mqtt-advanced')).not.toHaveAttribute('open');
-    expect(screen.getByLabelText('Session expiry (s)')).not.toBeVisible();
-    expect(screen.queryByRole('list', { name: 'Wizard steps' })).toBeNull();
-    expect(screen.queryByTestId('mqtt-next')).toBeNull();
+    for (const label of ['Name', 'Broker URL', 'User name', 'Password']) expect(screen.getByLabelText(label)).toBeVisible();
+    expect(screen.getByTestId('connection-form-next')).toBeDisabled();
+    expect(reasonOf(screen.getByTestId('connection-form-next'))).toBe('Name: Name is required');
+    fillBroker();
+    next();
+    expect(screen.getByTestId('connection-form-next')).toBeDisabled();
+    expect(reasonOf(screen.getByTestId('connection-form-next'))).toMatch(/^Topic prefix: Must be proact\/<site>\/<plant>/);
+    fillTopics();
+    expect(screen.getByTestId('mqtt-subscribes')).toHaveTextContent('Subscribes proact/marun/hdpe/pla and proact/marun/hdpe/downtime');
+    next();
+    expect(screen.getByLabelText('Session expiry (s)')).toBeVisible();
+    expect(screen.getByTestId('mqtt-tls-off')).toHaveTextContent('None (mqtt://)');
     for (const gone of [/Event id prefix/, /PLA units/, /due after shift end/, /Protocol version/]) expect(screen.queryByLabelText(gone)).toBeNull();
-    fireEvent.change(screen.getByLabelText('Topic prefix'), { target: { value: 'proact/marun/hdpe' } });
-    expect(screen.getByText('Subscribes proact/marun/hdpe/pla and proact/marun/hdpe/downtime.')).toBeInTheDocument();
+    next();
+    expect(screen.getByTestId('connection-review')).toHaveTextContent('proact/marun/hdpe/pla, proact/marun/hdpe/downtime');
+    expect(screen.getByTestId('connection-form-submit')).toHaveTextContent('Create connection');
   });
 
-  it('save: the create body subscribes the two topics, sends no monitoring block, and the password travels once', async () => {
+  it('save: the create body subscribes the two topics, sends no monitoring block, the password travels once and is never shown', async () => {
     reply = (call) => (call.method === 'POST' ? json(201, CONNECTION) : json(200, { items: [], nextCursor: null }));
     const onSaved = vi.fn();
     wrap(<MqttConnectionForm connection={null} onClose={() => undefined} onSaved={onSaved} />);
-    fireEvent.click(screen.getByTestId('connection-save'));
-    expect(screen.getByText('Name is required')).toBeInTheDocument();
-    expect(screen.getByText(/Must be proact\/<site>\/<plant>/)).toBeInTheDocument();
-    fillMain();
+    fillBroker();
     fireEvent.change(screen.getByLabelText('User name'), { target: { value: 'lab' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: SECRET } });
-    fireEvent.click(screen.getByTestId('connection-save'));
+    next();
+    fillTopics();
+    next();
+    next();
+    expect(screen.getByTestId('review-password')).toHaveTextContent('Will be stored');
+    expect(document.body.textContent).not.toContain(SECRET);
+    fireEvent.click(screen.getByTestId('connection-form-submit'));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(await screen.findByTestId('step-result-success')).toHaveTextContent('Connection created');
+    expect(screen.getByTestId('connection-saved-open')).toHaveAttribute('href', '/connectivity/connections/c1');
     const create = calls.find((call) => call.method === 'POST');
     expect(create?.url.pathname).toBe('/api/v2/connections');
     expect(create?.headers.get('Idempotency-Key')).toBeTruthy();
@@ -86,37 +101,45 @@ describe('MQTT connection form on one page (12 Dec 2026)', () => {
     expect(JSON.stringify(create?.body.endpointConfig)).not.toContain(SECRET);
   });
 
-  it('a session expiry below a day stops the save and opens Advanced at the field', () => {
+  it('a session expiry below a day keeps Advanced from moving on, the rule on hover', () => {
     reply = () => json(200, { items: [], nextCursor: null });
     wrap(<MqttConnectionForm connection={null} onClose={() => undefined} onSaved={() => undefined} />);
-    fillMain('Lab');
-    fireEvent.click(screen.getByText('Advanced'));
+    fillBroker('Lab');
+    next();
+    fillTopics();
+    next();
     fireEvent.change(screen.getByLabelText('Session expiry (s)'), { target: { value: '3600' } });
-    fireEvent.click(screen.getByText('Advanced'));
-    fireEvent.click(screen.getByTestId('connection-save'));
-    expect(screen.getByTestId('mqtt-advanced')).toHaveAttribute('open');
-    expect(screen.getByText(/between 86400 and/)).toBeVisible();
+    expect(screen.getByTestId('connection-form-next')).toBeDisabled();
+    expect(reasonOf(screen.getByTestId('connection-form-next'))).toMatch(/^Session expiry: Must be an integer between 86400 and/);
   });
 
-  it('a 422 with field errors shows the message inline on its field, inside Advanced when it belongs there', async () => {
+  it('a 422 with field errors: the failure screen, then back to the step of the refused field with the message on it', async () => {
     reply = (call) =>
       call.method === 'POST'
         ? json(422, { code: 'INVALID_ENDPOINT_CONFIG', message: 'bad', correlationId: 'corr-2', retryable: false, fieldErrors: [{ field: 'endpointConfig.mqtt.keepaliveSeconds', message: 'must be an integer between 1 and 65535' }] })
         : json(200, { items: [], nextCursor: null });
     wrap(<MqttConnectionForm connection={null} onClose={() => undefined} onSaved={() => undefined} />);
-    fillMain('Lab');
-    fireEvent.click(screen.getByTestId('connection-save'));
-    expect(await screen.findByText('must be an integer between 1 and 65535')).toBeVisible();
-    expect(screen.getByTestId('mqtt-advanced')).toHaveAttribute('open');
-    expect(screen.getByTestId('refusal')).toHaveAttribute('data-code', 'INVALID_ENDPOINT_CONFIG');
+    fillBroker('Lab');
+    next();
+    fillTopics();
+    next();
+    next();
+    fireEvent.click(screen.getByTestId('connection-form-submit'));
+    const failure = await screen.findByTestId('step-result-error');
+    expect(within(failure).getByTestId('refusal')).toHaveAttribute('data-code', 'INVALID_ENDPOINT_CONFIG');
+    fireEvent.click(screen.getByTestId('connection-refused-back'));
+    expect(screen.getByText('must be an integer between 1 and 65535')).toBeVisible();
+    expect(screen.getByLabelText('Keep-alive (s)')).toBeVisible();
   });
 
-  it('a connection of a removed profile kind opens the form with an empty topic prefix and the parked status (P8 8.1c)', () => {
+  it('a connection of a removed profile kind opens Topics with an empty prefix and the parked status (P8 8.1c)', () => {
     reply = () => json(200, { items: [], nextCursor: null });
     wrap(<MqttConnectionForm connection={REMOVED_PROFILE_CONNECTION} onClose={() => undefined} onSaved={() => undefined} />);
+    expect(screen.getByLabelText('Replace password')).toHaveValue('');
+    next();
     const notice = screen.getByTestId('mqtt-removed-profile');
     expect(notice).toHaveTextContent('Parked: message profile no longer supported');
-    expect(notice).toHaveTextContent('Save the connection with a topic prefix: it reads no data until then.');
+    expect(within(notice).getByTestId('warn-glyph')).toHaveAttribute('aria-label', 'Save the connection with a topic prefix: it reads no data until then.');
     expect(screen.getByLabelText('Topic prefix')).toHaveValue('');
   });
 });
