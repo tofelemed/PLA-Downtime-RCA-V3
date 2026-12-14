@@ -6,7 +6,7 @@ import { GlobalWindowProvider } from './global-window-context';
 import { useGlobalWindow, useGlobalWindowControl } from './use-global-window';
 
 const plant = vi.hoisted(() => ({ id: 'plant-a' }));
-vi.mock('@/contexts/PlantSelectionContext', () => ({
+vi.mock('@/contexts/plant-selection-context-value', () => ({
   useOptionalPlantSelection: () => ({ selection: { tenant: { id: plant.id } }, loading: false }),
 }));
 

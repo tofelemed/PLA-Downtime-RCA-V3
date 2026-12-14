@@ -13,7 +13,7 @@ export interface PageBandProps {
   end?: ReactNode;
   testId?: string;
   /**
-   * what the band is set to, in its controls' words ("All units · Last 30 days · Include drafts"): below 640 px the
+   * what the band is set to, in its controls' words ("All units · Last 30 days · All periods"): below 640 px the
    * band folds into one button that reads it and opens the controls in a sheet (UI review X2). Without it the band
    * never folds. With `second` (opt-in, a scope band of two lines, page 13 F1) both lines and the far end fold into it.
    */

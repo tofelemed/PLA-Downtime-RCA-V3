@@ -3,7 +3,7 @@ import { plantClockReply } from '@/test/plant-clock-view';
 
 /**
  * Page 13 test world: HDPE-TRAIN's live downtime bundle of the sample (all units, production days 13 Oct – 11 Nov
- * 2026, Include drafts, as of 12 Nov 02:28 plant time), formatted as the page formats it. `planned` is the schedule
+ * 2026, All periods, as of 12 Nov 02:28 plant time), formatted as the page formats it. `planned` is the schedule
  * class chosen (illustrative), `empty` a window with no calculated period.
  */
 export const FROM = '2026-10-13T02:30:00.000Z';

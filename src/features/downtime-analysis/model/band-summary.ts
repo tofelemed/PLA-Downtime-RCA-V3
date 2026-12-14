@@ -21,7 +21,7 @@ export function choiceSummary(selected: readonly string[], options: readonly Obj
   return words.many(selected.length);
 }
 
-/** "All units · Last 30 days · Include drafts · Planned": parts in the controls' words, the parts given only. */
+/** "All units · Last 30 days · All periods · Planned": parts in the controls' words, the parts given only. */
 export function filtersSummary(parts: ReadonlyArray<string | null | undefined | false>): string {
   return parts.filter((part): part is string => Boolean(part)).join(' · ');
 }

@@ -2,7 +2,7 @@ import { bundleBody, listBody, RUNS } from './page13-test-fixtures';
 
 /**
  * Page 16 test world: page 13's HDPE-TRAIN bundle (Last 30 days ending 12 Nov 02:30 UTC = production days 13 Oct –
- * 11 Nov 2026, Include drafts) with the crew rows of the sample (illustrative, crew names from the HDPE-TRAIN seed) and
+ * 11 Nov 2026, All periods) with the crew rows of the sample (illustrative, crew names from the HDPE-TRAIN seed) and
  * the earlier window's read: no calculation run (HDPE-TRAIN's calendar and plan start on 17 Oct) or a filled, approved one.
  */
 export const NOW = '2026-11-12T02:30:00.000Z';

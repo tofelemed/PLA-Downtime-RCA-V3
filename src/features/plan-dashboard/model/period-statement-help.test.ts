@@ -32,7 +32,7 @@ describe('the period statement help (page 10 ruling 13; owner 13 Dec 2026: the f
 
   it('describes one period, never the window texts of the PLA statement page', () => {
     const all = text(help());
-    for (const word of ['Include drafts', 'Approved only', 'selected units', 'left out of the total']) expect(all).not.toContain(word);
+    for (const word of ['All periods', 'Approved only', 'selected units', 'left out of the total']) expect(all).not.toContain(word);
     expect(help().sections[0].lines?.[0]).toBe('Planned 240 t − actual good 208 t = shortfall 32 t');
   });
 

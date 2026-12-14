@@ -17,7 +17,7 @@ describe('band summary (UI review X2)', () => {
   });
 
   it('joins units, window, ledger and revision, leaving out what the band does not show', () => {
-    expect(bandSummaryOf({ units: 'All units', window: 'Last 30 days', approvedOnly: false })).toBe('All units · Last 30 days · Include drafts');
+    expect(bandSummaryOf({ units: 'All units', window: 'Last 30 days', approvedOnly: false })).toBe('All units · Last 30 days · All periods');
     expect(bandSummaryOf({ units: 'All units', window: 'Last 7 days', ledger: 'capacity', approvedOnly: true })).toBe('All units · Last 7 days · Capacity · Approved only');
     expect(bandSummaryOf({ units: '2 units', window: 'Last 7 days' })).toBe('2 units · Last 7 days');
   });

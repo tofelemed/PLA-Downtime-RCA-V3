@@ -1,23 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
-import type { DirectoryAsset, DirectoryOrganization, DirectoryPlant, DirectoryUnit } from '@/api/v2/types/plant-directory';
+import { useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import { PlantSelectionContext, type PlantSelection } from './plant-selection-context-value';
 import { useAuth } from './AuthContext';
 import { loadPlantSelection, savePlantSelection } from './plant-selection-store';
 import { sessionAuthorityKey } from '@/features/auth/session-authority-key';
-
-export interface PlantSelection {
-  organization?: DirectoryOrganization;
-  tenant?: DirectoryPlant;
-  unit?: DirectoryUnit;
-  asset?: DirectoryAsset;
-}
-
-interface PlantSelectionContextType {
-  selection: PlantSelection | null;
-  setSelection: (selection: PlantSelection | null) => void;
-  loading: boolean;
-}
-
-const PlantSelectionContext = createContext<PlantSelectionContextType | undefined>(undefined);
 
 /** The current user's plant selection, kept per user in this browser (see plant-selection-store). */
 export const PlantSelectionProvider = ({ children }: { children: ReactNode }) => {
@@ -57,8 +42,8 @@ export const PlantSelectionProvider = ({ children }: { children: ReactNode }) =>
   );
 };
 
-/** The plant selection where a provider is mounted, else null (shell pieces also rendered without one, e.g. in tests). */
-export const useOptionalPlantSelection = (): PlantSelectionContextType | null => useContext(PlantSelectionContext) ?? null;
+export { useOptionalPlantSelection } from './plant-selection-context-value';
+export type { PlantSelection } from './plant-selection-context-value';
 
 export const usePlantSelection = () => {
   const ctx = useContext(PlantSelectionContext);

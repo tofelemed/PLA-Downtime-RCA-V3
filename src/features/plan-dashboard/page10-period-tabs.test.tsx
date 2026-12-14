@@ -36,7 +36,7 @@ describe('page 10 — Period accounting: tabs (owner P02)', () => {
     // owner 13 Dec 2026: the "?" holds the formula only
     // a declared period adds how a loss line is sized (P02)
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['How the figures fit together', 'Declared basis']);
-    for (const text of ['Include drafts', 'Approved only', 'selected units']) expect(dialog).not.toHaveTextContent(text);
+    for (const text of ['All periods', 'Approved only', 'selected units']) expect(dialog).not.toHaveTextContent(text);
     expect(dialog.textContent).not.toMatch(/engine/i);
   });
 

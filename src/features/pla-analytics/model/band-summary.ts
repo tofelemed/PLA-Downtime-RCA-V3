@@ -24,7 +24,7 @@ export interface BandSummaryParts {
 
 const LEDGER_WORDS: Readonly<Record<LedgerKind, string>> = { plan: 'Plan', capacity: 'Capacity' };
 
-/** "All units · Last 30 days · Include drafts": what the PLA band is set to, in its controls' words (UI review X2). */
+/** "All units · Last 30 days · All periods": what the PLA band is set to, in its controls' words (UI review X2). */
 export function bandSummaryOf({ units, window, ledger, approvedOnly }: BandSummaryParts): string {
   const revision = approvedOnly === undefined || approvedOnly === null ? null : REVISION_OPTIONS[approvedOnly ? 'approved' : 'shown'];
   return [units, window, ledger ? LEDGER_WORDS[ledger] : null, revision].filter((part): part is string => Boolean(part)).join(' · ');

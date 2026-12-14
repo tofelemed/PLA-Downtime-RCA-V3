@@ -3,7 +3,7 @@ import { BandSheet } from './band-sheet';
 
 export interface FoldedBandProps {
   label: string;
-  /** what the band is set to, in its controls' own words ("All units · Last 30 days · Include drafts") */
+  /** what the band is set to, in its controls' own words ("All units · Last 30 days · All periods") */
   summary: string;
   children: ReactNode;
   end?: ReactNode;

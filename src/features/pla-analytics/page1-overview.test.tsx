@@ -142,11 +142,11 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(within(band).queryByRole('button', { name: /Export/ })).toBeNull();
   });
 
-  it('9 · Revision reads "Approved only" / "Include drafts"; "Provisional" shows once, as the card\'s warning badge', async () => {
+  it('9 · Revision reads "Approved only" / "All periods"; "Provisional" shows once, as the card\'s warning badge', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const revision = screen.getByLabelText('Revision');
-    expect(within(revision).getAllByRole('option').map((option) => option.textContent)).toEqual(['Approved only', 'Include drafts']);
+    expect(within(revision).getAllByRole('option').map((option) => option.textContent)).toEqual(['Approved only', 'All periods']);
     expect(screen.getAllByText('Provisional')).toHaveLength(1);
     expect(screen.getByTestId('provisional-mark')).toHaveAttribute('data-tone', 'warning');
   });

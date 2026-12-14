@@ -43,9 +43,9 @@ describe('page band on a phone (UI review X2)', () => {
 
   it('below 640 px it is one button reading the summary; the controls wait in a sheet', () => {
     viewport(390);
-    render(band('All units · Last 30 days · Include drafts'));
+    render(band('All units · Last 30 days · All periods'));
     const group = screen.getByRole('group', { name: 'Analytics scope' });
-    const summary = within(group).getByRole('button', { name: 'Analytics scope: All units · Last 30 days · Include drafts' });
+    const summary = within(group).getByRole('button', { name: 'Analytics scope: All units · Last 30 days · All periods' });
     expect(summary).toHaveAttribute('aria-haspopup', 'dialog');
     expect(screen.queryByTestId('filter-units')).toBeNull();
   });
@@ -149,7 +149,7 @@ describe('page band end slot', () => {
 describe('page band: two lines with a summary', () => {
   afterEach(() => vi.unstubAllGlobals());
   const twoLines = (
-    <PageBand label="Downtime scope" testId="band" summary="All units · Last 30 days · Include drafts" end={<button type="button">Export</button>} second={{ label: 'Filters', summary: 'All products', content: <select aria-label="Schedule class" data-testid="class"><option>All classes</option></select> }}>
+    <PageBand label="Downtime scope" testId="band" summary="All units · Last 30 days · All periods" end={<button type="button">Export</button>} second={{ label: 'Filters', summary: 'All products', content: <select aria-label="Schedule class" data-testid="class"><option>All classes</option></select> }}>
       <select aria-label="Units" data-testid="filter-units"><option>All units</option></select>
     </PageBand>
   );
@@ -162,7 +162,7 @@ describe('page band: two lines with a summary', () => {
     expect(within(group).getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByTestId('filter-units')).toBeNull();
     expect(screen.queryByTestId('class')).toBeNull();
-    await user.click(within(group).getByRole('button', { name: 'Downtime scope: All units · Last 30 days · Include drafts' }));
+    await user.click(within(group).getByRole('button', { name: 'Downtime scope: All units · Last 30 days · All periods' }));
     const sheet = screen.getByRole('dialog', { name: 'Downtime scope' });
     const units = within(sheet).getByTestId('filter-units');
     const schedule = within(sheet).getByTestId('class');

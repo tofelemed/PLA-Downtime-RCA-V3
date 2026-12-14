@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useOptionalPlantSelection } from '@/contexts/PlantSelectionContext';
+import { useOptionalPlantSelection } from '@/contexts/plant-selection-context-value';
 import { storeCustom, storedCustom, storedKey, storeKey, storedPlant, storePlant } from './global-window-storage';
 import { GlobalWindowContext, type CustomWindow, type GlobalWindowApi } from './global-window-store';
 import { windowKeyOf, type WindowPresetKey } from './window-presets';

@@ -6,7 +6,7 @@ import { ActionIcon, UiIcon } from '@/lib/icons';
 export interface BandSheetProps {
   /** names the button (before the summary, for screen readers) and titles the sheet */
   label: string;
-  /** what the controls are set to, in their own words ("All units · Last 30 days · Include drafts") */
+  /** what the controls are set to, in their own words ("All units · Last 30 days · All periods") */
   summary: string;
   children: ReactNode;
   /** links and actions after the controls, last in the sheet */
