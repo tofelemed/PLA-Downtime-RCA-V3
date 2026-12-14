@@ -1,11 +1,16 @@
 import { useNavigate } from 'react-router-dom';
 import { useCalendarVersionPage } from '@/api/v2/queries/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { UnitBandField } from '@/features/master-data/components/unit-band-field';
-import { Section, useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
+import { useRecordLookup } from '@/features/master-data/api/use-record-queries';
+import { UNITS } from '@/features/master-data/api/record-resource';
+import type { MasterUnitView } from '@/features/master-data/api/master-data-types';
+import { ObjectSearchSelect } from '@/features/ux-kit/band';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import type { SiteWords } from '@/features/ux-kit/site-words';
 import { useShowsSites, useSitesStatus, useSiteWords } from '@/features/ux-kit/use-shows-sites';
+import { TableCard } from '../components/table-card';
 import type { CalendarScope } from '../hooks/use-calendar-editor';
 import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
 import { useUnitParam } from '../hooks/use-unit-param';
@@ -17,12 +22,27 @@ import { CalendarsHeaderActions } from './calendars-header-actions';
 import { OwnCalendarLine } from './own-calendar-line';
 
 /**
- * The view's band (ruling 3, UI review 52.4): page 51's unit search field, "Site calendar" first ('' keeps the site in
- * `?unitId=`), named "Calendar of"; a band with one control never folds on a phone.
+ * The card's one filter (owner 14 Dec 2026: left in the card head): the shared single-choice search field over the
+ * plant's active units, "Plant calendar" first ('' keeps the site in `?unitId=`), named "Calendar of".
  */
-function CalendarScopeBand({ unitId, onChange }: { unitId: string; onChange: (unitId: string) => void }) {
-  const showsSites = useShowsSites();
-  return <UnitBandField bandLabel="Calendar" label="Calendar of" allLabel={sharedCalendarName(showsSites)} value={unitId} onChange={onChange} testId="calendar-scope" />;
+function CalendarScopeField({ unitId, onChange }: { unitId: string; onChange: (unitId: string) => void }) {
+  const shared = sharedCalendarName(useShowsSites());
+  const units = useRecordLookup<MasterUnitView>(UNITS, { status: 'active', sort: 'code' });
+  const unitOptions = units.items.map((unit) => ({ value: unit.id, label: codeNameLabel(unit) }));
+  const chosen = unitOptions.find((option) => option.value === unitId)?.label;
+  const text = chosen ?? (unitId ? (units.isLoading ? 'Loading units…' : 'Unknown unit') : shared);
+  return (
+    <ObjectSearchSelect
+      mode="single"
+      label="Calendar of"
+      widthClass="w-64"
+      allLabel={text}
+      options={[{ value: '', label: shared }, ...unitOptions]}
+      selected={unitId ? [unitId] : []}
+      onChange={(next) => onChange(next[0] ?? '')}
+      testId="calendar-scope-unit"
+    />
+  );
 }
 
 /**
@@ -35,10 +55,9 @@ const emptyTextOf = (unitId: string, refs: PlanningRefs, words: SiteWords) =>
     : words('No site calendar version yet: units without their own calendar get no shifts until one is published.');
 
 /**
- * The Calendar versions view (page 52 rulings 3–8): the band chooses the site calendar or a unit's own calendar
- * (`?unitId=`); the "Calendar versions" card holds "New calendar version" or the Read-only hint and its help in the
- * head, the units on their own calendar (site view, Ask 52.2) and the versions, 20 per page. A row opens the version at
- * `/planning/calendars/:versionId[/edit]?back=<this list>`.
+ * The Calendars tab (owner 14 Dec 2026): one "Calendar versions" card, the calendar chosen in its head (`?unitId=`, the
+ * site calendar by default), its "?" and "New calendar version" at the right end; the units on their own calendar (site
+ * view, Ask 52.2) and the versions, 20 per page. A row opens the version at `/planning/calendars/:versionId[/edit]`.
  */
 export function CalendarVersionsView() {
   const { canWriteCalendars } = useCapabilities();
@@ -55,24 +74,26 @@ export function CalendarVersionsView() {
   // the site's calendar is unknown until the plant's sites are: never "no version yet"; a unit's own needs no site
   const sites = useSitesStatus();
   const status = !unitId && (sites.isLoading || sites.isError) ? sites : versions.status;
-  const inForceKnown = versions.rows.some((v) => v.inForce !== undefined);
   return (
-    <div className="space-y-6" data-testid="calendars-tab">
-      <CalendarScopeBand unitId={unitId} onChange={setUnitId} />
-      <Section framed title="Calendar versions" actions={<CalendarsHeaderActions />} help={calendarVersionsHelp({ inForceKnown, showsSites })}>
-        <div className="space-y-3">
-          {!unitId && <OwnCalendarLine siteId={refs.defaultSiteId} unitName={(id) => refs.unitName(id)} />}
-          <CalendarVersionList
-            versions={versions.rows}
-            pager={versions.pager}
-            status={status}
-            plantZone={refs.timezone}
-            wide={wide}
-            emptyText={emptyTextOf(unitId, refs, words)}
-            onOpen={(v) => navigate(withReturnTo(calendarVersionPath(v, canWriteCalendars), here))}
-          />
-        </div>
-      </Section>
-    </div>
+    <TableCard
+      title="Calendar versions"
+      testId="calendars-tab"
+      filters={<CalendarScopeField unitId={unitId} onChange={setUnitId} />}
+      help={calendarVersionsHelp({ showsSites })}
+      actions={<CalendarsHeaderActions />}
+    >
+      <div className="space-y-3">
+        {!unitId && <OwnCalendarLine siteId={refs.defaultSiteId} unitName={(id) => refs.unitName(id)} />}
+        <CalendarVersionList
+          versions={versions.rows}
+          pager={versions.pager}
+          status={status}
+          plantZone={refs.timezone}
+          wide={wide}
+          emptyText={emptyTextOf(unitId, refs, words)}
+          onOpen={(v) => navigate(withReturnTo(calendarVersionPath(v, canWriteCalendars), here))}
+        />
+      </div>
+    </TableCard>
   );
 }

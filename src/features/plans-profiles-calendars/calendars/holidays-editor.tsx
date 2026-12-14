@@ -62,8 +62,7 @@ export function HolidaysEditor({ rows, errors, readOnly = false, onChange }: Hol
               </Button>
             )}
           </div>
-          {row.treatment === 'reduced' && <div className="space-y-2 border-t pt-2 sm:ms-4">
-            <p className="text-xs text-muted-foreground">Working windows on this production day, on the calendar’s clock; time outside them leaves the schedule. An end at or before its start is on the next day.</p>
+          {row.treatment === 'reduced' && <div className="space-y-2 border-t pt-2 sm:ms-4" title="Working windows on this production day, on the calendar’s clock; time outside them leaves the schedule. An end at or before its start is on the next day.">
             {(row.workingIntervals ?? []).map((window, wi) => (
               <WorkingWindowRow
                 key={wi}

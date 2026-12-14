@@ -5,14 +5,12 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { Section } from '@/features/ux-kit/page-layout';
 import { useCalendarPreference } from '@/lib/dates';
 import { formatShortDate } from '@/lib/dates/short-date';
 import type { CalendarEditorState } from '../hooks/use-calendar-editor';
-import { publishHelp } from '../model/calendar-help';
 import { publishBlockedReason } from '../model/calendar-publish';
 
-export interface PublishCardProps {
+export interface PublishActionProps {
   editor: CalendarEditorState;
   /** the stored draft */
   version: CalendarVersionView;
@@ -22,10 +20,10 @@ export interface PublishCardProps {
 }
 
 /**
- * The Publish card of a stored draft (page 52 ruling 21, Ask 52.3): "Draft: not published yet.", "Publish…" with its
- * reason beside it when disabled, and a confirmation saying what publishing does; the result dialog follows.
+ * "Publish…" of a stored draft, top right (owner 14 Dec 2026; page 52 ruling 21, Ask 52.3): its reason on hover when
+ * disabled (the drafter, SuperAdmin excepted), and a confirmation saying what publishing does; the result dialog follows.
  */
-export function PublishCard({ editor, version, calendarName, onPublished }: PublishCardProps) {
+export function PublishAction({ editor, version, calendarName, onPublished }: PublishActionProps) {
   const { isSuperAdmin } = useCapabilities();
   const userId = useCurrentUserId();
   const pref = useCalendarPreference();
@@ -34,7 +32,7 @@ export function PublishCard({ editor, version, calendarName, onPublished }: Publ
   const isDrafter = Boolean(version.createdBy && userId && version.createdBy === userId);
   const reason = publishBlockedReason({ dirty: editor.dirty, isDrafter, isSuperAdmin });
   // the confirmation closes before the request, so the result dialog never opens over it (skill §13 rule 26); a
-  // refusal is the red alert at the top of the page, the draft kept
+  // refusal is the red alert at the top of the page
   const publish = () => {
     setOpen(false);
     void editor.publishStored().then((result) => {
@@ -44,16 +42,11 @@ export function PublishCard({ editor, version, calendarName, onPublished }: Publ
   const n = version.version;
   const from = formatShortDate(version.effectiveFrom, pref, false);
   return (
-    <Section framed title="Publish" help={publishHelp()}>
-      <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">Draft: not published yet.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => setOpen(true)} disabled={Boolean(reason) || editor.publishing} aria-describedby={reason ? reasonId : undefined} data-testid="calendar-publish">
-            Publish…
-          </Button>
-          <DisabledReason id={reasonId} reason={reason} />
-        </div>
-      </div>
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)} disabled={Boolean(reason) || editor.publishing} aria-describedby={reason ? reasonId : undefined} data-testid="calendar-publish">
+        Publish…
+      </Button>
+      <DisabledReason id={reasonId} reason={reason} />
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -62,6 +55,6 @@ export function PublishCard({ editor, version, calendarName, onPublished }: Publ
         confirmLabel="Publish version"
         onConfirm={publish}
       />
-    </Section>
+    </>
   );
 }

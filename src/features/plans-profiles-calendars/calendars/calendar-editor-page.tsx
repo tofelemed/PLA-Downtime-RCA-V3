@@ -1,85 +1,73 @@
-import { Navigate, useLocation, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { CalendarPublishView, CalendarVersionView } from '@/api/v2/types/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader, useReturnTo } from '@/features/ux-kit/page-layout';
-import { nextSetupLink, useSaveResult } from '@/features/ux-kit/save-result';
+import { useReturnTo } from '@/features/ux-kit/page-layout';
+import { useSaveResult } from '@/features/ux-kit/save-result';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { plantToday } from '@/lib/dates/zoned-time';
+import { ShiftsRatesSubLayout } from '../components/shifts-rates-layout';
 import { useCalendarVersion } from '../hooks/use-calendar-reads';
 import type { CalendarScope } from '../hooks/use-calendar-editor';
-import { useVersionTitle } from '../hooks/use-version-title';
 import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
-import { CALENDARS_LIST, calendarVersionPath } from '../model/calendar-paths';
+import { CALENDARS_LIST, calendarVersionPath, keepingBack } from '../model/calendar-paths';
 import { calendarScopeText } from '../model/calendar-words';
-import { draftOf, newCalendarDraft } from '../model/calendar-draft';
+import { newCalendarDraft } from '../model/calendar-draft';
 import { newVersionSeed } from '../model/end-override';
-import { plantToday } from '@/lib/dates/zoned-time';
 import { calendarPublishedResult } from './calendar-published-result';
-import { CalendarVersionBand } from './calendar-version-band';
-import { EditWorkspace, ViewWorkspace } from './calendar-workspaces';
-import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { DraftWorkspace, NewWorkspace, ReadWorkspace } from './calendar-workspaces';
 
-const EYEBROW = 'Configuration';
-
-/** Cancel and "All calendars": the calendars list as the user left it (`?back=`, e.g. its unit), else the list. */
+/** The parent link and Cancel: the calendars list as the user left it (`?back=`, e.g. its unit), else the list. */
 const useCalendarsBack = () => useReturnTo(CALENDARS_LIST, [CALENDARS_LIST]);
 
 /**
  * The publish result dialog, held by the page: publishing turns the version read-only, so the page
- * redirects to its view URL and the workspace remounts; the dialog stays open across both.
+ * redirects to its view URL and the workspace remounts; the dialog stays open across both. No "Next: …" link (owner
+ * 14 Dec 2026).
  */
 function usePublishedDialog(refs: PlanningRefs, listPath: string) {
   const saved = useSaveResult();
   const { number } = useNumberFormat();
-  const capabilities = useCapabilities();
   const showsSites = useShowsSites();
   const onPublished = (result: CalendarPublishView) => {
-    const next = nextSetupLink('/setup/calendars', { unitId: result.version.unitId ?? undefined, capabilities });
     const scopeLabel = calendarScopeText(result.version.unitId, refs.unitName, showsSites);
-    saved.open(calendarPublishedResult({ result, scopeLabel, count: (value) => number(value), unitName: refs.unitName, next, listPath }));
+    saved.open(calendarPublishedResult({ result, scopeLabel, count: (value) => number(value), unitName: refs.unitName, next: null, listPath }));
   };
   return { onPublished, element: saved.element };
 }
 
-/** A draft the user may edit opens as "Edit draft"; anything else is the read-only version. */
-const isEditable = (version: CalendarVersionView | undefined, canWrite: boolean) => version?.state === 'draft' && canWrite;
-const unitOf = (version: CalendarVersionView | undefined) => version?.unitId ?? null;
-
-const scopeOf = (version: CalendarVersionView): CalendarScope => (version.unitId ? { unitId: version.unitId } : { siteId: version.siteId });
-
-interface StoredBodyProps {
-  version: CalendarVersionView;
-  editable: boolean;
-  refs: PlanningRefs;
-  back: string;
-  onPublished: (result: CalendarPublishView) => void;
-}
-
-/** The editable draft (Details, Preview, Publish) or the read-only version (its cards and the preview). */
-function StoredBody({ version, editable, refs, back, onPublished }: StoredBodyProps) {
-  if (!editable) return <ViewWorkspace version={version} refs={refs} back={back} />;
-  return <EditWorkspace key={`${version.id}-${version.rowVersion}`} version={version} seed={draftOf(version)} scope={scopeOf(version)} refs={refs} back={back} onPublished={onPublished} />;
-}
+/** A draft the user may edit opens as the draft workspace; anything else is the read-only version. */
+const isEditable = (version: CalendarVersionView, canWrite: boolean) => version.state === 'draft' && canWrite;
 
 /**
- * A stored version (page 52 rulings 14–21): `/planning/calendars/:versionId/edit` for a draft the user may edit
- * ("Edit draft": Details, Preview, Publish), the read-only `/planning/calendars/:versionId` otherwise ("Calendar
- * version": the version's cards and the preview); the wrong one of the two redirects. The band names the calendar.
+ * A stored version (owner 14 Dec 2026): `/planning/calendars/:versionId/edit` for a draft the user may edit (read first,
+ * "Edit" opens the step form, "Publish…"), the read-only `/planning/calendars/:versionId` otherwise; the wrong one of the
+ * two redirects. Title "Shifts & rates › <calendar> · Version n", the parent opening the list as it was left.
  */
 export function CalendarVersionPage() {
   const { versionId = null } = useParams();
   const { pathname, search } = useLocation();
   const { canWriteCalendars } = useCapabilities();
+  const showsSites = useShowsSites();
   const refs = usePlanningRefs();
   const back = useCalendarsBack();
   const published = usePublishedDialog(refs, back);
   const version = useCalendarVersion(versionId);
   const shown = version.data;
-  useVersionTitle(shown, refs);
-  if (shown && calendarVersionPath(shown, canWriteCalendars) !== pathname) {
+  if (!shown) {
+    return (
+      <ShiftsRatesSubLayout parentTo={back} title="Calendar version" tabTitle="Configuration · Calendar version">
+        <DataState state={dataStateOf(version)} error={version.error} onRetry={() => void version.refetch()} />
+        {published.element}
+      </ShiftsRatesSubLayout>
+    );
+  }
+  if (calendarVersionPath(shown, canWriteCalendars) !== pathname) {
     return (
       <>
         <Navigate to={`${calendarVersionPath(shown, canWriteCalendars)}${search}`} replace />
@@ -87,18 +75,13 @@ export function CalendarVersionPage() {
       </>
     );
   }
-  const editable = isEditable(shown, canWriteCalendars);
+  const calendarName = calendarScopeText(shown.unitId, refs.unitName, showsSites);
+  const props = { version: shown, refs, calendarName, back };
   return (
-    <Page>
-      <PageHeader eyebrow={EYEBROW} title={editable ? 'Edit draft' : 'Calendar version'} breadcrumbs={false} documentTitle={false} />
-      <CalendarVersionBand mode={editable ? 'edit' : 'view'} version={shown ?? null} unitId={unitOf(shown)} unitName={refs.unitName} listTo={back} />
-      {shown ? (
-        <StoredBody version={shown} editable={editable} refs={refs} back={back} onPublished={published.onPublished} />
-      ) : (
-        <DataState state={dataStateOf(version)} error={version.error} onRetry={() => void version.refetch()} />
-      )}
+    <>
+      {isEditable(shown, canWriteCalendars) ? <DraftWorkspace key={shown.id} {...props} onPublished={published.onPublished} /> : <ReadWorkspace {...props} />}
       {published.element}
-    </Page>
+    </>
   );
 }
 
@@ -128,20 +111,27 @@ function useFreshDraft(timezone: string, needed: boolean) {
   return { draft: newCalendarDraft(timezone, clock?.dayStart ?? null), loading: needed && loading };
 }
 
-/** `/planning/calendars/new` (`?unitId=` for a unit's own calendar, `?from=<versionId>` to start from a version). */
+/**
+ * `/planning/calendars/new` (`?unitId=` for a unit's own calendar, `?from=<versionId>` to start from a version):
+ * "Shifts & rates › New calendar version", the version it starts from as a badge, then the step form.
+ */
 export function NewCalendarVersionPage() {
+  const navigate = useNavigate();
+  const { canWriteCalendars } = useCapabilities();
+  const showsSites = useShowsSites();
   const refs = usePlanningRefs();
   const back = useCalendarsBack();
   const start = useNewVersionStart(refs);
+  const calendarName = calendarScopeText(start.unitId || null, refs.unitName, showsSites);
+  const fromBadge = start.from.data ? <StatusBadge tone="neutral" data-testid="calendar-starts-from">{`From version ${start.from.data.version}`}</StatusBadge> : undefined;
+  const openSaved = (saved: CalendarVersionView) => navigate(keepingBack(calendarVersionPath(saved, canWriteCalendars), back), { replace: true });
   return (
-    <Page>
-      <PageHeader eyebrow={EYEBROW} title="New calendar version" breadcrumbs={false} />
-      <CalendarVersionBand mode="new" version={start.from.data ?? null} unitId={start.unitId || null} unitName={refs.unitName} listTo={back} />
+    <ShiftsRatesSubLayout parentTo={back} title="New calendar version" titleAside={fromBadge}>
       {start.waiting ? (
         <DataState state={start.from.isError ? 'error' : 'loading'} error={start.from.error} />
       ) : (
-        <EditWorkspace version={null} seed={start.seed} scope={start.scope} refs={refs} back={back} />
+        <NewWorkspace seed={start.seed} scope={start.scope} refs={refs} calendarName={calendarName} back={back} openSaved={openSaved} />
       )}
-    </Page>
+    </ShiftsRatesSubLayout>
   );
 }

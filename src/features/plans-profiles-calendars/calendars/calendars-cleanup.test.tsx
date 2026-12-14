@@ -63,11 +63,11 @@ describe('Calendars & crews cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('crews: the Rotations card shows a centred empty state until a crew is chosen; its help is the card help (page 52)', async () => {
+  it('crews: the Crew rotations card shows a centred empty state until a crew is chosen; its help is the card help (page 52)', async () => {
     open('/setup/calendars?view=crews');
     expect(await screen.findByText('No crew chosen')).toBeInTheDocument();
     expect(screen.getByTestId('crew-empty')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About this card: Rotations' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Crew rotations' })).toBeInTheDocument();
   });
 
   it('crews: without any crew the card says so', async () => {
@@ -99,8 +99,9 @@ describe('Calendars & crews cleanup', () => {
     await waitFor(() => expect(screen.getByTestId('rotation-add')).not.toBeDisabled());
     fireEvent.click(screen.getByTestId('rotation-add'));
     const dialog = await screen.findByRole('dialog', { name: 'Add rotation' });
-    expect(dialog).toHaveAccessibleDescription('A cycle of shift names from cycle day 1; “-” is a day off.');
-    expect(within(dialog).getByText('Shift names separated by commas; “-” is a day off.')).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription('Shift names from cycle day 1; “-” is a day off.');
+    // owner 13 Dec 2026: no hint under the field, on hover instead
+    expect(within(dialog).getByLabelText(/^Shift cycle/)).toHaveAttribute('title', 'Shift names separated by commas; “-” is a day off.');
     const anchor = within(dialog).getByLabelText(/^Cycle day 1/);
     expect(anchor).toHaveAttribute('type', 'text');
     expect(anchor).toHaveClass('h-8');
@@ -113,13 +114,13 @@ describe('Calendars & crews cleanup', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('new calendar version: effective dates are typed in the plant format at 40 px (page 52 C14); the preview waits', async () => {
+  it('new calendar version: effective dates are typed in the plant format at 40 px (page 52 C14); the preview is on Review', async () => {
     open('/planning/calendars/new');
     const from = await screen.findByLabelText(/^Effective from/);
     expect(from).toHaveAttribute('type', 'text');
     expect(from).toHaveClass('h-8');
     expect(from).not.toHaveClass('h-9');
-    expect(screen.getByTestId('preview-empty')).toHaveTextContent('No preview yet');
+    expect(screen.queryByTestId('preview-empty')).toBeNull();
   });
 
   it('rotation dialog: both empty dates open the calendar on the plant today', async () => {

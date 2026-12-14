@@ -17,8 +17,8 @@ export interface RotationEditDialogProps {
   onClose: () => void;
 }
 
-const STARTED_INFO = 'This rotation has started: only its end date can change. Leave the end date empty for no end.';
-const FUTURE_INFO = 'The rotation has not started yet, so every field can change. Leave the end date empty for no end.';
+const STARTED_INFO = 'Started: only the end date can change (empty = no end).';
+const FUTURE_INFO = 'Not started: every field can change (empty end = no end).';
 const CYCLE_HINT = 'Shift names separated by commas; “-” is a day off.';
 
 /**
@@ -47,8 +47,8 @@ export function RotationEditDialog({ rotation, timezone, onClose }: RotationEdit
         <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
         {!rotation.started && (
           <>
-            <FormField id="rotationEditCycle" label="Shift cycle" required hint={CYCLE_HINT}>
-              <Input id="rotationEditCycle" value={values.cycle} onChange={(e) => set({ cycle: e.target.value })} />
+            <FormField id="rotationEditCycle" label="Shift cycle" required>
+              <Input id="rotationEditCycle" className="w-72 max-w-full" title={CYCLE_HINT} value={values.cycle} onChange={(e) => set({ cycle: e.target.value })} />
             </FormField>
             <div className="grid gap-3 sm:grid-cols-2">
               <DateInput id="rotationEditAnchor" label="Cycle day 1" required textEntry calendarPicker={picker} value={values.anchorDate} onChange={(anchorDate) => set({ anchorDate })} />

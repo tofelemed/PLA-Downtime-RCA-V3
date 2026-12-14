@@ -273,7 +273,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     expect(screen.getByRole('button', { name: 'End run' })).toBeTruthy();
   });
 
-  it('calendar: save is a toast and a clean editor; publish shows "Published: N shifts generated" across the redirect', async () => {
+  it('calendar: the step form saves to its success screen; publish shows "Published: N shifts generated" across the redirect', async () => {
     let state = 'draft';
     reply = (call) => {
       if (call.path.endsWith('/calendar-versions/cal-1/publish')) {
@@ -295,11 +295,14 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    const dayStart = await screen.findByLabelText(/^Production day starts at/, {}, { timeout: 5000 });
-    fireEvent.change(dayStart, { target: { value: '07:00' } });
-    fireEvent.click(screen.getByTestId('calendar-save'));
+    // owner 14 Dec 2026: the draft reads first; "Edit" opens the step form, saved from Review
+    fireEvent.click(await screen.findByTestId('calendar-edit', {}, { timeout: 5000 }));
+    fireEvent.change(await screen.findByLabelText(/^Production day starts at/), { target: { value: '07:00' } });
+    for (let step = 0; step < 3; step += 1) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Calendar draft saved' }));
-    expect(screen.getByTestId('calendar-save').hasAttribute('disabled')).toBe(true);
+    fireEvent.click(await screen.findByTestId('calendar-saved-open'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/planning/calendars/cal-1/edit'));
 
     // page 52 ruling 21: publishing asks first
     await waitFor(() => expect(screen.getByTestId('calendar-publish').hasAttribute('disabled')).toBe(false));
@@ -309,7 +312,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     const dialog = await screen.findByRole('dialog', { name: 'Calendar published' }, { timeout: 5000 });
     expect(within(dialog).getByText('Published: 12 shifts generated.')).toBeTruthy();
     expect(within(dialog).getByRole('link', { name: 'Back to calendars' }).getAttribute('href')).toBe('/setup/calendars');
-    expect(within(dialog).getByRole('link', { name: /^Next: / })).toBeTruthy();
+    expect(within(dialog).queryByRole('link', { name: /^Next: / })).toBeNull();
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/planning/calendars/cal-1'), { timeout: 5000 });
     expect(screen.getByRole('dialog', { name: 'Calendar published' })).toBeTruthy();
   });
