@@ -1,41 +1,38 @@
 import type { PlantPolicyKind } from '@/api/v2/types/plant-policies';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 
-const EYEBROW = 'Plant settings';
+const EYEBROW = 'Loss accounting rules';
 
-const WHAT: Readonly<Record<PlantPolicyKind, string>> = {
-  month_close: 'By which working day after month end the quantities are closed and finance signs off, and what must be true before the close.',
-  reconciliation_sla: 'How many hours after a production day ends its accounting is due for submission and approval, and who is told when it is late.',
-  coverage_gate: 'How much of a period the accepted measurement must cover, and how the uncovered part is estimated.',
-  reconciliation_tolerance:
-    'How far an approved period may leave loss unexplained, how much stopped time must be coded before a shift is submitted or a day certified, and when a bridge line needs a second reviewer. A percent tolerance is a percent of the plan target (0.5 = 0.5 %).',
-  oee_policy: 'Whether planned stops inside the schedule reduce availability, which OEE component a rate derate counts against, and how overlapping stops share time. Micro-stops, stop events and transition allowance are set on the Stop policy page.',
-  rca_policy: 'Which stops open or recommend a root cause investigation. They are changed on the RCA triggers page.',
-  work_reminders:
-    'When people are reminded of their work and of stops: how many days before its due date an RCA action or task is due soon and how long it may stay overdue before the case lead or assigner is told, after how many hours an uncoded stop is reminded and escalated, and after how many hours an open stop counts as a long stop and is escalated.',
-};
-
-const WHO: Readonly<Record<PlantPolicyKind, string>> = {
-  month_close: 'A production accountant or the plant manager drafts a version; another of them approves it.',
-  reconciliation_sla: 'A production accountant or the plant manager drafts a version; another of them approves it.',
-  coverage_gate: 'A production accountant or the plant manager drafts a version; another of them approves it.',
-  reconciliation_tolerance: 'A production accountant or the plant manager drafts a version; another of them approves it.',
-  oee_policy: 'The plant manager drafts a version; another plant manager approves it.',
-  rca_policy: 'The plant manager drafts a version; another plant manager approves it.',
-  work_reminders: 'The plant administrator or the plant manager drafts a version; a plant manager who did not draft it approves it.',
-};
-
-/** The one help of a plant-rule card: what the rule decides, who changes it, when a version applies. */
-export function policyHelp(kind: PlantPolicyKind): CardHelpContent {
-  return {
+/**
+ * The "?" of the plant rules that carry a formula or a hard rule (owner 14 Dec 2026: "?" only for a formula or a hard
+ * rule, trimmed to it). The others have none: their facts say everything.
+ */
+const HELP: Readonly<Partial<Record<PlantPolicyKind, CardHelpContent>>> = {
+  month_close: {
     eyebrow: EYEBROW,
+    title: 'About the month close',
     sections: [
-      { heading: 'What it decides', text: WHAT[kind] },
-      { heading: 'Who changes it', text: `${WHO[kind]} The author never approves their own draft; a super administrator’s own decision is flagged.` },
-      {
-        heading: 'Versions',
-        text: 'A new version comes into force when it is approved. “Built-in default” marks a version nobody signed off (the starting rule or one set by a migration). A draft prepared from a version that is no longer in force is out of date: reject it and draft again.',
-      },
+      { heading: 'Deadlines', text: 'Working days after month end on the plant’s month calendar, weekend days and holidays not counted. Finance signs off on or after the quantities close.' },
+      { heading: 'Materiality review', lines: ['Σ | bridge + classified unaccounted + tolerance adjustment | of the month ≥ threshold', '→ a reviewer of the named roles confirms before finance signs off'] },
     ],
-  };
+  },
+  coverage_gate: {
+    eyebrow: EYEBROW,
+    title: 'About the coverage gate',
+    sections: [{ heading: 'Rule', lines: ['accepted measurement ÷ period ≥ required coverage', 'below it: the uncovered part is estimated proportionally, when allowed'] }],
+  },
+  reconciliation_tolerance: {
+    eyebrow: EYEBROW,
+    title: 'About tolerance and coding gates',
+    sections: [
+      { heading: 'Approval tolerance', lines: ['| unaccounted loss | ≤ tolerance', 'percent: tolerance = value % × plan target (0.5 = 0.5 %)'] },
+      { heading: 'Coding gates', lines: ['coded stopped time ÷ stopped time ≥ target', 'below it: warn, or block the shift submission / day certification'] },
+      { heading: 'Bridge limits', lines: ['a bridge line above the quantity or the share limit (the smaller binds)', '→ a second reviewer before approval, or refused at save'] },
+    ],
+  },
+};
+
+/** The rule card's "?", or none when the rule has no formula or hard rule to state. */
+export function policyHelp(kind: PlantPolicyKind): CardHelpContent | undefined {
+  return HELP[kind];
 }

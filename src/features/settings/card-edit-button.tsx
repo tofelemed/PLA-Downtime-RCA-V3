@@ -12,19 +12,22 @@ export interface CardEditButtonProps {
   onClick?: () => void;
   /** or leads to the record's edit page */
   to?: string;
+  /** the button's word; default "Edit" ("Propose change" on a rule a second person approves) */
+  text?: string;
+  testId?: string;
 }
 
 /**
  * "Edit" at the right end of a setting card's head (owner 14 Dec 2026): small and grey; closed with the reason on hover
  * for a reader who may not change the card.
  */
-export function CardEditButton({ label, blockedReason, onClick, to }: CardEditButtonProps) {
+export function CardEditButton({ label, blockedReason, onClick, to, text = 'Edit', testId }: CardEditButtonProps) {
   const reasonId = useId();
   if (blockedReason) {
     return (
       <>
-        <Button size="sm" variant="secondary" disabled aria-label={label} aria-describedby={reasonId}>
-          Edit
+        <Button size="sm" variant="secondary" disabled aria-label={label} aria-describedby={reasonId} data-testid={testId}>
+          {text}
         </Button>
         <DisabledReason id={reasonId} reason={blockedReason} />
       </>
@@ -33,15 +36,15 @@ export function CardEditButton({ label, blockedReason, onClick, to }: CardEditBu
   if (to) {
     return (
       <Button size="sm" variant="secondary" asChild>
-        <Link to={to} aria-label={label}>
-          Edit
+        <Link to={to} aria-label={label} data-testid={testId}>
+          {text}
         </Link>
       </Button>
     );
   }
   return (
-    <Button size="sm" variant="secondary" onClick={onClick} aria-label={label}>
-      Edit
+    <Button size="sm" variant="secondary" onClick={onClick} aria-label={label} data-testid={testId}>
+      {text}
     </Button>
   );
 }

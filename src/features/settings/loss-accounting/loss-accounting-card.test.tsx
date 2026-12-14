@@ -91,13 +91,21 @@ describe('Plant settings: Loss accounting card', () => {
     actAs('SuperAdmin', 'user-1');
   });
 
-  it('shows the version in force as facts in plain words, without grain or accounting unit; a reader has no Change… button (page 62 ruling 7, P4)', async () => {
+  /** Owner 14 Dec 2026: the proposal is a step form — Loss basis → Effective from → Review → Send for approval. */
+  const next = () => fireEvent.click(screen.getByTestId('loss-steps-next'));
+  const sendFromStart = () => {
+    next();
+    next();
+    fireEvent.click(screen.getByTestId('loss-steps-submit'));
+  };
+
+  it('shows the version in force as facts in plain words, without grain or accounting unit; a reader’s Propose change is closed with the reason (page 62 ruling 7, P4; owner 14 Dec 2026)', async () => {
     actAs('viewer', 'viewer-1');
     renderCard();
     const facts = await screen.findByTestId('loss-in-force');
     for (const text of ['Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
     for (const text of ['Accounting period', 'Accounting unit', 'Daily accounting']) expect(facts).not.toHaveTextContent(text);
-    expect(screen.queryByTestId('loss-change')).toBeNull();
+    expect(screen.getByTestId('loss-change')).toBeDisabled();
   });
 
   it('names the accounting product in the summary once it is known', async () => {
@@ -135,7 +143,7 @@ describe('Plant settings: Loss accounting card', () => {
     const panel = await screen.findByRole('dialog');
     expect(within(panel).queryByLabelText('Day start')).toBeNull();
     for (const id of ['loss-day-start', 'loss-grain', 'loss-unit']) expect(within(panel).queryByTestId(id)).toBeNull();
-    fireEvent.click(within(panel).getByTestId('loss-save'));
+    sendFromStart();
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const body = calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>;
     for (const key of ['dayStart', 'grain', 'accountingUnitId']) expect(body).not.toHaveProperty(key);
@@ -149,10 +157,13 @@ describe('Plant settings: Loss accounting card', () => {
     const panel = await screen.findByRole('dialog');
     expect(within(panel).queryByTestId('loss-product')).toBeNull();
     fireEvent.change(within(panel).getByTestId('loss-basis'), { target: { value: 'declared' } });
-    expect(within(panel).getByText(/no plan covers the day/)).toBeInTheDocument();
+    expect(within(panel).getByText('Accounting product')).toHaveAttribute('title', expect.stringMatching(/no plan covers the day/));
     await waitFor(() => expect(within(panel).getByTestId('loss-product').querySelectorAll('option')).toHaveLength(2));
     fireEvent.change(within(panel).getByTestId('loss-product'), { target: { value: PRODUCT_ID } });
-    fireEvent.click(within(panel).getByTestId('loss-save'));
+    next();
+    next();
+    await waitFor(() => expect(screen.getByTestId('loss-review')).toHaveTextContent('HDPE film'));
+    fireEvent.click(screen.getByTestId('loss-steps-submit'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       lossBasis: 'declared', targetSource: 'declared', accountingProductId: PRODUCT_ID, stopsCrossCheck: true, identityTolerance: 0,
@@ -163,13 +174,17 @@ describe('Plant settings: Loss accounting card', () => {
     actAs('production_accountant', 'author-1');
     renderCard();
     fireEvent.click(await screen.findByTestId('loss-change'));
+    next();
     const commissioning = await screen.findByTestId('loss-commissioning');
     fireEvent.change(within(commissioning).getByLabelText('Effective from (commissioning only) date'), { target: { value: '2026-10-01' } });
-    fireEvent.click(screen.getByTestId('loss-save'));
+    next();
     expect(await screen.findByText('Give the reason for backdating')).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    expect(screen.queryByTestId('loss-review')).toBeNull();
     fireEvent.change(within(commissioning).getByLabelText(/Reason for backdating/), { target: { value: 'unit in service since start-up' } });
-    fireEvent.click(screen.getByTestId('loss-save'));
+    next();
+    expect(screen.getByTestId('loss-review')).toHaveTextContent('unit in service since start-up');
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.click(screen.getByTestId('loss-steps-submit'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ backdateReason: 'unit in service since start-up' });
   });
@@ -177,8 +192,8 @@ describe('Plant settings: Loss accounting card', () => {
   it('an approver decides on the approval page: "Review and decide ↗" replaces Approve and Reject… (UI review 62.8, owner D28)', async () => {
     actAs('manager_approver', 'checker-1');
     renderCard();
-    expect(screen.queryByTestId('loss-change')).toBeNull();
     const version = within(await screen.findByTestId('loss-proposed')).getByTestId('loss-version');
+    expect(screen.getByTestId('loss-change')).toBeDisabled();
     expect(version).toHaveTextContent('Proposed');
     expect(within(version).getByTestId('review-and-decide')).toHaveAttribute('href', '/approvals/loss-accounting/v2');
     expect(within(version).queryByTestId('loss-approve')).toBeNull();
@@ -193,9 +208,8 @@ describe('Plant settings: Loss accounting card', () => {
     const proposed = await screen.findByTestId('loss-proposed');
     expect(within(proposed).getByRole('link', { name: /Review and decide/ })).toBeInTheDocument();
     expect(within(proposed).queryByRole('button', { name: /Approve/ })).toBeNull();
-    // UI review 62.9: with no Approve on the card, Change… stays the one primary
-    const primaries = screen.getAllByRole('button').filter((button) => button.className.includes('bg-primary'));
-    expect(primaries.map((button) => button.textContent)).toEqual(['Change…']);
+    // owner 14 Dec 2026: the card's one action is "Propose change" at the end of its head
+    expect(screen.getByTestId('loss-change')).toHaveTextContent('Propose change');
   });
 
   it('the author is sent to the approval page too; a writer who cannot approve sees no decision', async () => {
@@ -233,7 +247,7 @@ describe('Plant settings: Loss accounting card', () => {
     notApproved = true;
     actAs('SuperAdmin', 'user-1');
     renderCard();
-    expect(await screen.findByTestId('loss-not-approved')).toHaveTextContent('No approved version yet');
+    expect(await screen.findByTestId('loss-not-approved')).toHaveAccessibleName(/No approved version yet/);
     const proposed = await screen.findByTestId('loss-proposed');
     expect(within(proposed).getByText('Version 2')).toBeInTheDocument();
     // a super administrator may decide their own draft; the two-person rule applies to everyone else
@@ -249,10 +263,11 @@ describe('Plant settings: Loss accounting card', () => {
     actAs('production_accountant', 'author-1');
     renderCard();
     fireEvent.click(await screen.findByTestId('loss-change'));
-    const panel = await screen.findByRole('dialog');
-    fireEvent.click(within(panel).getByTestId('loss-save'));
+    await screen.findByRole('dialog');
+    sendFromStart();
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ lossBasis: 'declared', targetSource: 'declared' });
+    expect(await screen.findByTestId('step-result-success')).toHaveTextContent('Version 2 sent for approval');
   });
 
   it('no approved version yet and the versions fail to load: the error state with Retry, never the seed default (review round 4)', async () => {
@@ -268,13 +283,13 @@ describe('Plant settings: Loss accounting card', () => {
     expect(await screen.findByTestId('loss-change')).toBeInTheDocument();
   });
 
-  it('no approved version yet: a reader sees the draft without a decision and no Change…', async () => {
+  it('no approved version yet: a reader sees the draft without a decision and Propose change closed', async () => {
     notApproved = true;
     actAs('viewer', 'viewer-1');
     renderCard();
     const proposed = await screen.findByTestId('loss-proposed');
     expect(within(proposed).queryByRole('link', { name: /Review and decide/ })).toBeNull();
-    expect(screen.queryByTestId('loss-change')).toBeNull();
+    expect(screen.getByTestId('loss-change')).toBeDisabled();
   });
 
 });

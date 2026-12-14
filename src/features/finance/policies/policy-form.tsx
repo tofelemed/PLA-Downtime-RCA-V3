@@ -1,78 +1,105 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { Button } from '@/features/ux-kit/controls/button';
-import { useCreateValuationPolicy } from '@/api/v2/queries/valuation';
+import { Link, useNavigate } from 'react-router-dom';
+import type { Capabilities } from '@/features/auth/capabilities';
 import type { DefaultBasis, ValuationPolicyView } from '@/api/v2/types/valuation';
+import { Button } from '@/features/ux-kit/controls/button';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
-import { Section } from '@/features/ux-kit/page-layout';
-import { useSaveFeedback } from '@/features/ux-kit/save-result';
+import { StepForm, useSteps, type FormStep, type StepOutcome } from '@/features/ux-kit/step-form';
 import { useCalendarPreference } from '@/lib/dates';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { selfApprovalNote } from '@/features/ux-kit/format/self-approval-note';
-import { serverFieldErrors, type FieldErrors } from '../model/field-errors';
-import { policyFormHelp } from '../model/finance-help';
+import { FinanceRefusalAlert } from '../components/finance-refusal-alert';
+import { policyVersionResult } from '../model/finance-save-results';
 import { POLICY_FIELD_VOCABULARY } from '../model/policy-field-vocabulary';
-import { policyCreateBody, policyFormOf, validatePolicyForm, type PolicyFormValues } from '../model/policy-form';
 import { EconomicFields } from './economic-fields';
-import { NotesPart, StartPart, ValuationViewPart, type PolicyPartProps } from './policy-form-parts';
+import { NotesPart, StartPart, ValuationViewPart } from './policy-form-parts';
+import { PolicyReview } from './policy-review';
+import { stepOfFields, usePolicyForm, type PolicyFormState } from './use-policy-form';
 
 export interface PolicyFormProps {
   source: ValuationPolicyView | null;
   /** default basis of a fresh version (the version in force) */
   freshBasis?: DefaultBasis | null;
-  /** the saved version: the page shows the result dialog */
-  onSaved: (policy: ValuationPolicyView) => void;
   /** where Cancel goes (a fixed link, never browser history) */
   cancelTo: string;
 }
 
+/** Saved: the version page and the list. Refused: the reason and the way back to the step of the refused field. */
+function outcomeOf(form: PolicyFormState, capabilities: Capabilities, backTo: (step: number) => void): StepOutcome | null {
+  if (form.saved) {
+    const result = policyVersionResult(form.saved, capabilities, () => undefined);
+    return {
+      kind: 'success',
+      title: result.title,
+      detail: `${result.message}${selfApprovalNote(capabilities.isSuperAdmin, 'version')}`,
+      actions: (
+        <>
+          <Button asChild><Link to={result.viewPath ?? '/finance'}>{result.viewLabel}</Link></Button>
+          <Button asChild variant="secondary"><Link to={result.listPath}>{`Back to ${result.listLabel}`}</Link></Button>
+        </>
+      ),
+    };
+  }
+  if (!form.refusalShown) return null;
+  const step = stepOfFields(Object.keys(form.serverErrors));
+  return {
+    kind: 'error',
+    title: 'The version was not saved',
+    detail: <FinanceRefusalAlert error={form.failure} fields={POLICY_FIELD_VOCABULARY} />,
+    actions: <Button type="button" onClick={() => backTo(step)}>Back to the form</Button>,
+  };
+}
+
 /**
- * A new valuation policy version, not approved yet; a finance approver (not the author) records the sign-off
- * afterwards (SME V1). A refused save is the red alert at the top (the input stays); a saved one is reported
- * by the page (`onSaved`).
+ * A new valuation policy version, not approved yet, as a step form (owner 14 Dec 2026): Valuation view → Economic view →
+ * Start → Review, then the success screen (View policy version · Back to Valuation) or the refusal with the way back to
+ * the refused step. A finance approver (not the author) records the sign-off afterwards (SME V1). The checks and the
+ * request body are unchanged.
  */
-export function PolicyForm({ source, freshBasis = null, onSaved, cancelTo }: PolicyFormProps) {
+export function PolicyForm({ source, freshBasis = null, cancelTo }: PolicyFormProps) {
   const { timezone } = usePlantDates();
   const calendar = useCalendarPreference().calendar;
-  const { isSuperAdmin } = useCapabilities();
-  const initial = useMemo(() => policyFormOf(source, freshBasis), [source, freshBasis]);
-  const [values, setValues] = useState<PolicyFormValues>(initial);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [saved, setSaved] = useState(false);
-  const create = useCreateValuationPolicy();
-  const feedback = useSaveFeedback(POLICY_FIELD_VOCABULARY);
-  useUnsavedChangesGuard(hasUnsavedChanges(values, initial, [create.isPending, saved]));
-  const set: PolicyPartProps['set'] = (key, value) => setValues((prev) => ({ ...prev, [key]: value }));
-  const serverErrors = serverFieldErrors(create.error, POLICY_FIELD_VOCABULARY);
-  const fieldError = (key: string) => errors[key] ?? serverErrors[key];
-  const save = async () => {
-    const found = validatePolicyForm(values);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    const policy = await feedback.run(() => create.submit(policyCreateBody(values)), null).catch(() => null);
-    if (!policy) return;
-    setSaved(true);
-    onSaved(policy);
-  };
-  const parts = { values, set, fieldError };
-  return (
-    <Section framed title="Details" help={policyFormHelp(selfApprovalNote(isSuperAdmin, 'version'))} attributes={{ 'data-testid': 'policy-form' }}>
-      <div className="space-y-4">
-        {feedback.alert}
-        <ValuationViewPart {...parts} />
-        <EconomicFields values={values.economic} errors={fieldError} onChange={(economic) => set('economic', economic)} />
-        <StartPart {...parts} timezone={timezone} calendar={calendar} errors={{ ...serverErrors, ...errors }} saveError={create.error} />
-        <NotesPart {...parts} />
-        <div className="flex gap-2 border-t pt-4">
-          <Button onClick={save} disabled={create.isPending || saved} data-testid="policy-save">
-            Save version (not approved)
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to={cancelTo}>Cancel</Link>
-          </Button>
+  const capabilities = useCapabilities();
+  const navigate = useNavigate();
+  const form = usePolicyForm(source, freshBasis);
+  const parts = { values: form.values, set: form.set, fieldError: form.fieldError };
+  const steps: FormStep[] = [
+    { key: 'view', label: 'Valuation view', content: <ValuationViewPart {...parts} /> },
+    { key: 'economic', label: 'Economic view', content: <EconomicFields values={form.values.economic} errors={form.fieldError} onChange={(economic) => form.set('economic', economic)} /> },
+    {
+      key: 'start',
+      label: 'Start',
+      content: (
+        <div className="space-y-4">
+          <StartPart {...parts} timezone={timezone} calendar={calendar} errors={{ ...form.serverErrors, ...form.errors }} saveError={form.failure} />
+          <NotesPart {...parts} />
         </div>
-      </div>
-    </Section>
+      ),
+    },
+    { key: 'review', label: 'Review', content: <PolicyReview values={form.values} /> },
+  ];
+  const raw = useSteps(steps.length);
+  const state = { ...raw, next: () => form.checkStep(raw.current) && raw.next() };
+  const submit = () => {
+    const invalid = form.firstInvalidStep();
+    if (invalid === null) form.save();
+    else raw.goTo(invalid);
+  };
+  const backTo = (step: number) => {
+    form.closeRefusal();
+    raw.goTo(step);
+  };
+  return (
+    <div data-testid="policy-form">
+      <StepForm
+        testId="policy-steps"
+        steps={steps}
+        state={state}
+        submitLabel="Save version (not approved)"
+        onSubmit={submit}
+        submitting={form.create.isPending}
+        onCancel={() => navigate(cancelTo)}
+        outcome={outcomeOf(form, capabilities, backTo)}
+      />
+    </div>
   );
 }

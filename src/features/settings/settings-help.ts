@@ -15,6 +15,7 @@ export const TARGET_INFO = "Traverse Forge plan, or the planned figure in OT's e
 export const EFFECTIVE_INFO = 'The new rules apply from this date. Approved periods before it are untouched; open ones are rebuilt.';
 
 const EYEBROW = 'Admin panel';
+const RULES_EYEBROW = 'Loss accounting rules';
 const WHO_CHANGES = { heading: 'Who can change it', text: READ_ONLY_REASON };
 const RECORDED = { heading: 'Recorded', text: 'Every change is recorded in the audit log with its old and new value.' };
 
@@ -47,26 +48,15 @@ export function plantHelp(): CardHelpContent {
   };
 }
 
-/** The regime's parts, each in one line; the values in force are the card's rows (UI review 62.8: each fact once). */
+/** Loss accounting's "?" (owner 14 Dec 2026): the identity tolerance formula and the hard rules only. */
 export function lossAccountingHelp(): CardHelpContent {
   return {
-    eyebrow: EYEBROW,
+    eyebrow: RULES_EYEBROW,
     title: 'About loss accounting',
     sections: [
-      { heading: 'What it shows', text: LOSS_ACCOUNTING_INFO },
-      {
-        heading: 'The regime',
-        terms: [
-          { term: 'Which units', text: CADENCE_INFO },
-          { term: 'Loss basis', text: BASIS_INFO },
-          { term: 'Target', text: TARGET_INFO },
-          { term: 'Accounting product', text: 'The product the declared figures are booked to when the unit runs several products and no plan covers the day.' },
-          { term: 'Identity tolerance', text: "How far target − actual may differ from the declared shortfall, in the event's unit." },
-          { term: 'Stops cross-check', text: 'Declared losses are checked against the recorded stops.' },
-        ],
-      },
-      { heading: 'Effective from', text: EFFECTIVE_INFO },
-      { heading: 'Separation of duties', text: 'The person who drafts a version never approves it; a super administrator’s own decision is flagged.' },
+      { heading: 'Identity tolerance', lines: ['| (target − actual) − declared shortfall | ≤ identity tolerance'] },
+      { heading: 'Declared basis', text: 'Applies only to units with a PLA cadence; every other unit is computed per shift.' },
+      { heading: 'Approval', text: 'A change applies once production accounting or the manager approves it, never its author.' },
     ],
   };
 }
@@ -86,15 +76,13 @@ export function lossChangeHelp(): CardHelpContent {
   };
 }
 
-/** Plant settings, "PLA cadence" (P4 4.10b, F10): the mode is per unit, never plant-wide. */
+/** The PLA cadence's "?" (owner 14 Dec 2026): its hard rules only. */
 export function cadenceHelp(): CardHelpContent {
   return {
-    eyebrow: EYEBROW,
+    eyebrow: RULES_EYEBROW,
     title: 'About the PLA cadence',
     sections: [
-      { heading: 'What it shows', text: `Each unit with an approved profile: whether its losses are accounted per shift or per day, from which date, and the mode that applies today. ${CADENCE_INFO}` },
-      { heading: 'Changing it', text: 'Production accounting asks for a cadence from a date, until a date if given (not included). Another approver approves or rejects it here; the request shows the days it rebuilds and the open revisions it cancels. Approved days are never rebuilt.' },
-      RECORDED,
+      { heading: 'Rules', text: 'Per unit and dated: per shift or per day (per day only on the declared basis). The until date is not included. Approved days are never rebuilt; another approver decides each request.' },
     ],
   };
 }

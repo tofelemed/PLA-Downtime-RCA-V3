@@ -4,21 +4,19 @@ import { DEFAULT_BASIS_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { PolicyPerson } from '../components/policy-person';
 import { PolicyStatusBadge } from '../components/policy-status-badge';
 import type { FinanceDates } from '../hooks/use-finance-dates';
-import { currenciesLabel, policyStatus, validUntilOf } from '../model/policy-status';
+import { policyStatus, validUntilOf } from '../model/policy-status';
 
 type Column = DataTableColumn<ValuationPolicyView>;
 
 const viewOf = (policy: ValuationPolicyView) => labelOf(DEFAULT_BASIS_LABELS, typeof policy.body.defaultBasis === 'string' ? policy.body.defaultBasis : null);
 
-/** "Version 2" (the row marker the specs read) with its status badge and "In force" (ruling 4). */
+/** "Version 2", the row marker the specs read. */
 const versionOf = (policy: ValuationPolicyView) => (
-  <span className="inline-flex flex-wrap items-center gap-1.5">
-    <span className="whitespace-nowrap" data-testid="policy-row" data-version={policy.version} data-status={policyStatus(policy)}>
-      Version {policy.version}
-    </span>
-    <PolicyStatusBadge policy={policy} />
+  <span className="whitespace-nowrap" data-testid="policy-row" data-version={policy.version} data-status={policyStatus(policy)}>
+    Version {policy.version}
   </span>
 );
+const statusOf = (policy: ValuationPolicyView) => <PolicyStatusBadge policy={policy} />;
 
 /** "17 Oct 06:00 – open-ended" (ruling 17), ending where the server says its use ends (UI review 55.1); full instants in `title`. */
 const validOf = (policy: ValuationPolicyView, dates: FinanceDates) => (
@@ -29,15 +27,15 @@ const validOf = (policy: ValuationPolicyView, dates: FinanceDates) => (
 
 function wideColumns(dates: FinanceDates): Column[] {
   return [
-    { id: 'version', header: 'Version', cell: versionOf },
+    { id: 'version', header: 'Version', nowrap: true, cell: versionOf },
+    { id: 'status', header: 'Status', nowrap: true, cell: statusOf },
     { id: 'valid', header: 'Valid', nowrap: true, cell: (p) => validOf(p, dates) },
     { id: 'basis', header: 'Default valuation view', cell: viewOf },
-    { id: 'currencies', header: 'Reporting currency', cell: currenciesLabel },
     { id: 'author', header: 'Author', cell: (p) => <PolicyPerson id={p.createdBy} /> },
   ];
 }
 
-/** Ruling 18: version with its badges; validity; view · currencies; author. */
+/** Ruling 18: version with its badge; validity; view; author. */
 function stackedColumn(dates: FinanceDates): Column {
   return {
     id: 'version',
@@ -46,9 +44,9 @@ function stackedColumn(dates: FinanceDates): Column {
       <StackedCell
         testId="policy-stacked"
         lines={[
-          { parts: [versionOf(p)], tone: 'strong' },
+          { parts: [versionOf(p), statusOf(p)] },
           { parts: [validOf(p, dates)], keepWhole: true },
-          { parts: [viewOf(p), currenciesLabel(p)] },
+          { parts: [viewOf(p)] },
           { parts: [<PolicyPerson key="author" id={p.createdBy} />], tone: 'muted' },
         ]}
       />
@@ -56,7 +54,10 @@ function stackedColumn(dates: FinanceDates): Column {
   };
 }
 
-/** The policy list's columns (page 55 rulings 4, 18): the wide table from 640 px, one stacked column below. */
+/**
+ * The policy list's columns (owner 14 Dec 2026: one value per cell, no constant column — USD only, so no currency
+ * column): version, status, validity, view, author from 640 px; one stacked column below (ruling 18).
+ */
 export function policyColumns(dates: FinanceDates, wide: boolean): Column[] {
   return wide ? wideColumns(dates) : [stackedColumn(dates)];
 }

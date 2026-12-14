@@ -32,10 +32,11 @@ interface FooterProps extends Pick<StepFormProps, 'state' | 'submitLabel' | 'onS
   blocked: string | null;
   submitting: boolean;
   reasonId: string;
+  testId: string;
 }
 
 /** Cancel at the start; the closed reason, Back and Next (Save on the last step) at the end. */
-function StepFooter({ state, submitLabel, onSubmit, onCancel, last, blocked, submitting, reasonId }: FooterProps) {
+function StepFooter({ state, submitLabel, onSubmit, onCancel, last, blocked, submitting, reasonId, testId }: FooterProps) {
   const closed = blocked ? { disabled: true, 'aria-describedby': reasonId } : {};
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
@@ -52,11 +53,11 @@ function StepFooter({ state, submitLabel, onSubmit, onCancel, last, blocked, sub
           </Button>
         )}
         {last ? (
-          <Button type="button" onClick={onSubmit} disabled={Boolean(blocked) || submitting} aria-describedby={closed['aria-describedby']}>
+          <Button type="button" onClick={onSubmit} disabled={Boolean(blocked) || submitting} aria-describedby={closed['aria-describedby']} data-testid={`${testId}-submit`}>
             {submitting ? 'Saving…' : submitLabel}
           </Button>
         ) : (
-          <Button type="button" onClick={state.next} {...closed}>
+          <Button type="button" onClick={state.next} {...closed} data-testid={`${testId}-next`}>
             Next
           </Button>
         )}
@@ -83,7 +84,7 @@ export function StepForm({ steps, state, submitLabel, onSubmit, submitting = fal
         <>
           <StepIndicator labels={steps.map((item) => item.label)} current={state.current} reached={state.reached} onSelect={state.goTo} />
           <div data-testid={`${testId}-step-${step?.key}`}>{step?.content}</div>
-          <StepFooter state={state} submitLabel={submitLabel} onSubmit={onSubmit} onCancel={onCancel} last={last} blocked={blocked} submitting={submitting} reasonId={reasonId} />
+          <StepFooter state={state} submitLabel={submitLabel} onSubmit={onSubmit} onCancel={onCancel} last={last} blocked={blocked} submitting={submitting} reasonId={reasonId} testId={testId} />
         </>
       )}
     </section>

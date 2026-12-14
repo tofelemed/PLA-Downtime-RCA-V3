@@ -42,13 +42,15 @@ export function PolicyVersionActions({ version, stale = false }: PolicyVersionAc
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         {!stale && (
-          <Button onClick={approve} disabled={decide.isPending} data-testid="policy-approve">
+          <Button size="sm" onClick={approve} disabled={decide.isPending} data-testid="policy-approve">
             Approve
           </Button>
         )}
         <ReasonConfirm
           trigger="Reject…"
           triggerTestId="policy-reject"
+          triggerVariant="secondary"
+          triggerSize="sm"
           disabled={decide.isPending}
           title={`Reject ${POLICY_KINDS[version.kind].label} version ${version.version}?`}
           description="The author sees your reason; the version in force stays as it is."

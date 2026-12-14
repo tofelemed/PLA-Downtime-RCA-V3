@@ -39,16 +39,16 @@ describe('page 55 — Valuation (owner D24)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow "Configuration"; "Profile valuation rates ↗" at the end of the tab row (Ask 55.4); the alert names the finance approver', async () => {
+  it('header: the eyebrow "Configuration"; "Profile valuation rates ↗" in the Policy versions card head (Ask 55.4); the "!" names the finance approver', async () => {
     open(<FinancePage />);
     const heading = await screen.findByRole('heading', { level: 1 });
     expect(within(heading.closest('header') as HTMLElement).getByText('Configuration')).toBeTruthy();
-    const row = screen.getByTestId('area-tabs-row');
-    const link = within(row).getByTestId('valuation-rates-link');
+    const link = await screen.findByTestId('valuation-rates-link');
+    expect(link.closest('[data-testid="section-head"]')).not.toBeNull();
     expect(link).toHaveAttribute('href', '/setup/profiles');
     expect(link.querySelector('[data-exit-glyph]')).toBeTruthy();
-    expect(await screen.findByTestId('policy-banner')).toHaveTextContent('finance approver');
-    expect(screen.getByTestId('policy-banner')).not.toHaveTextContent('manager approver');
+    expect(await screen.findByTestId('policy-not-approved')).toHaveAccessibleName(/finance approver/);
+    expect(screen.getByTestId('policy-not-approved')).not.toHaveAccessibleName(/manager approver/);
   });
 
   it('demand approval asks first: "Approve demand status version 2?"; confirming posts the approval', async () => {

@@ -4,16 +4,21 @@ import { useProfiles } from '@/api/v2/queries/profiles';
 import { useUnitPeriodGrains } from '@/api/v2/queries/unit-cadence';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { UnitPeriodGrainView } from '@/api/v2/types/unit-cadence';
-import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { EditorSheet } from '@/features/ux-kit/editor-sheet';
+import { Section } from '@/features/ux-kit/page-layout';
+import { CardEditButton } from '../card-edit-button';
+import { CardHeadEnd } from '../card-head-end';
 import { useUnitNames } from '../loss-accounting/use-unit-names';
+import { cadenceHelp } from '../settings-help';
 import { cadenceTimeline, modeLabel } from './cadence-model';
 import { CadenceRequestDecision } from './cadence-request-decision';
-import { CadenceRequestForm, type CadenceUnit } from './cadence-request-form';
+import { CadenceRequestDialog, type CadenceUnit } from './cadence-request-form';
 import { CadenceTimeline } from './cadence-timeline';
+
+const TITLE = 'PLA cadence';
+const CANNOT_REQUEST = 'Only the plant or integration administrator or production accounting can propose a cadence.';
 
 /** Open requests of a unit, one entry per request (a request may hold several rows). */
 function openRequests(rows: readonly UnitPeriodGrainView[]): UnitPeriodGrainView[][] {
@@ -22,7 +27,7 @@ function openRequests(rows: readonly UnitPeriodGrainView[]): UnitPeriodGrainView
   return [...byRequest.values()];
 }
 
-/** One unit: its name, its mode today (the server's unit block, F10), its cadence and its open requests. */
+/** One unit as a label/value row: its name, then its mode today (the server's unit block, F10), its cadence and its open requests. */
 function CadenceUnitRow({ unit }: { unit: CadenceUnit }) {
   const grains = useUnitPeriodGrains(unit.id);
   const inForce = useLossAccountingInForce(unit.id);
@@ -30,17 +35,17 @@ function CadenceUnitRow({ unit }: { unit: CadenceUnit }) {
   const block = inForce.data?.unit ?? null;
   const segments = cadenceTimeline(rows, block?.cadenceRowId ?? null);
   return (
-    <li className="space-y-2 py-3" data-testid="cadence-unit">
-      <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className="font-medium">{unit.name}</span>
-        {block && <span className="text-sm text-muted-foreground" data-testid="cadence-mode">{modeLabel(block)}</span>}
-      </p>
-      <DataState state={dataStateOf(grains)} error={grains.error} onRetry={() => void grains.refetch()}>
-        <CadenceTimeline segments={segments} />
-        {openRequests(rows).map((request) => (
-          <CadenceRequestDecision key={request[0].requestId} rows={request} />
-        ))}
-      </DataState>
+    <li className="grid gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr]" data-testid="cadence-unit">
+      <span className="text-muted-foreground">{unit.name}</span>
+      <div className="min-w-0 space-y-2">
+        {block && <p data-testid="cadence-mode">{modeLabel(block)}</p>}
+        <DataState state={dataStateOf(grains)} error={grains.error} onRetry={() => void grains.refetch()}>
+          <CadenceTimeline segments={segments} />
+          {openRequests(rows).map((request) => (
+            <CadenceRequestDecision key={request[0].requestId} rows={request} />
+          ))}
+        </DataState>
+      </div>
     </li>
   );
 }
@@ -58,30 +63,29 @@ function useCadenceUnits(): { units: CadenceUnit[]; query: ReturnType<typeof use
 }
 
 /**
- * Plant settings, "PLA cadence" (P4 4.10b, F10): per unit whether it is accounted per shift or per day and from when,
- * with the mode that applies today. Writers send "Change PLA cadence"; approvers decide open requests (never their own).
+ * Loss accounting rules, "PLA cadence" (P4 4.10b, F10; owner 14 Dec 2026): one label/value row per unit with whether
+ * it is accounted per shift or per day and from when, and the mode that applies today. "Propose change" at the end of
+ * the head opens the request dialog for loss accounting writers (closed with the reason for everyone else); approvers
+ * decide open requests in the unit's row (never their own).
  */
 export function CadenceCard() {
   const { units, query } = useCadenceUnits();
   const { canEditLossAccounting } = useCapabilities();
   const [changing, setChanging] = useState(false);
+  const ready = units.length > 0;
+  const propose = ready ? (
+    <CardEditButton text="Propose change" label="Change PLA cadence" blockedReason={canEditLossAccounting ? null : CANNOT_REQUEST} onClick={() => setChanging(true)} testId="cadence-change" />
+  ) : undefined;
   return (
-    <DataState state={dataStateOf(query, { isEmpty: units.length === 0 })} error={query.error} onRetry={() => void query.refetch()} detail="No unit has an approved profile yet.">
-      <div className="space-y-2 text-sm">
-        <ul className="divide-y divide-border">
+    <Section framed id="pla-cadence" title={TITLE} actions={<CardHeadEnd title={TITLE} help={cadenceHelp()}>{propose}</CardHeadEnd>} attributes={{ 'data-testid': 'plant-pla-cadence' }}>
+      <DataState state={dataStateOf(query, { isEmpty: !ready })} error={query.error} onRetry={() => void query.refetch()} detail="No unit has an approved profile yet.">
+        <ul className="divide-y divide-border text-sm">
           {units.map((unit) => (
             <CadenceUnitRow key={unit.id} unit={unit} />
           ))}
         </ul>
-        {canEditLossAccounting && (
-          <Button size="sm" onClick={() => setChanging(true)} data-testid="cadence-change">
-            Change PLA cadence
-          </Button>
-        )}
-        <EditorSheet open={changing} onOpenChange={setChanging} title="Change PLA cadence">
-          <CadenceRequestForm units={units} onDone={() => setChanging(false)} />
-        </EditorSheet>
-      </div>
-    </DataState>
+      </DataState>
+      {changing && <CadenceRequestDialog units={units} onClose={() => setChanging(false)} />}
+    </Section>
   );
 }

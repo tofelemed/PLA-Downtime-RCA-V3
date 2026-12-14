@@ -49,7 +49,7 @@ describe('Valuation cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('no description or zone line; the revaluation note is in the card help; the profile valuation-rates link ends the tab row (page 55 Ask 55.4)', async () => {
+  it('no description or zone line; the revaluation note is in the card help; the profile valuation-rates link sits in the Policy versions card head (page 55 Ask 55.4; owner 14 Dec 2026)', async () => {
     open('/finance');
     await screen.findByTestId('policy-row');
     expect(screen.queryByText(/Times in/)).toBeNull();
@@ -58,7 +58,8 @@ describe('Valuation cleanup', () => {
     const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
     // page 55 rulings 1, 3, 6: the header is the eyebrow and the title; the add button and the help sit in the card head
     expect(within(header).queryByTestId('recalculation-notice')).toBeNull();
-    expect(within(screen.getByTestId('area-tabs-row')).getByTestId('valuation-rates-link')).toHaveAttribute('href', '/setup/profiles');
+    const head = screen.getByRole('heading', { level: 2, name: 'Policy versions' }).closest('[data-testid="section-head"]') as HTMLElement;
+    expect(within(head).getByTestId('valuation-rates-link')).toHaveAttribute('href', '/setup/profiles');
     expect(within(header).queryByTestId('policy-new')).toBeNull();
     expect(screen.getByTestId('policy-new')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About this card: Policy versions' })).toBeInTheDocument();
@@ -75,7 +76,8 @@ describe('Valuation cleanup', () => {
   it('policies: without an approved version the warning stays visible', async () => {
     approved = false;
     open('/finance');
-    expect(await screen.findByText(/No approved valuation policy/)).toBeInTheDocument();
+    // owner 14 Dec 2026: the card's one "!" says it, on hover and to assistive technology
+    expect(await screen.findByTestId('policy-not-approved')).toHaveAccessibleName(/No approved valuation policy/);
     expect(screen.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false');
   });
 

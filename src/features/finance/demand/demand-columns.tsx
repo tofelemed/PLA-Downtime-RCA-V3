@@ -18,12 +18,8 @@ export interface DemandColumnsInput {
 
 const productOf = (s: DemandStatusView, productName: DemandColumnsInput['productName']) => <span data-testid="demand-row">{productName(s.productId)}</span>;
 const demandOf = (s: DemandStatusView) => labelOf(DEMAND_STATUS_LABELS, s.status);
-const versionOf = (s: DemandStatusView) => (
-  <span className="inline-flex flex-wrap items-center gap-1.5">
-    <span className="whitespace-nowrap">Version {s.version}</span>
-    <VersionStateBadge state={s.state} inForce={s.inForce === true} />
-  </span>
-);
+const versionOf = (s: DemandStatusView) => <span className="whitespace-nowrap">Version {s.version}</span>;
+const stateOf = (s: DemandStatusView) => <VersionStateBadge state={s.state} inForce={s.inForce === true} />;
 const validOf = (s: DemandStatusView, dates: FinanceDates) => (
   <span className="whitespace-nowrap" title={dates.fullValidity(s.effectiveFrom, s.effectiveTo)}>
     {dates.listValidity(s.effectiveFrom, s.effectiveTo)}
@@ -34,7 +30,8 @@ function wideColumns({ dates, productName, withActions }: DemandColumnsInput): C
   const columns: Column[] = [
     { id: 'product', header: 'Product', cell: (s) => productOf(s, productName) },
     { id: 'status', header: 'Demand', cell: demandOf },
-    { id: 'version', header: 'Version', cell: versionOf },
+    { id: 'version', header: 'Version', nowrap: true, cell: versionOf },
+    { id: 'state', header: 'Status', nowrap: true, cell: stateOf },
     { id: 'valid', header: 'Valid', nowrap: true, cell: (s) => validOf(s, dates) },
     { id: 'evidence', header: 'Evidence', cell: (s) => s.evidence },
   ];
@@ -50,7 +47,7 @@ function stackedColumn({ dates, productName, withActions }: DemandColumnsInput):
       <StackedCell
         lines={[
           { parts: [productOf(s, productName), demandOf(s)], tone: 'strong' },
-          { parts: [versionOf(s)] },
+          { parts: [versionOf(s), stateOf(s)] },
           { parts: [validOf(s, dates)], keepWhole: true },
           { parts: [s.evidence], tone: 'muted' },
         ]}

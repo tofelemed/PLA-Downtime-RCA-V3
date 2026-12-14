@@ -1,37 +1,47 @@
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAnyApprovedPolicy, useValuationPolicies } from '@/api/v2/queries/valuation';
+import { CardHelp } from '@/features/ux-kit/card-help';
 import { Section } from '@/features/ux-kit/page-layout';
-import { StatusIcon } from '@/lib/icons';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
+import { ValuationRatesLink } from '../components/valuation-rates-link';
 import { FinanceCardActions } from '../finance-header-actions';
 import { policiesHelp } from '../model/finance-help';
 import { PolicyTable } from './policy-table';
 
-/** No approved version yet: every loss stays "unvalued (policy pending)", said as a warning above the card (ruling 3). */
-function NotApprovedBanner() {
+const TITLE = 'Policy versions';
+const NOT_APPROVED = [
+  'No approved valuation policy: losses stay unvalued.',
+  'A finance approver with access to the whole plant, who did not write the version, approves a version that lists the reporting currency (USD).',
+];
+
+/** No approved version yet: every loss stays "unvalued (policy pending)", the card's "!" (owner 14 Dec 2026). */
+function NotApprovedNotice() {
   return (
-    <Alert variant="destructive" data-testid="policy-banner" data-approved="false">
-      <StatusIcon.warning className="h-4 w-4" aria-hidden="true" />
-      <AlertTitle>No approved valuation policy: losses stay unvalued</AlertTitle>
-      <AlertDescription>
-        Nothing is valued until a finance approver with access to the whole plant, who did not write the version, approves a version that
-        lists the reporting currency (USD).
-      </AlertDescription>
-    </Alert>
+    <span className="inline-flex" data-testid="policy-banner" data-approved="false">
+      <WarnGlyph text={NOT_APPROVED} tone="danger" testId="policy-not-approved" />
+    </span>
   );
 }
 
 /**
  * Valuation policy versions of the plant (plan 2.6, VAL01): the finance sign-off is recorded on a version's page. A
- * change is a new version that is not approved yet (older ones are never rewritten). One framed card titled "Policy
- * versions" (owner D28, UI review 55.5), with "New policy version" or the Read-only hint and the help in its head.
+ * change is a new version that is not approved yet (older ones are never rewritten). One framed card "Policy versions"
+ * whose head ends in "?", the "!" while no version is approved, "Profile valuation rates ↗" and "New policy version"
+ * (or the Read-only hint) — owner 14 Dec 2026: the table's action in its card head.
  */
 export function PoliciesTab() {
   const policies = useValuationPolicies();
   const approved = useAnyApprovedPolicy();
+  const actions = (
+    <>
+      <CardHelp cardTitle={TITLE} content={policiesHelp()} />
+      {approved.data === false && <NotApprovedNotice />}
+      <ValuationRatesLink />
+      <FinanceCardActions tab="policies" />
+    </>
+  );
   return (
-    <div className="space-y-4" data-testid="policies-tab">
-      {approved.data === false && <NotApprovedBanner />}
-      <Section framed title="Policy versions" actions={<FinanceCardActions tab="policies" />} help={policiesHelp()}>
+    <div data-testid="policies-tab">
+      <Section framed title={TITLE} actions={actions}>
         <PolicyTable policies={policies.rows} pager={policies.pager} status={policies.status} />
       </Section>
     </div>

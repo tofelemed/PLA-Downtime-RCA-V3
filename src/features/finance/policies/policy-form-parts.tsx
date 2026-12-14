@@ -86,10 +86,10 @@ export function StartPart({ values, set, fieldError, timezone, calendar, errors,
 /** "Notes": optional free text; the part names the field. */
 export function NotesPart({ values, set, fieldError }: PolicyPartProps) {
   return (
-    <FormPart title="Notes">
+    <FormPart title="Notes (optional)">
       <div className="sm:col-span-2">
-        <FinanceField id="policyNotes" label="Notes" withLabel={false} hint="Optional." error={fieldError('notes')}>
-          <Textarea id="policyNotes" aria-label="Notes" value={values.notes} onChange={(e) => set('notes', e.target.value)} />
+        <FinanceField id="policyNotes" label="Notes" withLabel={false} error={fieldError('notes')}>
+          <Textarea id="policyNotes" rows={2} aria-label="Notes" value={values.notes} onChange={(e) => set('notes', e.target.value)} />
         </FinanceField>
       </div>
     </FormPart>
