@@ -1,3 +1,4 @@
+import { REPORT_TYPES } from '@/features/pla-analytics/reports/report-catalog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -145,18 +146,15 @@ describe('Work summary under Audit Logs', () => {
     expect(screen.queryByTestId('audit-filters')).toBeNull();
   });
 
-  it('removes Work summary from Reports while retaining the production reports', async () => {
+  it('removes Work summary from Reports while retaining the production reports (Reports opens on type cards, owner 13 Dec)', async () => {
     open(`/reports?${WINDOW}`);
-    // the Reports page waits for the server plant clock first (Task 1.8b)
-    await screen.findByTestId('report-view');
-    const reports = () => within(screen.getByTestId('report-view')).getAllByRole('option').map((option) => option.textContent);
-    // Reports opens on Daily production (owner D22, page 40 Ask 2)
-    expect(reports()).toEqual(expect.arrayContaining(['Daily production', 'Reconciliation', 'Loss value']));
-    fireEvent.change(screen.getByLabelText('Report type'), { target: { value: 'downtime' } });
-    expect(reports()).toContain('OEE and downtime');
-    fireEvent.change(screen.getByLabelText('Report type'), { target: { value: 'management' } });
-    expect(reports()).toContain('Exports');
-    expect(screen.queryByRole('option', { name: 'Work summary' })).not.toBeInTheDocument();
+    const landing = await screen.findByTestId('reports-landing');
+    for (const type of ['pla', 'downtime', 'reliability', 'management']) expect(within(landing).getByTestId(`report-type-${type}`)).toBeInTheDocument();
+    expect(within(landing).getByTestId('open-report-type-pla')).toHaveAttribute('href', expect.stringContaining('/reports/pla'));
+    expect(within(landing).queryByText('Work summary')).toBeNull();
+    const views = REPORT_TYPES.flatMap((type) => type.views);
+    expect(views).toEqual(expect.arrayContaining(['daily', 'reconciliation', 'value', 'exports']));
+    expect(views).not.toContain('work-summary');
   });
 
   it.each(['Operator', 'Engineer', 'viewer'])('keeps summary behind the audit access gate for %s', async (role) => {
