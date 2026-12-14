@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useBadActorReport } from '@/api/v2/queries/bad-actors';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { BadActorReportView } from '@/api/v2/types/bad-actors';
+import { Skeleton } from '@/components/ui/skeleton';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -23,6 +24,8 @@ import { badActorHelp } from './bad-actor-help';
 import { badActorQuery, excludedPeriodsNote, filtersFromParams, paramsFromFilters, RANK_LABELS, rankOptionsFor, reviewWindowText, type BadActorFilters } from './bad-actor-model';
 import { BadActorTable } from './bad-actor-table';
 
+const BadActorBars = lazy(() => import('./bad-actor-bars').then((module) => ({ default: module.BadActorBars })));
+
 const PATH = '/reliability/bad-actors';
 const EMPTY_TEXT = 'No approved loss or stops in this window.';
 const NO_MONTH = 'The plant has no current production month yet: publish a site calendar first.';
@@ -31,6 +34,27 @@ const NO_MONTH = 'The plant has no current production month yet: publish a site 
 function noticeLinesOf(report: BadActorReportView | undefined): string[] {
   const excluded = report ? excludedPeriodsNote(report) : '';
   return excluded ? [`Totals are incomplete: ${excluded}.`] : [];
+}
+
+type BadActorQueryResult = ReturnType<typeof useBadActorReport>;
+type SetParams = ReturnType<typeof useLatestSearchParams>[1];
+
+/**
+ * The default ranking (owner 15 Dec 2026): with no ranking in the address, a window without approved lost quantity opens
+ * ranked by Incidents instead, the address replaced (Back stays clean) and nothing said. A ranking chosen is kept.
+ */
+function useIncidentsFallback(params: URLSearchParams, setParams: SetParams, query: BadActorQueryResult) {
+  const report = query.data?.data;
+  const empty = !params.has('rankBy') && query.isSuccess && !query.isPlaceholderData && report?.rankBy === 'quantity' && report.items.length === 0;
+  useEffect(() => {
+    if (!empty) return;
+    setParams((latest) => {
+      if (latest.has('rankBy')) return latest;
+      const next = new URLSearchParams(latest);
+      next.set('rankBy', 'stops');
+      return next;
+    }, { replace: true });
+  }, [empty, setParams]);
 }
 
 /**
@@ -47,6 +71,7 @@ function useBadActorScreen(latestMonth: string) {
   const asked = filtersFromParams(params, latestMonth);
   const filters = canViewMoney || asked.rankBy !== 'value' ? asked : { ...asked, rankBy: 'quantity' as const };
   const query = useBadActorReport(badActorQuery(filters, unitId));
+  useIncidentsFallback(params, setParams, query);
   const report = query.data?.data;
   const windowText = report ? reviewWindowText(report, { timeZone: dates.timezone, ...preference }) : undefined;
   // only the keys this choice changes are laid onto the latest address, read from it (filter race)
@@ -117,7 +142,10 @@ function BadActorScreen({ latestMonth }: { latestMonth: string }) {
             onRetry={() => void query.refetch()}
           >
             {report && (
-              <div data-testid="bad-actor-report" data-rank-by={report.rankBy}>
+              <div className="space-y-3" data-testid="bad-actor-report" data-rank-by={report.rankBy}>
+                <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+                  <BadActorBars report={report} />
+                </Suspense>
                 <BadActorTable report={report} withMoney={withMoney} />
               </div>
             )}

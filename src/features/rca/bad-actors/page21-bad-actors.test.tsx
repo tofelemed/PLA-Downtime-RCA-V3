@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import type { BadActorItemView, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { actAs } from '@/test/acting-user';
 import { errorBody, jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
@@ -12,7 +13,22 @@ const plant = vi.hoisted(() => ({ selection: null as null | { unit?: { id: strin
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: plant.selection }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'plant', loading: false }) }));
 
+const chart = vi.hoisted(() => ({ parts: [] as Array<{ type: string; props: Record<string, unknown> }> }));
+// jsdom has no layout: every chart part records its props, so the bars' data, fill and click can be read
+vi.mock('recharts', () => {
+  const part = (type: string) => (props: Record<string, unknown> & { children?: ReactNode }) => {
+    chart.parts.push({ type, props });
+    return <div data-part={type}>{props.children}</div>;
+  };
+  return { ResponsiveContainer: part('Container'), BarChart: part('Chart'), Bar: part('Bar'), XAxis: part('XAxis'), YAxis: part('YAxis'), Tooltip: part('Tooltip'), CartesianGrid: () => null };
+});
+
 const { BadActorPage } = await import('./bad-actor-page');
+
+// the chart is a lazy chunk: load it once, so a cold transform does not eat a test's wait
+beforeAll(async () => {
+  await import('./bad-actor-bars');
+}, 60_000);
 
 /**
  * Page 21 fixture: the bad-actor review's two rows (a1 over the limit, p1 fired with a linked case), a third row below the
@@ -44,14 +60,27 @@ const envelope = (data: BadActorReportView) => ({ data, calculationRunId: null, 
 let report: BadActorReportView;
 let reply: (call: V2Call) => Response | undefined;
 let calls: V2Call[];
+const address = { search: '', type: '' };
+
+/** The address the router shows and how it got there (push or replace). */
+function Probe() {
+  address.search = useLocation().search;
+  address.type = useNavigationType();
+  return null;
+}
+
+function EventHub() {
+  return <p data-testid="event-hub" data-search={useLocation().search}>Event Hub</p>;
+}
 
 const renderPage = (path = '/reliability/bad-actors?month=2027-03') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
+        <Probe />
         <Routes>
           <Route path="/reliability/bad-actors" element={<BadActorPage />} />
-          <Route path="/events" element={<p data-testid="event-hub">Event Hub</p>} />
+          <Route path="/events" element={<EventHub />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -66,6 +95,7 @@ const bodyRows = () => screen.getAllByRole('row').filter((row) => row.closest('t
 const narrow = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
 
 beforeEach(() => {
+  chart.parts = [];
   actAs('SuperAdmin', 'u-1');
   plant.selection = null;
   report = REPORT;
@@ -308,5 +338,106 @@ describe('page 21: phones, foot strip and states (rulings 21.13–21.15, S13)', 
     expect(await screen.findByRole('group', { name: 'Bad actor choices' })).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Bad actors' })).toBeInTheDocument();
+  });
+});
+
+type BarPoint = { key: string; name: string; size: number };
+const lastPart = (type: string) => chart.parts.filter((part) => part.type === type).at(-1)?.props as Record<string, unknown>;
+const drawn = () => (lastPart('Chart').data as BarPoint[]).map((point) => [point.name, point.size]);
+const reportRequests = () => calls.filter((call) => call.url.pathname.endsWith('/reports/bad-actors'));
+/** The incidents ranking: the server's own order (by count), its rows answering `rankBy=stops`. */
+const BY_STOPS: BadActorReportView = { ...REPORT, rankBy: 'stops', items: [ITEMS[0], ITEMS[2], ITEMS[1], ITEMS[3]].map((row, i) => ({ ...row, rank: i + 1 })) };
+const answerByRank = (empty: BadActorReportView) => {
+  reply = (call) => (call.url.pathname.endsWith('/reports/bad-actors') ? jsonResponse(200, envelope(call.url.searchParams.get('rankBy') === 'stops' ? BY_STOPS : empty)) : undefined);
+};
+
+describe('page 21: the top-N bars (owner 15 Dec 2026)', () => {
+  it('above the table in the same card: the rows of the chosen ranking in the server order, the server figures, the loss red', async () => {
+    answerByRank(REPORT);
+    renderPage();
+    const figure = await screen.findByTestId('bad-actor-chart');
+    expect(card()).toContainElement(figure);
+    expect(figure.compareDocumentPosition(screen.getByRole('table', { name: 'Bad actors' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(lastPart('Chart').layout).toBe('vertical');
+    expect(lastPart('Bar').fill).toBe('hsl(var(--chart-danger))');
+    expect(drawn()).toEqual([['Extruder', 100], ['Feed pump', 60], ['Conveying blower', 0], ['Screen changer', 6]]);
+    expect(figure).toHaveAccessibleName("Bar chart of the 4 rows of the table by approved lost quantity, in the table's order; the table lists the assets with every figure.");
+    fireEvent.click(within(within(card()).getByRole('group', { name: 'Rank by' })).getByRole('radio', { name: 'Incidents' }));
+    await waitFor(() => expect(drawn()).toEqual([['Extruder', 10], ['Conveying blower', 4], ['Feed pump', 2], ['Screen changer', 2]]));
+  });
+
+  it('the value label reads as the table cell under the column heading; by value the bars are the approved value', async () => {
+    const tooltip = () => {
+      const formatter = lastPart('Tooltip').formatter as (value: unknown, name: string, entry: { payload?: BarPoint }) => [string, string];
+      return (lastPart('Chart').data as BarPoint[]).map((point) => formatter(point.size, '', { payload: point }));
+    };
+    const view = renderPage();
+    await screen.findByTestId('bad-actor-chart');
+    expect(tooltip()).toEqual([['100', 'Approved lost quantity (t)'], ['60', 'Approved lost quantity (t)'], ['—', 'Approved lost quantity (t)'], ['6', 'Approved lost quantity (t)']]);
+    view.unmount();
+    report = { ...REPORT, rankBy: 'value' };
+    renderPage('/reliability/bad-actors?month=2027-03&rankBy=value');
+    await screen.findByTestId('bad-actor-chart');
+    expect(drawn().map(([, size]) => size)).toEqual([30000, 0, 0, 900]);
+    expect(tooltip().map(([text]) => text)).toEqual(['30,000', 'Not valued', 'No approved value', '900 (partly valued)']);
+    expect(tooltip()[0][1]).toBe('Approved value (USD)');
+  });
+
+  it('asset + failure-mode view: each bar names the asset and its failure mode (none recorded: the asset alone)', async () => {
+    report = { ...REPORT, groupBy: 'failure_mode', items: [{ ...ITEMS[0], failureMode: 'mode:seal leak' }, { ...ITEMS[1], failureMode: null }] };
+    renderPage('/reliability/bad-actors?month=2027-03&groupBy=failure_mode');
+    await screen.findByTestId('bad-actor-chart');
+    expect(drawn().map(([name]) => name)).toEqual(['Extruder · Seal leak', 'Feed pump']);
+  });
+
+  it('a bar opens what its row opens: the asset’s unplanned stops of the review window', async () => {
+    renderPage();
+    await screen.findByTestId('bad-actor-chart');
+    const href = screen.getAllByTestId('bad-actor-asset')[1].getAttribute('href') ?? '';
+    const points = lastPart('Chart').data as BarPoint[];
+    act(() => (lastPart('Bar').onClick as (point: { payload?: BarPoint }) => void)({ payload: points[1] }));
+    expect(await screen.findByTestId('event-hub')).toHaveAttribute('data-search', href.slice('/events'.length));
+  });
+
+  it('no rows, or no row with a figure: no chart', async () => {
+    report = { ...REPORT, rankBy: 'stops', items: [] };
+    const view = renderPage('/reliability/bad-actors?month=2027-03&rankBy=stops');
+    expect(await screen.findByText('No approved loss or stops in this window.')).toBeInTheDocument();
+    expect(screen.queryByTestId('bad-actor-chart')).toBeNull();
+    view.unmount();
+    report = { ...REPORT, items: [ITEMS[2]] };
+    renderPage('/reliability/bad-actors?month=2027-03&rankBy=quantity');
+    await screen.findByTestId('bad-actor-report');
+    expect(screen.getAllByTestId('bad-actor-asset')).toHaveLength(1);
+    expect(screen.queryByTestId('bad-actor-chart')).toBeNull();
+  });
+});
+
+describe('page 21: the default ranking falls back to Incidents (owner 15 Dec 2026)', () => {
+  it('no ranking chosen and no approved lost quantity: ranked by Incidents, the address replaced, nothing said', async () => {
+    answerByRank({ ...REPORT, items: [] });
+    renderPage();
+    await waitFor(() => expect(within(card()).getByRole('radio', { name: 'Incidents' })).toHaveAttribute('aria-checked', 'true'));
+    expect(reportRequests().map((call) => call.url.searchParams.get('rankBy'))).toEqual(['quantity', 'stops']);
+    expect(new URLSearchParams(address.search).get('rankBy')).toBe('stops');
+    expect(address.type).toBe('REPLACE');
+    await screen.findByTestId('bad-actor-chart');
+    expect(drawn().map(([name]) => name)).toEqual(['Extruder', 'Conveying blower', 'Feed pump', 'Screen changer']);
+    expect(screen.queryByText(/No approved loss/)).toBeNull();
+  });
+
+  it('a ranking chosen in the address is kept, even with no rows', async () => {
+    answerByRank({ ...REPORT, items: [] });
+    renderPage('/reliability/bad-actors?month=2027-03&rankBy=quantity');
+    expect(await screen.findByText('No approved loss or stops in this window.')).toBeInTheDocument();
+    expect(reportRequests().every((call) => call.url.searchParams.get('rankBy') === 'quantity')).toBe(true);
+    expect(within(card()).getByRole('radio', { name: 'Approved lost quantity' })).toHaveAttribute('aria-checked', 'true');
+    expect(new URLSearchParams(address.search).get('rankBy')).toBe('quantity');
+  });
+
+  it('rows by the default ranking: no fallback, the address keeps no ranking', async () => {
+    await loaded();
+    expect(reportRequests().every((call) => call.url.searchParams.get('rankBy') === 'quantity')).toBe(true);
+    expect(new URLSearchParams(address.search).has('rankBy')).toBe(false);
   });
 });
