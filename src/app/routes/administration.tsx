@@ -138,9 +138,10 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/admin/plants/*', element: <AdministrationRedirect kind="plants" /> },
   { path: '/admin/attributes/new', element: <AttributeForm />, preload: AttributeForm.preload, requires: 'canReachAdminPanel', gateTitle: 'Custom attribute' },
   { path: '/admin/attributes/:attributeId', element: <AttributeForm />, preload: AttributeForm.preload, requires: 'canReachAdminPanel', gateTitle: 'Custom attribute' },
-  { path: '/tasks', element: <Tasks />, preload: Tasks.preload },
-  { path: '/tasks/new', element: <TaskForm />, preload: TaskForm.preload },
-  { path: '/tasks/:taskId', element: <TaskForm />, preload: TaskForm.preload },
+  // owner 15 Dec 2026: Tasks is a Reliability page; a refusal reads that section above its title
+  { path: '/tasks', element: <Tasks />, preload: Tasks.preload, gateEyebrow: 'Reliability' },
+  { path: '/tasks/new', element: <TaskForm />, preload: TaskForm.preload, gateEyebrow: 'Reliability' },
+  { path: '/tasks/:taskId', element: <TaskForm />, preload: TaskForm.preload, gateEyebrow: 'Reliability' },
   { path: '/audit', element: <AuditLog />, preload: AuditLog.preload },
   { path: '/audit/:entryId', element: <AuditEntry />, preload: AuditEntry.preload },
   // the old Plant settings address: the gate of the pages it opens (10 Dec 2026)

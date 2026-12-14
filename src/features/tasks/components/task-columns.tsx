@@ -9,7 +9,7 @@ import { TaskStackedCell } from './task-stacked-cell';
 export interface TaskColumnOptions {
   /** the due instant as its short plant day */
   dueText: (iso: string | null | undefined) => string;
-  /** adds "Mark complete" (writers) */
+  /** adds "Mark complete", a grey row button (writers) */
   canWrite: boolean;
   /** from 640 px every column; below it one stacked column (page 27 ruling 16) */
   wide: boolean;
@@ -17,17 +17,12 @@ export interface TaskColumnOptions {
   withAssignee: boolean;
 }
 
-/** The title and the description's first line, truncated, its whole text on hover and in the cell (ruling 11). */
+/** The title alone (one value per cell, owner 15 Dec); the description on hover and on the task's page. */
 function taskCell(task: TaskView) {
   return (
-    <div className="min-w-0 max-w-md">
-      <p>{task.title}</p>
-      {task.description && (
-        <p className="truncate text-xs text-muted-foreground" title={task.description}>
-          {task.description}
-        </p>
-      )}
-    </div>
+    <span className="block min-w-0 max-w-md" title={task.description ?? undefined}>
+      {task.title}
+    </span>
   );
 }
 

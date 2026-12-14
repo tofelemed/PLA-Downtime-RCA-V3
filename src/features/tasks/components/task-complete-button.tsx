@@ -4,18 +4,19 @@ import type { TaskView } from '@/api/v2/types/administration';
 import { Button } from '@/features/ux-kit/controls/button';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
-import { IconButton } from '@/features/ux-kit/icon-button';
-import { ActionIcon } from '@/lib/icons';
 import { isCompletable } from '../model/task-status';
 
 export interface CompleteButtonProps {
   task: TaskView;
-  /** `icon` (default): the row's icon button; `button`: "Mark complete" in words, for a stacked phone row (ruling 19) */
-  variant?: 'icon' | 'button';
+  /** `row` (default): named for its task, for a table row; `button`: for a stacked phone row (ruling 19) */
+  variant?: 'row' | 'button';
 }
 
-/** "Mark complete" for an open or in-progress task, asking first; its clicks never open the row. */
-export function CompleteButton({ task, variant = 'icon' }: CompleteButtonProps) {
+/**
+ * "Mark complete" for an open or in-progress task, a grey button sized by its place (table row 24 px), asking first; its
+ * clicks never open the row.
+ */
+export function CompleteButton({ task, variant = 'row' }: CompleteButtonProps) {
   const complete = useCompleteTask();
   const feedback = useCommandFeedback();
   const [open, setOpen] = useState(false);
@@ -23,14 +24,15 @@ export function CompleteButton({ task, variant = 'icon' }: CompleteButtonProps) 
   return (
     // the dialog renders in a portal, but its clicks still bubble through React to the row's open handler
     <span onClick={(event) => event.stopPropagation()}>
-      {variant === 'button' ? (
-        <Button type="button" size="sm" variant="outline" disabled={complete.isPending} onClick={() => setOpen(true)}>
-          <ActionIcon.approve aria-hidden="true" />
-          Mark complete
-        </Button>
-      ) : (
-        <IconButton icon={ActionIcon.approve} label={`Mark "${task.title}" complete`} disabled={complete.isPending} onClick={() => setOpen(true)} />
-      )}
+      <Button
+        type="button"
+        variant="secondary"
+        aria-label={variant === 'row' ? `Mark "${task.title}" complete` : undefined}
+        disabled={complete.isPending}
+        onClick={() => setOpen(true)}
+      >
+        Mark complete
+      </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

@@ -1,61 +1,33 @@
 import { useNavigate } from 'react-router-dom';
 import { useCompleteTask, useDeleteTask } from '@/api/v2/queries/administration-tasks';
 import type { TaskView } from '@/api/v2/types/administration';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Button } from '@/features/ux-kit/controls/button';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { ActionIcon } from '@/lib/icons';
-import { cn } from '@/lib/utils';
 import { isCompletable } from '../model/task-status';
 
-const DIRTY_REASON = 'Save or cancel your changes first.';
-const DIRTY_REASON_ID = 'task-complete-reason';
-
-/**
- * "Mark complete" in the card head (page 28 ruling 8), for open and in-progress tasks, without a dialog as before. While
- * the form has unsaved edits it stays focusable but does nothing and says why: completing reloads the task and would
- * drop the typing.
- */
-export function MarkCompleteButton({ task, dirty }: { task: TaskView; dirty: boolean }) {
+/** "Mark complete", the header's primary on an open or in-progress task, without a dialog as before (page 28 ruling 8). */
+function MarkCompleteButton({ task }: { task: TaskView }) {
   const complete = useCompleteTask();
   const feedback = useCommandFeedback();
-  if (!isCompletable(task)) return null;
-  const run = () => {
-    if (dirty || complete.isPending) return;
-    void feedback(() => complete.submit(task.id), 'Task completed').catch(() => undefined);
-  };
+  const run = () => void feedback(() => complete.submit(task.id), 'Task completed').catch(() => undefined);
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        aria-disabled={dirty || undefined}
-        aria-describedby={dirty ? DIRTY_REASON_ID : undefined}
-        title={dirty ? DIRTY_REASON : undefined}
-        className={cn(dirty && 'cursor-not-allowed opacity-50')}
-        disabled={complete.isPending}
-        onClick={run}
-      >
-        <ActionIcon.approve aria-hidden="true" />
-        Mark complete
-      </Button>
-      <DisabledReason id={DIRTY_REASON_ID} reason={dirty ? DIRTY_REASON : null} />
-    </span>
+    <Button type="button" disabled={complete.isPending} onClick={run} data-testid="task-mark-complete">
+      Mark complete
+    </Button>
   );
 }
 
-/** "Delete task" at the foot's far end (ruling 9): the same confirm words; afterwards the page returns to `back`. */
-export function DeleteTaskButton({ task, back }: { task: TaskView; back: string }) {
+/** "Delete task", grey, asking first with the same words; afterwards the page returns to `back` (ruling 9). */
+function DeleteTaskButton({ task, back }: { task: TaskView; back: string }) {
   const navigate = useNavigate();
   const remove = useDeleteTask();
   const feedback = useCommandFeedback();
   return (
     <ConfirmDialog
       trigger={
-        <Button type="button" variant="destructive">
-          <ActionIcon.delete aria-hidden="true" />
+        <Button type="button" variant="secondary" data-testid="task-delete">
           Delete task
         </Button>
       }
@@ -68,5 +40,30 @@ export function DeleteTaskButton({ task, back }: { task: TaskView; back: string 
         navigate(back);
       }}
     />
+  );
+}
+
+export interface TaskHeaderActionsProps {
+  task: TaskView;
+  /** where Delete returns to (the opener) */
+  back: string;
+  onEdit: () => void;
+}
+
+/**
+ * The task page's header actions (owner 15 Dec, as the action page): Delete task and Edit grey, Mark complete primary at
+ * the far right while the task is open or in progress. Writers only (every role that is not read-only); readers get none.
+ */
+export function TaskHeaderActions({ task, back, onEdit }: TaskHeaderActionsProps) {
+  const { canWriteTasks } = useCapabilities();
+  if (!canWriteTasks) return null;
+  return (
+    <>
+      <DeleteTaskButton task={task} back={back} />
+      <Button type="button" variant={isCompletable(task) ? 'secondary' : 'default'} onClick={onEdit} data-testid="task-edit">
+        Edit
+      </Button>
+      {isCompletable(task) && <MarkCompleteButton task={task} />}
+    </>
   );
 }

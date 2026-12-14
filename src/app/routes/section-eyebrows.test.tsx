@@ -63,10 +63,10 @@ describe('section eyebrows on the refusal pages', () => {
     }
   });
 
-  it('pages of other sections keep theirs: Plans read "Daily operations", Tasks none, the approvals none', () => {
+  it('pages of other sections keep theirs: Plans read "Daily operations", Tasks "Reliability", the approvals none', () => {
     expect(eyebrowOf('/planning')).toBe('Daily operations');
     expect(eyebrowOf('/planning/plans/:planId')).toBe('Daily operations');
-    expect(eyebrowOf('/tasks')).toBeUndefined();
+    for (const path of ['/tasks', '/tasks/new', '/tasks/:taskId']) expect(eyebrowOf(path), path).toBe('Reliability');
     expect(eyebrowOf('/approvals')).toBeUndefined();
   });
 

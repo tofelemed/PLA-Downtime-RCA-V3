@@ -1,40 +1,24 @@
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { FilterSelect } from '@/features/admin/shared/filter-select';
-import { PageBand } from '@/features/ux-kit/band';
+import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
-import { bandSummary, TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS, type TaskListValues } from '../model/task-list-filters';
+import { dueWord, priorityWord, statusWord, TASK_DUE_VALUES, TASK_PRIORITY_VALUES, TASK_STATUS_VALUES, type TaskListValues } from '../model/task-list-filters';
 
-export type TasksFilterValues = TaskListValues;
-
-export interface TasksFilterBarProps {
-  values: TasksFilterValues;
-  onChange: (patch: Partial<TasksFilterValues>) => void;
-}
-
-/** A band switch with its words (page 27 ruling 3); page 41's "Only what I can decide" reuses it. */
-export function Toggle({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <div className="flex h-9 items-center gap-2">
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-      <Label htmlFor={id}>{label}</Label>
-    </div>
-  );
+export interface TaskListFiltersProps {
+  values: TaskListValues;
+  onChange: (patch: Partial<TaskListValues>) => void;
 }
 
 /**
- * The Tasks page's band (page 27 rulings 2, 3), above both cards: the search, Status and Priority named by their
- * placeholder and options at fixed widths, then the My tasks and Overdue only switches with their words. Below 640 px it
- * folds into one button reading what it is set to. The URL keys and the server filters are unchanged.
+ * The Tasks card's filters, in its head (owner 14 Dec card heads, as the Investigations card): the search first, then
+ * Status, Priority and Overdue only, named by their options, widths fitting their content. The view (All tasks / My
+ * tasks) is in the page header. The URL keys and the server filters are unchanged.
  */
-export function TasksFilterBar({ values, onChange }: TasksFilterBarProps) {
+export function TaskListFilters({ values, onChange }: TaskListFiltersProps) {
   return (
-    <PageBand label="Tasks scope" summary={bandSummary(values)} testId="tasks-band">
-      <DebouncedSearchInput id="tasks-search" label="Search tasks" placeholder="Search tasks" className="sm:w-64" value={values.q} onChange={(q) => onChange({ q })} />
-      <FilterSelect id="tasks-status" label="Status" className="sm:w-44" value={values.status} options={TASK_STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
-      <FilterSelect id="tasks-priority" label="Priority" className="sm:w-44" value={values.priority} options={TASK_PRIORITY_OPTIONS} onChange={(priority) => onChange({ priority })} />
-      <Toggle id="tasks-mine" label="My tasks" checked={values.mine === '1'} onChange={(on) => onChange({ mine: on ? '1' : '' })} />
-      <Toggle id="tasks-overdue" label="Overdue only" checked={values.overdue === '1'} onChange={(on) => onChange({ overdue: on ? '1' : '' })} />
-    </PageBand>
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Task filters" data-testid="task-filters">
+      <DebouncedSearchInput id="tasks-search" label="Search tasks" placeholder="Search tasks" className="w-56 max-w-none" value={values.q} onChange={(q) => onChange({ q })} />
+      <BandSelect id="tasks-status" label="Status" value={values.status} options={TASK_STATUS_VALUES} labelOf={statusWord} onChange={(status) => onChange({ status })} widthClass="w-auto" />
+      <BandSelect id="tasks-priority" label="Priority" value={values.priority} options={TASK_PRIORITY_VALUES} labelOf={priorityWord} onChange={(priority) => onChange({ priority })} widthClass="w-auto" />
+      <BandSelect id="tasks-due" label="Due" value={values.overdue} options={TASK_DUE_VALUES} labelOf={dueWord} onChange={(overdue) => onChange({ overdue })} widthClass="w-auto" />
+    </div>
   );
 }

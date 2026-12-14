@@ -9,14 +9,14 @@ export interface TaskFormState {
   busy: boolean;
   /** the last refused save, shown inline above the buttons (page 28 ruling 10); null when none */
   refusal: unknown;
-  /** unsaved edits (Mark complete waits for them, ruling 8) */
+  /** unsaved edits (the Edit task dialog's Save is closed without them) */
   dirty: boolean;
   set: (patch: Partial<TaskFormValues>) => void;
   submit: (event: FormEvent) => Promise<void>;
 }
 
 /**
- * The task form's values, the two checks, the save and its refusal, and the shared unsaved-changes guard (Ask 1, ruling
+ * The Edit task dialog's values, the checks, the save and its refusal, and the shared unsaved-changes guard (Ask 1, ruling
  * 14): in-app links (Cancel included) and back / forward ask before discarding typed text; saving passes through.
  * `onSubmit` rejects with the refusal; the typing is kept.
  */

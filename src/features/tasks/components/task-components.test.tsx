@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import type { TaskView } from '@/api/v2/types/administration';
 
 const submit = vi.fn(async () => ({}));
@@ -8,7 +9,7 @@ vi.mock('@/api/v2/queries/administration-tasks', () => ({ useCompleteTask: () =>
 const { taskColumns } = await import('./task-columns');
 const { LinkedTo, linkTargetOf } = await import('./task-link');
 const { TaskSummary } = await import('./task-summary');
-const { TasksFilterBar } = await import('./tasks-filter-bar');
+const { TaskListFilters } = await import('./tasks-filter-bar');
 const { DueDate, TaskStatusBadge } = await import('./task-badges');
 
 const TASK: TaskView = {
@@ -19,27 +20,33 @@ const TASK: TaskView = {
 
 const columnsOf = (wide: boolean) => taskColumns({ dueText: () => '', canWrite: true, wide, withAssignee: true });
 
-describe('tasks band controls (page 27 ruling 3)', () => {
-  it('the search, Status and Priority are named by their placeholder and options, without visible labels', () => {
-    render(<TasksFilterBar values={{ q: '', status: 'all', priority: 'all', mine: '', overdue: '' }} onChange={vi.fn()} />);
-    expect(screen.getByRole('searchbox', { name: 'Search tasks' })).toHaveAttribute('placeholder', 'Search tasks');
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('All statuses');
-    expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveTextContent('All priorities');
-    expect(screen.queryByText('Search', { selector: 'label' })).toBeNull();
+describe('tasks card-head filters (owner 15 Dec)', () => {
+  it('the search first, then Status, Priority and Due named by their options, without visible labels', () => {
+    const onChange = vi.fn();
+    render(<TaskListFilters values={{ q: '', status: 'all', priority: 'all', mine: '', overdue: '' }} onChange={onChange} />);
+    const group = screen.getByRole('group', { name: 'Task filters' });
+    expect(within(group).getByRole('searchbox', { name: 'Search tasks' })).toHaveAttribute('placeholder', 'Search tasks');
+    expect(within(group).getByRole('combobox', { name: 'Status' })).toHaveDisplayValue('All statuses');
+    expect(within(group).getByRole('combobox', { name: 'Priority' })).toHaveDisplayValue('All priorities');
+    expect(within(group).getByRole('combobox', { name: 'Due' })).toHaveDisplayValue('Any due date');
+    fireEvent.change(within(group).getByRole('combobox', { name: 'Due' }), { target: { value: '1' } });
+    expect(onChange).toHaveBeenCalledWith({ overdue: '1' });
   });
 });
 
 describe('task components (U1)', () => {
-  it('G-5: links an RCA task straight to its case', () => {
+  it('G-5: links an RCA task straight to its case, and an action task to the action’s own page (P03 D9)', () => {
     expect(linkTargetOf(TASK)).toBe('/rca/c1');
     expect(linkTargetOf({ ...TASK, rcaActionId: 'a1' })).toBe('/rca/c1/actions/a1');
   });
 
-  it('F-9: asks before marking a task complete, and the dialog click does not open the row', async () => {
+  it('F-9: a grey row button that asks before marking a task complete; the dialog click does not open the row', async () => {
     const column = columnsOf(true).find((c) => c.id === 'complete');
     const onRow = vi.fn();
     render(<div onClick={onRow}>{column?.cell(TASK, 0)}</div>);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark "Replace seal" complete' }));
+    const button = screen.getByRole('button', { name: 'Mark "Replace seal" complete' });
+    expect(button).toHaveTextContent('Mark complete');
+    fireEvent.click(button);
     const dialog = await screen.findByRole('alertdialog');
     expect(submit).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Mark complete' }));
@@ -54,7 +61,11 @@ describe('task components (U1)', () => {
 
   it('shows a failed summary as an error with retry instead of loading forever', () => {
     const retry = vi.fn();
-    render(<TaskSummary summary={undefined} loading={false} isError error={new Error('down')} onRetry={retry} />);
+    render(
+      <MemoryRouter>
+        <TaskSummary summary={undefined} isError error={new Error('down')} onRetry={retry} />
+      </MemoryRouter>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalled();
     expect(screen.queryByLabelText('Task counts')).toBeNull();
