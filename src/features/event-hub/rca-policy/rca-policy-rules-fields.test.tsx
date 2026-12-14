@@ -38,6 +38,21 @@ describe('RCA policy effectiveness fields', () => {
     expect(set).toHaveBeenCalledWith('methodGroups', expect.objectContaining({ critical: [[]] }));
   });
 
+  it('P03 D12: "Root cause without evidence blocks acceptance from" with the classes and "Never (advice only)"; a version without the rule shows Significant', () => {
+    const set = vi.fn();
+    render(<RcaPolicyRulesFields draft={rulesDraftOf(RULES)} set={set} />);
+    const field = within(screen.getByTestId('rca-policy-methods')).getByLabelText('Root cause without evidence blocks acceptance from');
+    expect(field).toHaveValue('significant');
+    expect(within(field).getAllByRole('option').map((option) => option.textContent)).toEqual(['Minor', 'Significant', 'Major', 'Critical', 'Never (advice only)']);
+    expect(field).toHaveAttribute('title', expect.stringContaining('blocks accepting the investigation'));
+    // owner 14 Dec 2026: no hint text under the field, the rule on hover only
+    expect(screen.queryByText(/blocks accepting the investigation/)).toBeNull();
+    fireEvent.change(field, { target: { value: 'never' } });
+    expect(set).toHaveBeenCalledWith('rootCauseEvidenceFrom', 'never');
+    fireEvent.change(field, { target: { value: 'critical' } });
+    expect(set).toHaveBeenCalledWith('rootCauseEvidenceFrom', 'critical');
+  });
+
   it('Ask 4: method groups are picked by name; the last group of a required class cannot be removed', () => {
     const set = vi.fn();
     const draft = rulesDraftOf({ ...RULES, investigation: { ...RULES.investigation, significant: { methodGroups: [['timeline']], minTeamMembers: 2 } } });

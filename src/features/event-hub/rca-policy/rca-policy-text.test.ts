@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { triggerRows } from './rca-policy-text';
-import { methodRows, priorityRows, ruleRows } from './rule-rows';
+import { methodRows, priorityRows, rootCauseEvidenceFacts, ruleRows } from './rule-rows';
 import { DEMO_V2, FORMAT, HDPE_V2 } from './rca-policy-test-fixtures';
 
 const row = (rows: ReturnType<typeof triggerRows>, key: string) => rows.find((entry) => entry.key === key);
@@ -60,13 +60,19 @@ describe('page 32: trigger rows (rulings 5, 6)', () => {
 describe('page 32: investigation rule rows (ruling 7, Ask 2)', () => {
   it('effectiveness, FMEA, 5-Why and methods, one row each, with the three values that were hidden', () => {
     const rows = ruleRows(HDPE_V2);
-    expect(rows.map((entry) => entry.label)).toEqual(['Effectiveness', 'FMEA', '5-Why', 'Methods by consequence']);
+    expect(rows.map((entry) => entry.label)).toEqual(['Effectiveness', 'FMEA', '5-Why', 'Methods by consequence', 'Root cause without evidence']);
     expect(rows[0].lines).toEqual([
       'Baseline 90 days before the action · at least 600 run hours after · 50 % fewer same-mode incidents per run hour · a verdict needs 95 % state-data coverage · review after 90 days',
       'Any repeat is not effective for: Major',
     ]);
     expect(rows[1].lines).toEqual(['RPN · an action from RPN 100 or severity 9+']);
     expect(rows[2].lines).toEqual(['5 levels as guidance, at least 1 · evidence on every level · not accepted alone: operator error, human error, operator mistake']);
+  });
+
+  it('P03 D12: the root-cause evidence rule is one row, "blocks from <class>" or "advice only"; a version without it reads the default', () => {
+    expect(ruleRows({ ...HDPE_V2, rootCauseEvidence: { blockFrom: 'major' } })[4].lines).toEqual(['Blocks from Major']);
+    expect(rootCauseEvidenceFacts({ ...HDPE_V2, rootCauseEvidence: { blockFrom: null } })).toEqual([{ label: 'Root cause without evidence', value: 'Advice only' }]);
+    expect(rootCauseEvidenceFacts({ ...HDPE_V2, rootCauseEvidence: undefined })).toEqual([{ label: 'Root cause without evidence', value: 'Blocks from Significant' }]);
   });
 
   it('no zero-repeat class: no line for it', () => {

@@ -8,7 +8,7 @@ import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_CONSEQUENCE_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { cn } from '@/lib/utils';
 import { MethodGroupsField } from './method-groups-field';
-import { CONSEQUENCE_CLASSES, tierUnset, type ConsequenceClass, type RcaRulesDraft, type RulesErrors } from './rca-policy-rules-draft';
+import { CONSEQUENCE_CLASSES, tierUnset, type ConsequenceClass, type RcaRulesDraft, type RootCauseEvidenceChoice, type RulesErrors } from './rca-policy-rules-draft';
 
 type SetRule = <K extends keyof RcaRulesDraft>(key: K, value: RcaRulesDraft[K]) => void;
 
@@ -111,13 +111,34 @@ function TierFields({ cls, draft, set, errors = {} }: Props & { cls: Consequence
   );
 }
 
-/** CA7 methods and team size per consequence class (Ask 4: picked by name; ruling 11: the team hint once). */
+const NEVER_LABEL = 'Never (advice only)';
+const EVIDENCE_HINT = 'From this consequence class up, a root cause no evidence item supports blocks accepting the investigation; below it, it is advice.';
+const evidenceChoiceOf = (value: string): RootCauseEvidenceChoice => CONSEQUENCE_CLASSES.find((cls) => cls === value) ?? 'never';
+
+/** P03 D12: the class from which a root cause without supporting evidence blocks acceptance, or never (owner 15 Dec 2026). */
+function RootCauseEvidenceField({ draft, set }: Props) {
+  return (
+    <div className="border-t border-dashed pt-3 sm:col-span-2">
+      <FormField id="rca-root-cause-evidence" label="Root cause without evidence blocks acceptance from">
+        <select id="rca-root-cause-evidence" title={EVIDENCE_HINT} className={cn(FORM_SELECT_CLASS, 'w-auto max-w-full')} value={draft.rootCauseEvidenceFrom} onChange={(e) => set('rootCauseEvidenceFrom', evidenceChoiceOf(e.target.value))}>
+          {CONSEQUENCE_CLASSES.map((cls) => (
+            <option key={cls} value={cls}>{labelOf(RCA_CONSEQUENCE_LABELS, cls)}</option>
+          ))}
+          <option value="never">{NEVER_LABEL}</option>
+        </select>
+      </FormField>
+    </div>
+  );
+}
+
+/** CA7 methods and team size per consequence class (Ask 4: picked by name; ruling 11: the team hint once), then the D12 evidence rule. */
 export function InvestigationFields(props: Props) {
   return (
     <FormPart title={props.titled === false ? undefined : 'Methods per consequence class'} testId="rca-policy-methods">
       {CONSEQUENCE_CLASSES.map((cls) => (
         <TierFields key={cls} cls={cls} {...props} />
       ))}
+      <RootCauseEvidenceField {...props} />
     </FormPart>
   );
 }

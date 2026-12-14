@@ -9,7 +9,7 @@ import type { RcaPolicyVersion } from './rca-policy-api';
 import { effectivenessRule, methodsRule, triggersRule } from './rca-policy-card-rules';
 import type { PolicyStepKey } from './rca-policy-steps';
 import { triggerRows } from './rca-policy-text';
-import { effectivenessFacts, fiveWhyFacts, fmeaFacts, methodRows, priorityRows, type MethodRow, type PolicyFact, type PriorityRow } from './rule-rows';
+import { effectivenessFacts, fiveWhyFacts, fmeaFacts, methodRows, priorityRows, rootCauseEvidenceFacts, type MethodRow, type PolicyFact, type PriorityRow } from './rule-rows';
 import { usePolicyFormat } from './use-policy-format';
 
 const WIDE = '(min-width: 640px)';
@@ -93,13 +93,16 @@ function FmeaCard({ policy, proposeOf }: { policy: RcaPolicyVersion; proposeOf?:
   );
 }
 
-/** Methods by consequence class: Class · Methods needed · Minimum team, stacked on a phone (ruling 7). */
+/** Methods by consequence class: Class · Methods needed · Minimum team, stacked on a phone (ruling 7); the D12 evidence rule under it. */
 function MethodsCard({ policy, proposeOf }: { policy: RcaPolicyVersion; proposeOf?: ProposeOf }) {
   const { digits } = usePolicyFormat();
   const wide = useMediaQuery(WIDE, true);
   return (
     <RuleCard title="Methods per consequence class" help={methodsRule()} propose={proposeOf?.('methods', 'Methods per consequence class')} testId="rca-policy-methods-card">
       <DataTable caption="Methods by consequence class" columns={wide ? METHOD_COLUMNS : METHOD_STACKED} rows={methodRows(policy, digits)} getRowKey={(row) => row.cls} pager="none" density="compact" />
+      <div className="mt-3">
+        <PolicyFactList testId="rca-policy-root-cause-evidence" rows={factRows(rootCauseEvidenceFacts(policy))} />
+      </div>
     </RuleCard>
   );
 }

@@ -235,6 +235,8 @@ describe('page 32: In force rule cards (rulings 4–9, Ask 2)', () => {
     const significant = within(methods).getByRole('row', { name: /Significant/ });
     expect(significant).toHaveTextContent('Timeline + (Fishbone or Logic tree) + (5-Why or Fault tree)');
     expect(significant).toHaveTextContent('2');
+    // P03 D12 (owner 15 Dec 2026): the evidence rule is one row under the methods table
+    expect(rowsOf(screen.getByTestId('rca-policy-root-cause-evidence'))).toEqual([['Root cause without evidence', 'Blocks from Significant']]);
     expect(document.body.textContent).not.toMatch(/five_why|logic_tree/);
   });
 
@@ -302,10 +304,14 @@ describe('page 32: New version step form (rulings 10–15, Ask 4)', () => {
     fireEvent.click(within(tier).getByRole('button', { name: 'Add a group' }));
     expect(within(tier).getAllByRole('group', { name: /^Significant group \d$/ })).toHaveLength(4);
     for (const field of document.querySelectorAll('input, textarea')) expect((field as HTMLInputElement).value).not.toMatch(/five_why|logic_tree|fault_tree/);
+    const evidence = screen.getByLabelText('Root cause without evidence blocks acceptance from');
+    expect(evidence).toHaveValue('significant');
+    fireEvent.change(evidence, { target: { value: 'never' } });
     await sendFromHere();
-    const sent = posts()[0].body as { investigation: Record<string, { methodGroups: string[][] }> };
+    const sent = posts()[0].body as { investigation: Record<string, { methodGroups: string[][] }>; rootCauseEvidence: unknown };
     expect(sent.investigation.significant.methodGroups).toHaveLength(3);
     expect(sent.investigation.significant.methodGroups[1]).toContain('fmea');
+    expect(sent.rootCauseEvidence).toEqual({ blockFrom: null });
   });
 
   it('the review shows the version as it will be sent and "Why this change (optional)" once', async () => {

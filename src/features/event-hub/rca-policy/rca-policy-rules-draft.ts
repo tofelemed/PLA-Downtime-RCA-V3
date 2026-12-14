@@ -49,6 +49,19 @@ export interface RcaRulesDraft {
   methodGroups: Record<ConsequenceClass, string[][]>;
   /** per class; '' on an optional tier the version does not set */
   minTeamMembers: Record<ConsequenceClass, string>;
+  /** P03 D12: the class from which a root cause without evidence blocks acceptance; `never` = advice only */
+  rootCauseEvidenceFrom: RootCauseEvidenceChoice;
+}
+
+/** The select of the root-cause evidence rule: a consequence class, or never (advice only). */
+export type RootCauseEvidenceChoice = ConsequenceClass | 'never';
+
+/** Server default of `rootCauseEvidence.blockFrom` (P03 D12), also for versions written before the rule. */
+export const DEFAULT_ROOT_CAUSE_EVIDENCE_FROM: ConsequenceClass = 'significant';
+
+/** The class a version's root-cause evidence rule blocks from (null: advice only); a version without the rule, the default. */
+export function rootCauseEvidenceBlockFrom(rules: Pick<RcaPolicyRules, 'rootCauseEvidence'>): ConsequenceClass | null {
+  return rules.rootCauseEvidence === undefined ? DEFAULT_ROOT_CAUSE_EVIDENCE_FROM : rules.rootCauseEvidence.blockFrom;
 }
 
 /** Server default of `effectiveness.minimumCoverage` (owner, 18 Oct 2026), also for versions without it. */
@@ -79,6 +92,7 @@ export function rulesDraftOf(rules: RcaPolicyRules): RcaRulesDraft {
     unsupportedRootCauses: fiveWhy.unsupportedRootCauses.join('\n'),
     methodGroups: perClass((cls) => (investigation[cls]?.methodGroups ?? []).map((group) => [...group])),
     minTeamMembers: perClass((cls) => teamText(investigation[cls]?.minTeamMembers, cls)),
+    rootCauseEvidenceFrom: rootCauseEvidenceBlockFrom(rules) ?? 'never',
   };
 }
 
@@ -165,6 +179,7 @@ export function rulesInputOf(draft: RcaRulesDraft, current: RcaPolicyRules): Rca
       unsupportedRootCauses: draft.unsupportedRootCauses.split('\n').map((line) => line.trim()).filter(Boolean),
     },
     investigation,
+    rootCauseEvidence: { blockFrom: draft.rootCauseEvidenceFrom === 'never' ? null : draft.rootCauseEvidenceFrom },
   };
 }
 

@@ -3,9 +3,9 @@ import { formatDecimal } from '@/features/ux-kit/format/decimal';
 import { humanize, labelOf } from '@/features/ux-kit/labels';
 import { RCA_CONSEQUENCE_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import type { RcaPolicyVersion } from './rca-policy-api';
-import { ANALYSIS_METHOD_LABELS, CONSEQUENCE_CLASSES, DEFAULT_MINIMUM_COVERAGE } from './rca-policy-rules-draft';
+import { ANALYSIS_METHOD_LABELS, CONSEQUENCE_CLASSES, DEFAULT_MINIMUM_COVERAGE, rootCauseEvidenceBlockFrom } from './rca-policy-rules-draft';
 
-export type RuleKey = 'effectiveness' | 'fmea' | 'fiveWhy' | 'methods';
+export type RuleKey = 'effectiveness' | 'fmea' | 'fiveWhy' | 'methods' | 'rootCauseEvidence';
 
 /** One row of the Investigation rules card; the FMEA and methods rows add their tables under the lines. */
 export interface RuleRow {
@@ -70,13 +70,25 @@ function fiveWhyLine(policy: RcaPolicyVersion, digits?: DigitSystem): string {
   return parts.join(' · ');
 }
 
-/** Effectiveness, FMEA, 5-Why and the methods, one row each (ruling 7; the labels "Effectiveness" and "Methods by consequence" stay). */
+/** The label of the D12 rule row (owner 15 Dec 2026). */
+export const ROOT_CAUSE_EVIDENCE_LABEL = 'Root cause without evidence';
+
+/** P03 D12 in words: "blocks from Significant", or "advice only" (a version without the rule reads the default). */
+export function rootCauseEvidenceText(policy: Pick<RcaPolicyVersion, 'rootCauseEvidence'>): string {
+  const from = rootCauseEvidenceBlockFrom(policy);
+  return from ? `blocks from ${labelOf(RCA_CONSEQUENCE_LABELS, from)}` : 'advice only';
+}
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Effectiveness, FMEA, 5-Why, the methods and the D12 evidence rule, one row each (ruling 7; the labels "Effectiveness" and "Methods by consequence" stay). */
 export function ruleRows(policy: RcaPolicyVersion, digits?: DigitSystem): RuleRow[] {
   return [
     { key: 'effectiveness', label: 'Effectiveness', lines: effectivenessLines(policy, digits) },
     { key: 'fmea', label: 'FMEA', lines: [fmeaLine(policy, digits)] },
     { key: 'fiveWhy', label: '5-Why', lines: [fiveWhyLine(policy, digits)] },
     { key: 'methods', label: 'Methods by consequence', lines: [] },
+    { key: 'rootCauseEvidence', label: ROOT_CAUSE_EVIDENCE_LABEL, lines: [sentence(rootCauseEvidenceText(policy))] },
   ];
 }
 
@@ -111,6 +123,11 @@ export function fiveWhyFacts(policy: RcaPolicyVersion, digits?: DigitSystem): Po
     { label: 'Evidence on every level', value: rules.evidencePerLevel ? 'Required' : 'Not required' },
     { label: 'Not accepted alone as a root cause', value: rules.unsupportedRootCauses.join(', ') || 'None' },
   ];
+}
+
+/** The D12 row of the Methods card, under the methods table: "Blocks from Significant" or "Advice only". */
+export function rootCauseEvidenceFacts(policy: RcaPolicyVersion): PolicyFact[] {
+  return [{ label: ROOT_CAUSE_EVIDENCE_LABEL, value: sentence(rootCauseEvidenceText(policy)) }];
 }
 
 /** The FMEA card (SME CA5); its priority rules are the table under the rows. */

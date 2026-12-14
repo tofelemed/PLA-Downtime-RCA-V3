@@ -8,6 +8,7 @@ import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_CONSEQUENCE_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import type { RcaPolicyVersion, RcaRepeatMatch } from './rca-policy-api';
 import { ANALYSIS_METHOD_LABELS } from './rca-policy-rules-draft';
+import { ROOT_CAUSE_EVIDENCE_LABEL, rootCauseEvidenceText } from './rule-rows';
 
 /** The server's coverage default for versions written before the rule existed. */
 const DEFAULT_MINIMUM_COVERAGE = 0.95;
@@ -75,6 +76,7 @@ export function ruleFacts(policy: RcaPolicyVersion, digits?: DigitSystem): Array
       value: `${number(fiveWhy.guidelineLevels, digits)} levels as guidance; evidence for every answer${fiveWhy.evidencePerLevel ? ' required' : ''}; not accepted alone: ${fiveWhy.unsupportedRootCauses.join(', ')}`,
     },
     { label: 'Methods by consequence', value: tiers },
+    { label: ROOT_CAUSE_EVIDENCE_LABEL, value: rootCauseEvidenceText(policy) },
   ];
 }
 

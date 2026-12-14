@@ -31,7 +31,7 @@ const SERVER_FIELDS: ReadonlyArray<readonly [PolicyStepKey, RegExp]> = [
   ['critical', /^(cost|criticalAssets)/],
   ['effectiveness', /^effectiveness/],
   ['analysis', /^(fmea|fiveWhy)/],
-  ['methods', /^investigation/],
+  ['methods', /^(investigation|rootCauseEvidence)/],
   ['triggers', /^(duration|lostQuantity|repeat|cumulative|autoCreate)/],
 ];
 

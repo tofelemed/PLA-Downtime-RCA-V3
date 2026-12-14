@@ -11,6 +11,7 @@ const RULES: RcaPolicyRules = {
     significant: { methodGroups: [['timeline'], ['fishbone', 'logic_tree']], minTeamMembers: 2 },
     major: { methodGroups: [['timeline'], ['barrier', 'fmea']], minTeamMembers: 3 },
   },
+  rootCauseEvidence: { blockFrom: 'major' },
 };
 
 describe('RCA policy workflow rules form (effectiveness, FMEA, 5-Why, methods)', () => {
@@ -55,6 +56,18 @@ describe('RCA policy workflow rules form (effectiveness, FMEA, 5-Why, methods)',
     expect(input?.investigation.critical).toEqual({ methodGroups: [['timeline']], minTeamMembers: 5 });
     expect(input?.effectiveness.zeroRepeatClasses).toEqual(['major', 'critical']);
     expect(rulesInputOf({ ...edited, minTeamMembers: { ...edited.minTeamMembers, critical: '' } }, RULES)).toBeNull();
+  });
+
+  it('P03 D12: reads the root-cause evidence class from the version in force (missing → Significant) and sends it as the DTO expects', () => {
+    expect(rulesDraftOf(RULES).rootCauseEvidenceFrom).toBe('major');
+    const older: RcaPolicyRules = { ...RULES, rootCauseEvidence: undefined };
+    expect(rulesDraftOf(older).rootCauseEvidenceFrom).toBe('significant');
+    expect(rulesInputOf(rulesDraftOf(older), older)?.rootCauseEvidence).toEqual({ blockFrom: 'significant' });
+    const adviceOnly: RcaPolicyRules = { ...RULES, rootCauseEvidence: { blockFrom: null } };
+    expect(rulesDraftOf(adviceOnly).rootCauseEvidenceFrom).toBe('never');
+    expect(rulesInputOf(rulesDraftOf(adviceOnly), adviceOnly)?.rootCauseEvidence).toEqual({ blockFrom: null });
+    expect(rulesInputOf({ ...rulesDraftOf(RULES), rootCauseEvidenceFrom: 'never' }, RULES)?.rootCauseEvidence).toEqual({ blockFrom: null });
+    expect(rulesInputOf({ ...rulesDraftOf(adviceOnly), rootCauseEvidenceFrom: 'minor' }, adviceOnly)?.rootCauseEvidence).toEqual({ blockFrom: 'minor' });
   });
 
   it('Ask 4: method groups are arrays of method keys; an empty group is never sent', () => {

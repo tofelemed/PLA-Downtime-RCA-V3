@@ -4,6 +4,7 @@ import { v2Keys } from '@/api/v2/queries/query-keys';
 import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import { useV2Command } from '@/api/v2/queries/use-v2-command';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
+import type { RcaConsequenceClass } from '@/api/v2/types/rca-workflow';
 import type { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 
 export type RcaRepeatMatch = 'asset' | 'asset_and_mode' | 'asset_mode_and_mechanism';
@@ -29,6 +30,11 @@ export interface RcaPolicyRules {
   };
   fiveWhy: { guidelineLevels: number; minLevels: number; evidencePerLevel: boolean; unsupportedRootCauses: string[] };
   investigation: Record<string, { methodGroups: string[][]; minTeamMembers: number }>;
+  /**
+   * P03 D12: a root cause without supporting evidence blocks accepting an investigation from this consequence class up;
+   * null = advice only. A version written before the rule carries none (the server default `significant` applies).
+   */
+  rootCauseEvidence?: { blockFrom: RcaConsequenceClass | null };
 }
 
 /**
@@ -79,6 +85,7 @@ export interface RcaPolicyInput {
   fmea?: RcaPolicyRules['fmea'];
   fiveWhy?: RcaPolicyRules['fiveWhy'];
   investigation?: RcaPolicyRules['investigation'];
+  rootCauseEvidence?: RcaPolicyRules['rootCauseEvidence'];
 }
 
 /**
