@@ -12,6 +12,9 @@ const selection = {
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection, setSelection: vi.fn(), loading: false }) }));
 
+const writer = vi.hoisted(() => ({ canWrite: true }));
+vi.mock('../hooks/use-master-data-writer', () => ({ useMasterDataWriter: () => writer.canWrite }));
+
 const { AssetDetailPage } = await import('./asset-detail-page');
 
 const UNITS = [{ id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', retiredAt: null }];
@@ -45,16 +48,6 @@ function reply(call: V2Call) {
   return undefined;
 }
 
-/** `matchMedia` answering `(min-width: Npx)` for a window `width` px wide. */
-function viewport(width: number) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
-
 function Where() {
   const location = useLocation();
   return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
@@ -71,84 +64,67 @@ const show = (path: string) =>
     </QueryClientProvider>,
   );
 
-const band = () => screen.getByRole('group', { name: 'Asset' });
+const header = () => screen.getByRole('banner');
+const details = () => screen.getByTestId('asset-details-card');
+const edit = async () => fireEvent.click(await screen.findByTestId('asset-edit'));
 
-// Page 47 (owner D24): the object band, the framed Details card in titled parts, no default written on save, the two cards
+/** Owner 14 Dec 2026: "Plant & equipment › <asset>", facts as label + value rows, Edit and Retire top right. */
 describe('page 47 · Asset page', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
     actAs('SuperAdmin');
     Object.assign(state, { failDetail: false, holdDetail: false, attributes: true });
+    writer.canWrite = true;
     calls = stubV2Fetch(reply);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('object band: the asset field (its name), its badge, Retire and the way back at the far end; h1 "Asset"; the browser tab names the asset', async () => {
+  it('title: the parent link, the asset name and its status; Retire and Edit top right; the browser tab names the asset', async () => {
     show('/master-data/assets/a1');
-    // owner D27: the field shows the name, the code is in Details
-    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'Main drive and gearbox'));
-    expect(within(band()).getByText('Active')).toHaveAttribute('data-tone', 'info');
-    expect(within(band()).getByTestId('record-badge')).toHaveClass('self-center');
-    const retire = within(band()).getByRole('button', { name: 'Retire asset' });
-    const exit = within(band()).getByRole('link', { name: 'Assets' });
-    expect(retire.compareDocumentPosition(exit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(exit).toHaveAttribute('href', '/master-data/assets');
-    expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: 'Asset' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Main drive and gearbox' })).toBeInTheDocument();
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant & equipment');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/assets');
+    expect(within(header()).getByText('Active')).toHaveAttribute('data-tone', 'info');
+    const retire = within(header()).getByRole('button', { name: 'Retire asset' });
+    const editButton = within(header()).getByTestId('asset-edit');
+    expect(retire.compareDocumentPosition(editButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.title).toContain('Main drive and gearbox · EXT1-Main · Asset');
   });
 
-  it('opened from a unit, the way back reads "Production unit"; choosing another asset keeps it', async () => {
-    const back = `back=${encodeURIComponent('/master-data/units/u1')}`;
-    show(`/master-data/assets/a1?${back}`);
-    const exit = await within(band()).findByRole('link', { name: 'Production unit' });
-    expect(exit).toHaveAttribute('href', '/master-data/units/u1');
-    fireEvent.click(within(band()).getByRole('button', { name: 'Open the asset list' }));
-    fireEvent.click(await within(band()).findByRole('option', { name: 'Extruder2 · EXT2' }));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/master-data/assets/a2?${back}`));
+  it('opened from a unit, the parent link returns to the unit', async () => {
+    show(`/master-data/assets/a1?back=${encodeURIComponent('/master-data/units/u1')}`);
+    await screen.findByRole('heading', { level: 1, name: 'Main drive and gearbox' });
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Production unit');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/units/u1');
   });
 
-  it('choosing another asset with unsaved edits asks first (the shared unsaved-changes question)', async () => {
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
-    show('/master-data/assets/a1');
-    const location = await screen.findByLabelText('Location');
-    await waitFor(() => expect(location).toHaveValue('Polymer / Line 1'));
-    fireEvent.change(location, { target: { value: 'Polymer / Line 9' } });
-    fireEvent.click(within(band()).getByRole('button', { name: 'Open the asset list' }));
-    fireEvent.click(await within(band()).findByRole('option', { name: 'Extruder2 · EXT2' }));
-    await waitFor(() => expect(confirm).toHaveBeenCalled());
-    expect(screen.getByTestId('where')).toHaveTextContent('/master-data/assets/a1');
-  });
-
-  it('details card: framed, one help in its head (Retire is in the band), the parts in order, 40 px fields, the code, the plant read-only', async () => {
-    show('/master-data/assets/a1');
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Details' })).closest('section') as HTMLElement;
-    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(within(card).queryByRole('button', { name: 'Retire asset' })).toBeNull();
-    expect(within(card).getAllByRole('button', { name: 'About this card: Details' })).toHaveLength(1);
-    await waitFor(() => expect(within(card).getByLabelText(/^Code/)).toHaveValue('EXT1-Main'));
-    const legends = within(card).getAllByRole('group').filter((group) => group.tagName === 'FIELDSET').map((group) => group.querySelector('legend')?.textContent ?? '');
-    expect(legends).toEqual(['Identity', 'Classification', 'Make and location']);
-    const description = within(card).getByLabelText('Description');
-    const classification = within(card).getByRole('group', { name: 'Classification' });
-    const make = within(card).getByRole('group', { name: 'Make and location' });
-    expect(classification.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(description.compareDocumentPosition(make) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-8');
-    expect(within(within(card).getByRole('group', { name: 'Plant' })).getByText('Marun › HDPE plant')).toBeInTheDocument();
-  });
-
-  it('no default on save: unset type and criticality read "Not set"; a save sends only the changed field', async () => {
+  it('details card: framed, no help, the facts as label + value rows; unset fields read "Not set"', async () => {
     show('/master-data/assets/a3');
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Details' })).closest('section') as HTMLElement;
-    await waitFor(() => expect(within(card).getByLabelText('Location')).toHaveValue('Polymer / Line 1'));
-    expect(within(card).getByRole('combobox', { name: 'Asset type' })).toHaveTextContent('Not set');
-    expect(within(card).getByRole('combobox', { name: 'Criticality' })).toHaveTextContent('Not set');
-    fireEvent.change(within(card).getByLabelText('Location'), { target: { value: 'Polymer / Line 2' } });
-    fireEvent.click(within(card).getByRole('button', { name: 'Save changes' }));
+    const facts = await screen.findByTestId('asset-facts');
+    expect(details()).toHaveClass('rounded-xl', 'border', 'bg-card');
+    expect(within(details()).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(within(facts).getByText('P-101B')).toHaveClass('font-mono');
+    const valueOf = (label: string) => within(facts).getByText(label).nextElementSibling;
+    expect(valueOf('Asset type')).toHaveTextContent('Not set');
+    expect(valueOf('Criticality')).toHaveTextContent('Not set');
+    expect(valueOf('Location')).toHaveTextContent('Polymer / Line 1');
+    await waitFor(() => expect(valueOf('Production unit')).toHaveTextContent('HDPE Extruder 1'));
+  });
+
+  it('Edit: the form in its parts; no default on save, a save sends only the changed field and returns to the facts', async () => {
+    show('/master-data/assets/a3');
+    await edit();
+    const form = within(details()).getByRole('form', { name: 'Edit asset' });
+    const legends = within(form).getAllByRole('group').filter((group) => group.tagName === 'FIELDSET').map((group) => group.querySelector('legend')?.textContent ?? '');
+    expect(legends).toEqual(['Identity', 'Classification', 'Make and location']);
+    expect(within(form).getByRole('combobox', { name: 'Asset type' })).toHaveTextContent('Not set');
+    expect(within(form).getByRole('combobox', { name: 'Criticality' })).toHaveTextContent('Not set');
+    expect(within(form).getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText('Location'), { target: { value: 'Polymer / Line 2' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ location: 'Polymer / Line 2' });
+    expect(await screen.findByTestId('asset-facts')).toBeInTheDocument();
   });
 
   it('operating status (UI review 47.6): the stored "Active" reads "In operation"; a saved change still sends the stored word', async () => {
@@ -157,8 +133,10 @@ describe('page 47 · Asset page', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
     try {
       show('/master-data/assets/a1');
-      const status = await screen.findByRole('combobox', { name: 'Operating status' });
-      await waitFor(() => expect(status).toHaveTextContent('In operation'));
+      expect(within(await screen.findByTestId('asset-facts')).getByText('In operation')).toBeInTheDocument();
+      await edit();
+      const status = screen.getByRole('combobox', { name: 'Operating status' });
+      expect(status).toHaveTextContent('In operation');
       fireEvent.keyDown(status, { key: 'ArrowDown' });
       const listbox = await screen.findByRole('listbox');
       expect(within(listbox).getAllByRole('option').map((option) => option.textContent)).toEqual(['In operation', 'Inactive', 'Maintenance', 'Offline']);
@@ -177,8 +155,8 @@ describe('page 47 · Asset page', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
     try {
       show('/master-data/assets/a1');
-      const criticality = await screen.findByRole('combobox', { name: 'Criticality' });
-      fireEvent.keyDown(criticality, { key: 'ArrowDown' });
+      await edit();
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Criticality' }), { key: 'ArrowDown' });
       const listbox = await screen.findByRole('listbox');
       expect(within(listbox).getAllByRole('option').map((option) => option.textContent)).toEqual(['Critical', 'High', 'Medium', 'Low']);
     } finally {
@@ -187,11 +165,11 @@ describe('page 47 · Asset page', () => {
     }
   });
 
-  it('cards: custom attributes framed, folded, one help; no data source mappings card (P8 8.1d)', async () => {
+  it('cards: custom attributes framed and folded, no help; no data source mappings card (P8 8.1d)', async () => {
     show('/master-data/assets/a1');
     const attributes = (await screen.findByRole('button', { name: 'Custom attributes' })).closest('section') as HTMLElement;
     expect(attributes).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(within(attributes).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
+    expect(within(attributes).queryByRole('button', { name: /^About this card:/ })).toBeNull();
     expect(within(attributes).getByRole('button', { name: 'Custom attributes' })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(within(attributes).getByRole('button', { name: 'Custom attributes' }));
     expect(await within(attributes).findByText('Not set')).toBeInTheDocument();
@@ -204,25 +182,26 @@ describe('page 47 · Asset page', () => {
     const note = await screen.findByTestId('record-extras-empty');
     expect(note).toHaveTextContent('No custom attributes are defined for assets.');
     expect(screen.queryByRole('button', { name: 'Custom attributes' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Data source mappings' })).toBeNull();
   });
 
-  it('phone: the band folds to the asset name and its status, on one line', async () => {
-    viewport(390);
+  it('a reader: the facts, one "!" saying why, no Edit or Retire', async () => {
+    writer.canWrite = false;
     show('/master-data/assets/a1');
-    expect(await screen.findByRole('button', { name: 'Asset: Main drive and gearbox · Active' })).toBeInTheDocument();
+    await screen.findByTestId('asset-facts');
+    expect(screen.getByTestId('asset-notice')).toBeInTheDocument();
+    expect(screen.queryByTestId('asset-edit')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retire asset' })).toBeNull();
   });
 
-  it('loading keeps the band ("Loading asset…"); a failed read shows Retry under the band, h1 "Asset"', async () => {
+  it('loading names the page "Asset"; a failed read shows Retry', async () => {
     state.holdDetail = true;
     const { unmount } = show('/master-data/assets/a1');
-    expect(within(band()).getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'Loading asset…');
+    expect(screen.getByRole('heading', { level: 1, name: 'Asset' })).toBeInTheDocument();
     unmount();
     state.holdDetail = false;
     state.failDetail = true;
     show('/master-data/assets/a1');
     expect(await screen.findByRole('button', { name: /Retry/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Asset' })).toBeInTheDocument();
-    expect(band()).toBeInTheDocument();
   });
 });

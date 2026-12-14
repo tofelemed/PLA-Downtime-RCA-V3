@@ -28,9 +28,11 @@ export function PlantEnablementSwitch({ product }: { product: MasterProductView 
         disabled={enablement.isPending || !product.isActive}
         onCheckedChange={(enabled) => void change(enabled)}
       />
-      <Label htmlFor="plant-enablement" className="font-normal">
+      {/* the fact's label names it on screen */}
+      <Label htmlFor="plant-enablement" className="sr-only">
         Enabled at this plant
       </Label>
+      <span aria-hidden="true">{product.enabledAtPlant ? 'Yes' : 'No'}</span>
     </div>
   );
 }

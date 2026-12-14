@@ -31,9 +31,12 @@ export function RouteFields({ values, set, fieldError, unitOptions }: FlowRouteF
         <NativeSelect id="routeRole" size="form" value={values.routeRole} options={ROLE_OPTIONS} onChange={(v) => set('routeRole', v === 'alternate' ? 'alternate' : 'feed')} />
       </FormField>
       {values.routeRole === 'feed' && (
-        <FormField id="routeShare" label="Feed share (blank = required feed)" hint={PROPORTIONAL_SUPPLY_TEXT} error={fieldError('feedShare')}>
-          <DecimalInput id="routeShare" value={values.feedShare} onChange={(v) => set('feedShare', v)} aria-label="Feed share" />
-        </FormField>
+        // the rule on hover (owner 14 Dec 2026: no hint text under fields)
+        <div title={PROPORTIONAL_SUPPLY_TEXT}>
+          <FormField id="routeShare" label="Feed share (blank = required feed)" error={fieldError('feedShare')}>
+            <DecimalInput id="routeShare" value={values.feedShare} onChange={(v) => set('feedShare', v)} aria-label="Feed share" />
+          </FormField>
+        </div>
       )}
     </FormPart>
   );

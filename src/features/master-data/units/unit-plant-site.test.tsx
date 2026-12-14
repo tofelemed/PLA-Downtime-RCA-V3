@@ -54,6 +54,18 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
     fireEvent.click(screen.getByRole('combobox', { name: label }));
     fireEvent.click(await screen.findByRole('option', { name: option }));
   };
+  // owner 14 Dec 2026: New unit is a step form (unit → site & plant total → review); a saved unit opens its facts, Edit opens the form
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  const typeUnit = async () => {
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
+    next();
+  };
+  const create = () => {
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Create unit' }));
+  };
+  const edit = async () => fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
 
   beforeEach(() => {
     // the Radix switch "Counts in plant total" (5.7b) measures its hidden input
@@ -102,11 +114,10 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
 
   it('creates a unit on the chosen site and on the default site as null', async () => {
     show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
-    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
+    await typeUnit();
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Site' })).toHaveTextContent('Main site (default)'));
     await choose('Site', 'North yard');
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    create();
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ code: 'EXT-2', name: 'Extruder 2', siteId: 's-north' });
   });
@@ -114,6 +125,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
   // page 46 ruling 4: a unit never moves plant, so the edit form has no plant line (the shell names the plant)
   it('shows no plant on an edit page and sends a changed site only', async () => {
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
+    await edit();
     await screen.findByRole('combobox', { name: 'Site' });
     expect(screen.queryByRole('combobox', { name: 'Plant' })).toBeNull();
     expect(screen.queryByText('Own organization › Own plant')).toBeNull();
@@ -127,12 +139,11 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
   it('one site: no Site field; the zone and day start stand as the plant’s; the unit is created on the default site', async () => {
     sites = [SITES[0]];
     show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
+    await typeUnit();
     const plant = await screen.findByRole('group', { name: 'Plant time zone and production day' });
     expect(within(plant).getByText('Asia/Tehran · production day starts 06:00')).toBeTruthy();
-    expect(screen.queryByText(/\bsite/i)).toBeNull();
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
-    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(screen.queryByRole('combobox', { name: 'Site' })).toBeNull();
+    create();
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ code: 'EXT-2', siteId: null });
   });
@@ -140,6 +151,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
   it('one site: an edit sends the changed field only, so the unit keeps the site it is saved on', async () => {
     sites = [SITES[0]];
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
+    await edit();
     await screen.findByRole('group', { name: 'Plant time zone and production day' });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 1A' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -160,6 +172,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
       return undefined;
     });
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
+    await edit();
     fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Extruder 1A' } });
     expect(screen.queryByRole('combobox', { name: 'Site' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -169,8 +182,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
 
   it('a site chosen in another plant is left out while the new plant’s sites load', async () => {
     const { rerender } = show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
-    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
+    await typeUnit();
     await screen.findByRole('combobox', { name: 'Site' });
     await choose('Site', 'North yard');
     const before = selection.tenant;
@@ -180,7 +192,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
       selection.tenant = { ...PLANTS[1] };
       rerender(treeOf(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new'));
       await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Site' })).toBeNull());
-      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      create();
       await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
       expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ siteId: null });
     } finally {
@@ -195,10 +207,9 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
       return call.method === 'POST' && call.url.pathname === '/api/v2/units' ? jsonResponse(201, { ...UNIT, id: 'u9' }) : undefined;
     });
     show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
-    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
+    await typeUnit();
     expect(screen.queryByRole('combobox', { name: 'Site' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    create();
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
   });
 

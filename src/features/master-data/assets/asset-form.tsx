@@ -1,85 +1,86 @@
 import type { FormEvent } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { GATEWAY_CODE_LABEL, nameWithFollowingCode, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 import { ASSET_CRITICALITY_LABELS, ASSET_STATUS_LABELS, ASSET_STATUS_OPTIONS, ASSET_TYPE_OPTIONS } from '@/features/ux-kit/labels';
-import { ActingPlantField } from '../components/acting-plant-field';
-import { ChoiceField } from '../components/choice-field';
-import { FormActions } from '../components/form-actions';
-import { TextField } from '../components/text-field';
 import { UnitSelect } from '../components/unit-select';
 import type { FieldErrors } from '../model/field-errors';
+import { EditFormButtons } from '../plant-equipment/edit-form-buttons';
+import { ChoiceSelectField, EDIT_FIELDS_CLASS, TextAreaField, TextInputField } from '../plant-equipment/form-fields';
 import type { AssetDraft } from './asset-form-model';
 
-export interface AssetFormProps {
+export const TYPE_OPTIONS = ASSET_TYPE_OPTIONS.map((value) => ({ value, label: value }));
+export const STATUS_OPTIONS = ASSET_STATUS_OPTIONS.map((value) => ({ value, label: ASSET_STATUS_LABELS[value] }));
+export const CRITICALITY_OPTIONS = Object.entries(ASSET_CRITICALITY_LABELS).map(([value, label]) => ({ value, label }));
+
+export interface AssetFieldsProps {
   draft: AssetDraft;
   errors: FieldErrors;
   onChange: (patch: Partial<AssetDraft>) => void;
-  onSave: () => void;
-  saving: boolean;
-  /** the draft has unsaved edits */
-  dirty?: boolean;
-  isNew: boolean;
-  readOnly: boolean;
-  /** Cancel's target: the page the asset was opened from (default: the asset list) */
-  cancelTo?: string;
 }
 
-const TYPE_OPTIONS = ASSET_TYPE_OPTIONS.map((value) => ({ value, label: value }));
-const STATUS_OPTIONS = ASSET_STATUS_OPTIONS.map((value) => ({ value, label: ASSET_STATUS_LABELS[value] }));
-const CRITICALITY_OPTIONS = Object.entries(ASSET_CRITICALITY_LABELS).map(([value, label]) => ({ value, label }));
+/** Asset type, criticality and operating status, each as wide as its choices. */
+export function ClassificationFields({ draft, onChange }: AssetFieldsProps) {
+  return (
+    <>
+      <ChoiceSelectField id="assetType" label="Asset type" value={draft.assetType} onChange={(assetType) => onChange({ assetType })} options={TYPE_OPTIONS} />
+      <ChoiceSelectField id="criticality" label="Criticality" value={draft.criticality} onChange={(criticality) => onChange({ criticality })} options={CRITICALITY_OPTIONS} />
+      <ChoiceSelectField id="status" label="Operating status" value={draft.status} onChange={(status) => onChange({ status })} options={STATUS_OPTIONS} />
+    </>
+  );
+}
 
-/** the create form proposes the code from the name; the gateway matches on it */
-const NEW_CODE_HINT = 'Proposed from the name; change it to the code the gateway sends. Unique in this plant.';
+/** Manufacturer, model, serial number and location. */
+export function MakeFields({ draft, errors, onChange }: AssetFieldsProps) {
+  return (
+    <>
+      <TextInputField id="manufacturer" label="Manufacturer" value={draft.manufacturer} onChange={(manufacturer) => onChange({ manufacturer })} error={errors.manufacturer} widthClass="w-56" />
+      <TextInputField id="model" label="Model" value={draft.model} onChange={(model) => onChange({ model })} error={errors.model} widthClass="w-56" />
+      <TextInputField id="serialNumber" label="Serial number" value={draft.serialNumber} onChange={(serialNumber) => onChange({ serialNumber })} error={errors.serialNumber} widthClass="w-48" mono />
+      <TextInputField id="location" label="Location" value={draft.location} onChange={(location) => onChange({ location })} error={errors.location} widthClass="w-56" />
+    </>
+  );
+}
 
-type TextOptions = { hint?: string; required?: boolean; multiline?: boolean };
-type Options = ReadonlyArray<{ value: string; label: string }>;
+export interface AssetFormProps extends AssetFieldsProps {
+  onSave: () => void;
+  saving: boolean;
+  /** the draft has unsaved edits: "Save changes" waits for one */
+  dirty: boolean;
+  onCancel: () => void;
+}
 
 /**
- * The asset's fields in titled parts (page 47 ruling 11): Identity (the plant first on create, read-only after the unit on
- * an existing asset), Classification, an untitled part with the description, Make and location; 40 px controls, two
- * aligned columns from 640 px, Create / Save changes and Cancel at the foot.
+ * The asset's edit form in the Details card (owner 14 Dec 2026): Identity, Classification, Make and location, each field
+ * sized to its content; the description across; Cancel and Save changes at the foot. An asset never moves plant.
  */
-export function AssetForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly, cancelTo = '/master-data/assets' }: AssetFormProps) {
+export function AssetForm({ draft, errors, onChange, onSave, saving, dirty, onCancel }: AssetFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSave();
   };
-  const text = (id: keyof AssetDraft, label: string, extra: TextOptions = {}) => (
-    <TextField id={id} label={label} value={draft[id]} onChange={(value) => onChange({ [id]: value })} error={errors[id]} asText={readOnly} {...extra} />
-  );
-  const choice = (id: 'assetType' | 'criticality' | 'status', label: string, options: Options) => (
-    <ChoiceField id={id} label={label} value={draft[id]} onChange={(value) => onChange({ [id]: value })} options={options} asText={readOnly} />
-  );
-  // units belong to the plant: a switch clears the chosen one
-  const plant = <ActingPlantField editable={isNew && !readOnly} onSwitched={() => onChange({ unitId: '' })} />;
+  const fields = { draft, errors, onChange };
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate aria-label={isNew ? 'Create asset' : 'Edit asset'}>
+    <form onSubmit={submit} className="space-y-4" noValidate aria-label="Edit asset">
       <FormPart title="Identity">
-        {isNew && plant}
-        {isNew ? (
-          <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange(nameWithFollowingCode(draft, name))} error={errors.name} required />
-        ) : (
-          text('name', 'Name', { required: true })
-        )}
-        {text('code', isNew ? GATEWAY_CODE_LABEL : 'Code', { required: true, hint: isNew ? (needsTypedCode(draft) ? TYPE_GATEWAY_CODE_HINT : NEW_CODE_HINT) : 'Unique in this plant.' })}
-        <UnitSelect id="unitId" label="Production unit" value={draft.unitId} onChange={(unitId) => onChange({ unitId })} error={errors.unitId} required asText={readOnly} />
-        {!isNew && plant}
+        <div className={`${EDIT_FIELDS_CLASS} sm:col-span-2`}>
+          <TextInputField id="name" label="Name" value={draft.name} onChange={(name) => onChange({ name })} error={errors.name} required widthClass="w-80" />
+          <TextInputField id="code" label="Code" value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint="Unique in this plant." required widthClass="w-48" mono />
+          <UnitSelect id="unitId" label="Production unit" value={draft.unitId} onChange={(unitId) => onChange({ unitId })} error={errors.unitId} required triggerClassName="w-72 max-w-full" />
+        </div>
+        <div className="sm:col-span-2">
+          <TextAreaField id="description" label="Description" value={draft.description} onChange={(description) => onChange({ description })} error={errors.description} />
+        </div>
       </FormPart>
       <FormPart title="Classification">
-        {choice('assetType', 'Asset type', TYPE_OPTIONS)}
-        {choice('criticality', 'Criticality', CRITICALITY_OPTIONS)}
-        {choice('status', 'Operating status', STATUS_OPTIONS)}
-      </FormPart>
-      <FormPart>
-        <div className="sm:col-span-2">{text('description', 'Description', { multiline: true })}</div>
+        <div className={`${EDIT_FIELDS_CLASS} sm:col-span-2`}>
+          <ClassificationFields {...fields} />
+        </div>
       </FormPart>
       <FormPart title="Make and location">
-        {text('manufacturer', 'Manufacturer')}
-        {text('model', 'Model')}
-        {text('serialNumber', 'Serial number')}
-        {text('location', 'Location')}
+        <div className={`${EDIT_FIELDS_CLASS} sm:col-span-2`}>
+          <MakeFields {...fields} />
+        </div>
       </FormPart>
-      {!readOnly && <FormActions isNew={isNew} saving={saving} dirty={dirty} cancelTo={cancelTo} />}
+      <EditFormButtons saving={saving} dirty={dirty} onCancel={onCancel} reasonId="asset-form-reason" />
     </form>
   );
 }

@@ -68,7 +68,7 @@ const rowOf = async (id: string) => {
 };
 const routesCard = () => screen.getByTestId('flow-routes-card');
 
-// Page 48 (owner D24): eyebrow, framed Routes and Buffer levels cards, the route facts (Ask 48.1), drafts decided on the approval page (Ask 48.2), period writers (Ask 48.3)
+// Page 48 (owner D24; Plant & equipment › Plant flow, owner 14 Dec 2026): eyebrow, framed Routes and Buffer levels cards, the route facts (Ask 48.1), drafts decided on the approval page (Ask 48.2), period writers (Ask 48.3)
 describe('page 48 · Plant flow', () => {
   beforeEach(() => {
     actAs('manager_approver');
@@ -76,20 +76,23 @@ describe('page 48 · Plant flow', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and the title, no band', async () => {
+  it('header: the eyebrow and "Plant & equipment", the Plant flow tab current, "Add route" top right; no band', async () => {
     show();
     await screen.findAllByTestId('flow-route-row');
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Configuration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Plant flow' })).toBeInTheDocument();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Plant & equipment' })).toBeInTheDocument();
+    const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
+    expect(within(tabs).getByRole('link', { name: 'Plant flow' })).toHaveAttribute('aria-current', 'page');
+    expect(within(header).getByRole('button', { name: /Add route/ })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /scope/ })).toBeNull();
   });
 
-  it('routes card: framed, "Add route" and one help in its head, no toggletip', async () => {
+  it('routes card: framed, one help (the cover rule) in its head, no toggletip', async () => {
     show();
     await screen.findAllByTestId('flow-route-row');
     expect(routesCard()).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(within(routesCard()).getByRole('button', { name: /Add route/ })).toBeInTheDocument();
+    expect(within(routesCard()).queryByRole('button', { name: /Add route/ })).toBeNull();
     expect(within(routesCard()).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'About Routes' })).toBeNull();
   });
@@ -153,7 +156,8 @@ describe('page 48 · Plant flow', () => {
     expect(within(table).getByText('Signal')).toHaveAttribute('data-tone', 'neutral');
     expect(within(table).queryByText('manual')).toBeNull();
     const card = screen.getByTestId('buffer-levels-card');
-    expect(within(card).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
+    expect(within(card).queryByRole('button', { name: /^About this card:/ })).toBeNull();
+    expect(within(card).getByTestId('buffer-level-new')).toHaveTextContent('Record level');
   });
 
   it('phone: routes and levels stack, the route facts in lines', async () => {
@@ -176,14 +180,14 @@ describe('page 48 · Plant flow', () => {
     actAs('production_engineer');
     const { unmount } = show();
     await screen.findAllByTestId('flow-route-row');
-    expect(within(routesCard()).queryByRole('button', { name: /Add route/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add route/ })).toBeNull();
     expect(within(routesCard()).queryByRole('link', { name: 'Review and decide' })).toBeNull();
     expect(within(routesCard()).queryByRole('button', { name: 'Retire…' })).toBeNull();
-    expect(screen.getByRole('button', { name: /Record buffer level/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Record level/ })).toBeInTheDocument();
     unmount();
     actAs('quality_approver');
     show();
-    expect(screen.getByText('Your roles in this plant do not include Plant flow.')).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include Plant & equipment.')).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
   });
 });

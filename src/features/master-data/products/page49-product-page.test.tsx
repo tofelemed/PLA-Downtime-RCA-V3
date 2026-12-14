@@ -44,10 +44,11 @@ const show = (id: string) =>
     </QueryClientProvider>,
   );
 
-const band = () => screen.getByRole('group', { name: 'Product' });
-const details = async () => (await screen.findByRole('heading', { level: 2, name: 'Details' })).closest('section') as HTMLElement;
+const header = () => screen.getByRole('banner');
+const details = () => screen.getByTestId('product-details-card');
+const edit = async () => fireEvent.click(await screen.findByTestId('product-edit'));
 
-// Page 49 (owner D24): the object band, the framed Details card in titled parts, the organization product's words, legacy read-only (Ask 49.1)
+/** Owner 14 Dec 2026: "Plant & equipment › <product>", facts as label + value rows, Retire and Edit top right. */
 describe('page 49 · Product page', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
@@ -58,88 +59,77 @@ describe('page 49 · Product page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('band: the product field, its status and availability, the way back; h1 "Product"; the browser tab names it', async () => {
+  it('title: the parent link, the name, its status and availability badges; Retire and Edit top right; the browser tab names it', async () => {
     show('p1');
-    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Product' })).toHaveAttribute('placeholder', 'HDPE grade A · HD5502'));
-    const active = within(band()).getByText('Active');
-    expect(active).toHaveAttribute('data-tone', 'info');
-    expect(active.querySelector('svg')).not.toBeNull();
-    expect(within(band()).getByText('This plant only')).toHaveAttribute('data-tone', 'neutral');
-    // UI review 49.4: the two badges share one group centred on the field
-    const badges = within(band()).getByTestId('product-band-badges');
-    expect(badges).toHaveClass('self-center');
-    expect(badges).toContainElement(active);
-    expect(badges).toContainElement(within(band()).getByText('This plant only'));
-    const exit = within(band()).getByRole('link', { name: 'Products' });
-    expect(exit).toHaveAttribute('href', '/master-data/products');
-    expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: 'Product' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'HDPE grade A' })).toBeInTheDocument();
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant & equipment');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/products');
+    const badges = within(header()).getByTestId('product-badges');
+    expect(within(badges).getByText('Active')).toHaveAttribute('data-tone', 'info');
+    expect(within(badges).getByText('This plant only')).toHaveAttribute('data-tone', 'neutral');
+    expect(within(header()).getByRole('button', { name: 'Retire product' })).toBeInTheDocument();
+    expect(within(header()).getByTestId('product-edit')).toBeInTheDocument();
     expect(document.title).toContain('HDPE grade A · HD5502 · Product');
-    expect(screen.queryByText(/Available to:/)).toBeNull();
   });
 
-  it('details: framed, Retire and one help in its head, Identity only (no unit of measure or standard cost, 6.4c), 40 px, no plant field (UI review 49.2)', async () => {
+  it('details: framed, no help, the facts as rows (no unit of measure, standard cost or plant, 6.4c / UI review 49.2)', async () => {
     show('p1');
-    const card = await details();
-    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(within(card).getByRole('button', { name: 'Retire product' })).toBeInTheDocument();
-    expect(within(card).getAllByRole('button', { name: 'About this card: Details' })).toHaveLength(1);
-    const legends = Array.from(card.querySelectorAll('fieldset > legend')).map((legend) => legend.textContent);
-    expect(legends).toEqual(['Identity']);
-    expect(within(card).queryByText(/Legacy values|Standard cost/)).toBeNull();
-    expect(within(card).queryByLabelText(/Unit of measure/)).toBeNull();
-    for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-8');
-    expect(within(card).queryByRole('group', { name: 'Plant' })).toBeNull();
-    expect(within(card).queryByText('Marun › HDPE plant')).toBeNull();
+    const facts = await screen.findByTestId('product-facts');
+    expect(details()).toHaveClass('rounded-xl', 'border', 'bg-card');
+    expect(within(details()).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(within(facts).getByText('HD5502')).toHaveClass('font-mono');
+    expect(within(facts).getByText('Family').nextElementSibling).toHaveTextContent('Not set');
+    expect(within(details()).queryByText(/Legacy values|Standard cost|Unit of measure/)).toBeNull();
+    expect(within(details()).queryByText('Marun › HDPE plant')).toBeNull();
   });
 
-  it('an organization product has no Organization field (UI review 49.2) and, for writers, says changes reach every plant', async () => {
+  it('an organization product: one "!" saying changes reach every plant; a retired one does not say it', async () => {
     const { unmount } = show('ple1');
-    const card = await details();
-    expect(within(card).queryByRole('group', { name: 'Organization' })).toBeNull();
-    expect(within(card).queryByText('Marun (all plants)')).toBeNull();
-    expect(within(card).getByText('Changes apply to every plant of Marun.')).toBeInTheDocument();
+    await screen.findByTestId('product-facts');
+    expect(screen.getByTestId('product-notice')).toHaveAccessibleName('Changes apply to every plant of Marun.');
     unmount();
     show('ple2');
-    const retired = await details();
-    expect(within(retired).queryByText('Changes apply to every plant of Marun.')).toBeNull();
+    await screen.findByTestId('product-facts');
+    expect(screen.getByTestId('product-notice')).toHaveAccessibleName('Retired: restore the product to change it.');
+    expect(screen.queryByTestId('product-edit')).toBeNull();
   });
 
-  it('a name change PATCHes the name only', async () => {
+  it('Edit: the form (no legacy, unit or cost fields); a name change PATCHes the name only', async () => {
     show('p1');
-    const card = await details();
-    await waitFor(() => expect(within(card).getByLabelText(/^Name/)).toHaveValue('HDPE grade A'));
-    fireEvent.change(within(card).getByLabelText(/^Name/), { target: { value: 'HDPE grade A1' } });
-    fireEvent.click(within(card).getByRole('button', { name: 'Save changes' }));
+    await edit();
+    const form = within(details()).getByRole('form', { name: 'Edit product' });
+    expect(within(form).queryByText(/Legacy values|Standard cost|Unit of measure/)).toBeNull();
+    expect(within(form).getByLabelText(/^Name/)).toHaveValue('HDPE grade A');
+    fireEvent.change(within(form).getByLabelText(/^Name/), { target: { value: 'HDPE grade A1' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ name: 'HDPE grade A1' });
   });
 
   it('5.3a: an organization grade shows Family and, for writers, "Enabled at this plant"; switching it on PUTs the enablement', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     const { unmount } = show('ple1');
-    const card = await details();
-    await waitFor(() => expect(within(card).getByLabelText(/^Family/)).toHaveValue('HDPE pipe'));
-    expect(within(card).getByLabelText(/^Spec/)).toHaveValue('');
-    const toggle = within(card).getByRole('switch', { name: 'Enabled at this plant' });
+    const facts = await screen.findByTestId('product-facts');
+    expect(within(facts).getByText('HDPE pipe')).toBeInTheDocument();
+    const toggle = within(facts).getByRole('switch', { name: 'Enabled at this plant' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(toggle);
     await waitFor(() => expect(calls.some((call) => call.method === 'PUT' && call.url.pathname === '/api/v2/products/ple1/plant-enablement')).toBe(true));
     unmount();
     show('p1');
-    const plant = await details();
-    expect(within(plant).queryByRole('switch', { name: 'Enabled at this plant' })).toBeNull();
+    await screen.findByTestId('product-facts');
+    expect(screen.queryByRole('switch', { name: 'Enabled at this plant' })).toBeNull();
   });
 
-  it('loading keeps the band ("Loading product…"); a failed read shows Retry under it', async () => {
+  it('loading names the page "Product"; a failed read shows Retry', async () => {
     state.hold = true;
     const { unmount } = show('p1');
-    expect(within(band()).getByRole('combobox', { name: 'Product' })).toHaveAttribute('placeholder', 'Loading product…');
+    expect(screen.getByRole('heading', { level: 1, name: 'Product' })).toBeInTheDocument();
     unmount();
     state.hold = false;
     state.fail = true;
     show('p1');
     expect(await screen.findByRole('button', { name: /Retry/ })).toBeInTheDocument();
-    expect(band()).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Product' })).toBeInTheDocument();
   });
 });

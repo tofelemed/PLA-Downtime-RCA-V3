@@ -4,8 +4,7 @@ import { DataTable } from '@/features/ux-kit/data-table';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import type { MasterUnitView } from '../api/master-data-types';
-import { UNITS } from '../api/record-resource';
-import { usePrefetchRecord, useRecordPage } from '../api/use-record-queries';
+import type { useRecordPage } from '../api/use-record-queries';
 import type { ListFilters } from '../hooks/use-list-filters';
 import { unitColumns } from './unit-columns';
 import { useUnitLiveText } from './unit-live';
@@ -25,17 +24,16 @@ function emptyTextOf(filters: ListFilters): string {
 }
 
 /**
- * The units table (page 45 rulings 6–9): a row and its name open the unit with this list's address as the way back
- * (`?back=`); one stacked column below 640 px; the keyset pager of 20; the error with Retry, never the empty text.
+ * The units table (owner 14 Dec 2026, the shared table): the whole row opens the unit with this list's address as the way
+ * back (`?back=`); one stacked column below 640 px; the keyset pager of 20; the error with Retry, never the empty text.
  */
 export function UnitTable({ units, filters, sites }: UnitTableProps) {
   const navigate = useNavigate();
   const here = useCurrentAddress();
-  const prefetch = usePrefetchRecord(UNITS);
   const wide = useMediaQuery('(min-width: 640px)', true);
   const liveText = useUnitLiveText();
   const hrefOf = (unit: MasterUnitView) => withReturnTo(`/master-data/units/${unit.id}`, here);
-  const columns = unitColumns(wide, { showStatus: filters.status === 'all', sites, hrefOf, prefetch, liveText });
+  const columns = unitColumns(wide, { showStatus: filters.status === 'all', sites, liveText });
   return (
     <DataTable
       caption="Production units"
@@ -43,7 +41,7 @@ export function UnitTable({ units, filters, sites }: UnitTableProps) {
       rows={units.rows}
       getRowKey={(unit) => unit.id}
       onRowClick={(unit) => navigate(hrefOf(unit))}
-      rowsHaveLink
+      rowLabel={(unit) => `Open unit ${unit.name}`}
       pager={units.pager}
       status={units.status}
       empty={{ title: 'No units', text: emptyTextOf(filters) }}

@@ -1,118 +1,72 @@
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { DataState } from '@/features/ux-kit/data-state';
-import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { Section } from '@/features/ux-kit/page-layout';
+import { StepForm, useSteps } from '@/features/ux-kit/step-form';
 import type { MasterProductView } from '../api/master-data-types';
 import { PRODUCTS } from '../api/record-resource';
-import { useRecordDetail } from '../api/use-record-queries';
-import { LifecycleActions } from '../components/lifecycle-actions';
-import { MasterDataLayout } from '../components/master-data-layout';
+import type { RecordListLink } from '../hooks/record-save-result';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { useRecordBack } from '../hooks/use-record-back';
-import { useRecordEditor } from '../hooks/use-record-editor';
-import type { RecordListLink } from '../hooks/record-save-result';
-import { changedFields } from '../model/changed-fields';
-import { PlantEnablementSwitch } from './plant-enablement-switch';
-import { ProductBand } from './product-band';
-import { ProductForm } from './product-form';
-import { productChangeOf, productCreateOf, productDraftOf, validateProduct, type ProductChangeBody, type ProductCreateBody, type ProductDraft } from './product-form-model';
-import { productDetailsHelp } from './product-help';
-import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { refusedOutcome, stepOfFields, useCreatedOutcome } from '../plant-equipment/create-outcome';
+import { PlantEquipmentRecordPage, recordParentOf } from '../plant-equipment/plant-equipment-page';
+import { useStepCreate } from '../plant-equipment/use-step-create';
+import { PRODUCT_STEP_FIELDS, productCreateSteps } from './product-create-steps';
+import { productCreateOf, productDraftOf, validateProduct, type ProductCreateBody, type ProductDraft } from './product-form-model';
+import { ProductRecord } from './product-record';
 
 const LIST = { to: '/master-data/products', label: 'Products' };
-const EYEBROW = 'Configuration';
-
-interface ProductEditorProps {
-  product: MasterProductView | null;
-  back: RecordListLink;
-  /** hears whether the form holds unsaved edits (the band asks before opening another product) */
-  onDirtyChange?: (dirty: boolean) => void;
-}
-
-function ProductEditor({ product, back, onDirtyChange }: ProductEditorProps) {
-  const canWrite = useMasterDataWriter();
-  const editor = useRecordEditor<ProductDraft, MasterProductView, ProductCreateBody, Partial<ProductChangeBody>>({
-    source: PRODUCTS,
-    record: product,
-    initial: productDraftOf(product),
-    validate: validateProduct,
-    toCreate: productCreateOf,
-    toChange: (draft, stored) => changedFields(productChangeOf(draft), stored),
-    kind: 'Product',
-    detailPath: (id) => `/master-data/products/${id}`,
-    list: back,
-  });
-  useEffect(() => onDirtyChange?.(editor.dirty), [editor.dirty, onDirtyChange]);
-  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
-  return (
-    <div className="space-y-4">
-      {editor.alert}
-      <ProductForm
-        draft={editor.draft}
-        errors={editor.errors}
-        onChange={editor.patch}
-        onSave={() => void editor.save()}
-        saving={editor.saving}
-        dirty={editor.dirty}
-        isNew={product === null}
-        readOnly={!canWrite || product?.isActive === false}
-      />
-      {editor.dialog}
-    </div>
-  );
-}
-
-/** The Details card with Retire / Restore in its head (ruling 7). */
-function ProductDetails({ product, back, onDirtyChange }: { product: MasterProductView; back: RecordListLink; onDirtyChange: (dirty: boolean) => void }) {
-  const canWrite = useMasterDataWriter();
-  const shared = product.availability === 'organization';
-  const lifecycle = canWrite ? (
-    <LifecycleActions
-      source={PRODUCTS}
-      id={product.id}
-      retired={!product.isActive}
-      kind="product"
-      name={product.name}
-      retireNote={`Profiles, plans and periods keep this product; it can no longer be chosen for new records${shared ? ' in any plant of the organization' : ''}.`}
-    />
-  ) : undefined;
-  return (
-    <Section framed title="Details" actions={lifecycle} help={productDetailsHelp({ shared, isNew: false })}>
-      <div className="space-y-4">
-        {canWrite && shared && <PlantEnablementSwitch product={product} />}
-        <ProductEditor product={product} back={back} onDirtyChange={onDirtyChange} />
-      </div>
-    </Section>
-  );
-}
+const productPath = (id: string) => `/master-data/products/${id}`;
 
 /**
- * `/master-data/products/new` and `/master-data/products/:productId` (page 49): the eyebrow and "Product" / "Create
- * product"; the object band naming the product (not on /new); the framed Details card.
+ * `/master-data/products/new` (owner 14 Dec 2026): a step form — identity, who can use it (none preselected, Ask 49.2),
+ * description and spec, review — then the success screen (View product, the next setup page, Add another, the way back)
+ * or the failure screen. The body is the create body as before.
  */
+function NewProductForm({ back }: { back: RecordListLink }) {
+  const navigate = useNavigate();
+  const form = useStepCreate<ProductDraft, MasterProductView, ProductCreateBody>({ source: PRODUCTS, initial: productDraftOf(null), validate: validateProduct, toCreate: productCreateOf });
+  const steps = productCreateSteps(form);
+  const state = useSteps(steps.length);
+  const addAnother = () => {
+    form.addAnother();
+    state.goTo(0);
+  };
+  const backToForm = () => {
+    form.clearFailure();
+    state.goTo(stepOfFields(PRODUCT_STEP_FIELDS, steps.map((step) => step.key), form.errors));
+  };
+  const created = useCreatedOutcome({ source: PRODUCTS, kind: 'Product', created: form.created, detailPath: productPath, list: back, onAddAnother: addAnother });
+  const cancel = async () => {
+    if (await form.confirmLeave()) navigate(back.to);
+  };
+  return (
+    <StepForm
+      testId="product-form"
+      steps={steps}
+      state={state}
+      submitLabel="Create product"
+      onSubmit={() => void form.save()}
+      submitting={form.saving}
+      onCancel={() => void cancel()}
+      outcome={created ?? refusedOutcome(form.failure, 'Product', backToForm)}
+    />
+  );
+}
+
+/** "Plant & equipment › New product" for master-data writers; anyone else who opens the address reads why not. */
+function NewProductPage({ back, parent }: { back: RecordListLink; parent: RecordListLink }) {
+  const canWrite = useMasterDataWriter();
+  return (
+    <PlantEquipmentRecordPage title="New product" parent={parent} alsoAllowed={canWrite}>
+      {canWrite ? <NewProductForm back={back} /> : <DataState state="no-permission" detail="Your roles in this plant read products; master-data writers add them." />}
+    </PlantEquipmentRecordPage>
+  );
+}
+
+/** `/master-data/products/new` and `/master-data/products/:productId` (Configuration › Plant & equipment). */
 export function ProductDetailPage() {
   const { productId } = useParams<{ productId: string }>();
-  const canWrite = useMasterDataWriter();
-  const query = useRecordDetail<MasterProductView>(PRODUCTS, productId ?? null);
-  const product = query.data ?? null;
   const back = useRecordBack(LIST, []);
-  const [dirty, setDirty] = useState(false);
-  if (!productId) {
-    return (
-      <MasterDataLayout title="Create product" eyebrow={EYEBROW} alsoAllowed={canWrite}>
-        <Section framed title="Details" help={productDetailsHelp({ shared: false, isNew: true })}>
-          <ProductEditor product={null} back={back} />
-        </Section>
-      </MasterDataLayout>
-    );
-  }
-  const tabTitle = product ? `${codeNameLabel(product)} · Product` : 'Product';
-  const body = product ? <ProductDetails key={product.id} product={product} back={back} onDirtyChange={setDirty} /> : null;
-  return (
-    <MasterDataLayout title="Product" eyebrow={EYEBROW} alsoAllowed={canWrite} tabTitle={tabTitle}>
-      <ProductBand product={product} back={back} failed={query.isError} dirty={dirty} />
-      {body ?? (query.isError ? <FriendlyErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : <DataState state="loading" />)}
-    </MasterDataLayout>
-  );
+  const parent = recordParentOf(back, LIST);
+  if (!productId) return <NewProductPage back={back} parent={parent} />;
+  return <ProductRecord productId={productId} back={back} parent={parent} />;
 }

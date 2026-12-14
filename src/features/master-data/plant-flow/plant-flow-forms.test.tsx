@@ -112,7 +112,11 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     expect(screen.getByText('Enter the time as HH:MM (24-hour).')).toBeInTheDocument();
     expect(posts).toBe(0);
     fireEvent.change(time, { target: { value: '06:00' } });
-    await userEvent.keyboard('{Enter}');
+    // a taken time lets Enter through; the browser's implicit submission then presses the form's default button, the
+    // footer's "Record level" (form-associated through `form=`, owner 14 Dec 2026), which user-event cannot see outside the form
+    expect(fireEvent.keyDown(time, { key: 'Enter' })).toBe(true);
+    expect(screen.getByRole('button', { name: 'Record level' })).toHaveAttribute('form', 'buffer-level-form');
+    fireEvent.submit(screen.getByTestId('buffer-level-form'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Buffer level recorded' }));
     expect(posts).toBe(1);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -130,13 +134,13 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('Buffer levels: the table first, "Record buffer level" in the section header opens the dialog', async () => {
+  it('Buffer levels: the table first, "Record level" in the card head opens the dialog', async () => {
     reply = (call) => (call.method === 'GET' ? jsonResponse(200, { items: [LEVEL], nextCursor: null }) : undefined);
     const refs = { timezone: TZ, unitName: (id: string) => (id === 'u1' ? 'Reactor' : 'Extruder') } as unknown as Parameters<typeof BufferLevelsSection>[0]['refs'];
     wrap(<BufferLevelsSection refs={refs} bufferOptions={BUFFERS} canWrite />);
     expect(await screen.findByRole('table', { name: 'Buffer levels' })).toBeTruthy();
     expect(screen.queryByTestId('buffer-level-form')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Record buffer level' }));
+    fireEvent.click(screen.getByTestId('buffer-level-new'));
     expect(await screen.findByTestId('buffer-level-form')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByTestId('buffer-level-form')).toBeNull());
@@ -146,20 +150,20 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     reply = () => jsonResponse(200, { items: [], nextCursor: null });
     const refs = { timezone: TZ, unitName: () => '' } as unknown as Parameters<typeof BufferLevelsSection>[0]['refs'];
     const { unmount } = wrap(<BufferLevelsSection refs={refs} bufferOptions={[]} canWrite />);
-    expect(screen.getByRole('button', { name: 'Record buffer level' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Record level' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByTestId('disabled-reason').textContent).toBe('Approve a route with a buffer first.');
     unmount();
     wrap(<BufferLevelsSection refs={refs} bufferOptions={BUFFERS} canWrite={false} />);
-    expect(screen.queryByRole('button', { name: 'Record buffer level' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Record level' })).toBeNull();
   });
 
-  // page 48 ruling 21: titled parts at 40 px; the title's ⓘ became one line above the buttons
-  it('Add route dialog: no toggletip, the draft line above the buttons, focus in "From unit", 40 px, Cancel then primary, Esc closes', async () => {
+  // page 48 ruling 21, owner 14 Dec 2026: the dialog on DialogShell; the draft rule is the head's subtitle
+  it('Add route dialog: no toggletip, the draft rule under the title, focus in "From unit", 40 px, Cancel then primary, Esc closes', async () => {
     const onDone = vi.fn();
     wrap(<FlowRouteDialog unitOptions={UNITS} timezone={TZ} onDone={onDone} />);
     const dialog = screen.getByRole('dialog', { name: 'Add route' });
     expect(within(dialog).queryByRole('button', { name: 'About Add route' })).toBeNull();
-    expect(within(dialog).getByText('Saved as a draft: a manager approver other than you approves it before stops propagate along it.')).toBeTruthy();
+    expect(within(dialog).getByText('A draft until a manager approver other than you approves it')).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(FROM)));
     expect(screen.getByTestId('flow-route-form')).not.toHaveClass('[&_input]:h-9');
     expect(within(dialog).getAllByRole('button').filter((b) => /^(Cancel|Add draft route)$/.test(b.textContent ?? '')).map((b) => b.textContent)).toEqual(['Cancel', 'Add draft route']);
@@ -168,11 +172,11 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
   });
 
   // page 48 ruling 22: the ⓘ sentence lives in the Buffer levels card help
-  it('Record buffer level dialog: no toggletip, 560 px, focus in "Buffer", Esc closes', async () => {
+  it('Record buffer level dialog: no toggletip, the small DialogShell (480 px), focus in "Buffer", Esc closes', async () => {
     const onClose = vi.fn();
     wrap(<BufferLevelDialog bufferOptions={BUFFERS} timezone={TZ} onClose={onClose} />);
     const dialog = screen.getByRole('dialog', { name: 'Record buffer level' });
-    expect(dialog).toHaveClass('sm:max-w-[560px]');
+    expect(dialog).toHaveClass('max-w-[480px]');
     expect(within(dialog).queryByText(/within 24 h/)).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'About Record buffer level' })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(bufferSelect()));
@@ -180,25 +184,26 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('Buffer levels: a report-look card with the rule in its one help, read time without the zone', async () => {
+  it('Buffer levels: a report-look card without a help (the 24 h rule is in the Routes help), read time without the zone', async () => {
     reply = (call) => (call.method === 'GET' ? jsonResponse(200, { items: [LEVEL], nextCursor: null }) : undefined);
     const refs = { timezone: TZ, unitName: (id: string) => (id === 'u1' ? 'Reactor' : 'Extruder') } as unknown as Parameters<typeof BufferLevelsSection>[0]['refs'];
     wrap(<BufferLevelsSection refs={refs} bufferOptions={BUFFERS} canWrite />);
     const table = await screen.findByRole('table', { name: 'Buffer levels' });
     expect(screen.getByTestId('buffer-levels-card')).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     expect(screen.queryByText(/replaces the configured usable inventory/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Buffer levels' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'About this card: Buffer levels' })).toBeNull();
     await waitFor(() => expect(within(table).getByText(/06:00/)).toBeTruthy());
     expect(table.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
   });
 
-  it('Plant flow page: no header description; Routes card with its one help, own empty message and Add route at 40 px', async () => {
+  it('Plant flow page: no header description; Routes card with its one help and own empty message; Add route top right', async () => {
     wrap(<PlantFlowPage />);
     expect(await screen.findByText('Without routes no stop propagates between units: each unit counts its own losses only.')).toBeTruthy();
     expect(screen.queryByText(/a stop upstream uses the buffer's cover/)).toBeNull();
     const routes = screen.getByTestId('flow-routes-card');
     expect(within(routes).getByRole('button', { name: 'About this card: Routes' })).toBeTruthy();
-    expect(within(routes).getByTestId('flow-route-new')).not.toHaveClass('h-9');
+    expect(within(routes).queryByTestId('flow-route-new')).toBeNull();
+    expect(within(screen.getByRole('banner')).getByTestId('flow-route-new')).not.toHaveClass('h-9');
   });
 
   // page 48 Ask 48.2: a draft is decided on its approval page; approved routes keep Retire here

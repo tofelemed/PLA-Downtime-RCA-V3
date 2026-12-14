@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -32,12 +32,13 @@ const show = () =>
     </QueryClientProvider>,
   );
 
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 const fillIdentity = () => {
   fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'HDPE grade C' } });
   fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'HD7000' } });
 };
 
-// Page 49 (owner D24): no band; Identity · Description · Available to; no preselected availability (Ask 49.2); no legacy part (Ask 49.1)
+/** Owner 14 Dec 2026: "Plant & equipment › New product", a step form; no preselected availability (Ask 49.2), no legacy part (Ask 49.1). */
 describe('page 49 · New product', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
@@ -48,45 +49,48 @@ describe('page 49 · New product', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('no band; parts Identity · Available to, no Legacy values; neither choice made', () => {
+  it('title and steps Identity · Available to · Description · Review; the plant first; no legacy, unit or cost fields', () => {
     show();
-    expect(screen.getByRole('heading', { level: 1, name: 'Create product' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Product' })).toBeNull();
-    const form = screen.getByRole('form', { name: 'Create product' });
-    const legends = Array.from(form.querySelectorAll('fieldset > legend')).map((legend) => legend.textContent);
-    expect(legends).toEqual(['Identity', 'Available to']);
+    expect(screen.getByRole('heading', { level: 1, name: 'New product' })).toBeInTheDocument();
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant & equipment');
+    for (const step of ['Identity', 'Available to', 'Description', 'Review']) expect(screen.getAllByText(step).length).toBeGreaterThan(0);
     expect(screen.queryByText('Legacy values')).toBeNull();
     // 6.4c: the quantity unit is set on each profile, costs in the valuation rates
     expect(screen.queryByLabelText(/Unit of measure|Standard cost/)).toBeNull();
-    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
-    // UI review 49.2: Create keeps its Plant field first, since it chooses the acting plant
-    const identity = form.querySelector('fieldset') as HTMLElement;
-    expect(identity.querySelector('label')).toHaveTextContent('Plant');
+    const fields = screen.getAllByRole('combobox').concat(screen.getAllByRole('textbox'));
+    const first = fields.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))[0];
+    expect(first).toHaveAttribute('id', 'acting-plant');
   });
 
-  it('submitting without a choice marks the part and posts nothing', async () => {
+  it('neither choice made: Next waits on "Available to", saying why, and nothing is posted', async () => {
     show();
     fillIdentity();
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-    const part = screen.getByRole('radiogroup', { name: 'Available to' });
-    expect(await within(screen.getByRole('form', { name: 'Create product' })).findByText('Choose who can use the product.')).toBeInTheDocument();
-    expect(part).toHaveAttribute('aria-invalid', 'true');
+    next();
+    const part = await screen.findByRole('radiogroup', { name: 'Available to' });
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+    expect(part).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByText('Choose who can use the product.')).toBeInTheDocument();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
-  it('"This plant only" and Create post the choice and no standard cost; the result dialog is unchanged', async () => {
+  it('"This plant only" and Create post the choice and no standard cost, then the success screen', async () => {
     show();
     fillIdentity();
-    fireEvent.click(screen.getByRole('radio', { name: /This plant only/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    next();
+    fireEvent.click(await screen.findByRole('radio', { name: /This plant only/ }));
+    next();
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
+    next();
+    expect(screen.getByTestId('product-review')).toHaveTextContent('This plant only');
+    fireEvent.click(screen.getByRole('button', { name: 'Create product' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     const body = calls.find((call) => call.method === 'POST')?.body ?? {};
     expect(body).toMatchObject({ availability: 'plant', code: 'HD7000', name: 'HDPE grade C' });
     expect(Object.keys(body).sort()).toEqual(['availability', 'code', 'description', 'family', 'name', 'spec']);
-    const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('Product created')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'View product' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Add another' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Back to Products' })).toBeInTheDocument();
+    expect(await screen.findByTestId('step-result-success')).toHaveTextContent('Product created');
+    expect(screen.getByRole('link', { name: 'View product' })).toHaveAttribute('href', '/master-data/products/p9');
+    expect(screen.getByRole('button', { name: 'Add another' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Products' })).toHaveAttribute('href', '/master-data/products');
   });
 });

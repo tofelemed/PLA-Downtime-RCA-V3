@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { errorBody, jsonResponse, listPage, stubV2Fetch } from '@/test/v2-fetch';
 
@@ -30,10 +30,15 @@ function viewport(width: number) {
   }));
 }
 
+function Location() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}{location.search}</output>;
+}
 const show = (path = '/master-data/assets') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
+        <Location />
         <AssetsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -41,7 +46,7 @@ const show = (path = '/master-data/assets') =>
 
 const headers = () => within(screen.getByRole('table', { name: 'Assets' })).getAllByRole('columnheader').map((cell) => cell.textContent);
 
-// Page 47 (owner D24): eyebrow header, the list band, one framed card, cell looks, stacked rows, Ask 47.2 roles
+/** Owner 14 Dec 2026: Configuration › Plant & equipment › Assets; four filters in one row on the left; one card. */
 describe('page 47 · Assets list', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -56,60 +61,61 @@ describe('page 47 · Assets list', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and the title, no breadcrumb, no header action', async () => {
-    show();
+  it('header: the eyebrow and "Plant & equipment", the Assets tab current, "New asset" top right keeping the unit', async () => {
+    show('/master-data/assets?unitId=u1');
     await screen.findByText('Main drive and gearbox');
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Configuration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Assets' })).toBeInTheDocument();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Plant & equipment' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(within(header).queryByRole('link', { name: /Add asset/ })).toBeNull();
+    const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
+    expect(within(tabs).getByRole('link', { name: 'Assets' })).toHaveAttribute('aria-current', 'page');
+    expect(within(header).getByRole('link', { name: /New asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
   });
 
-  it('band: Unit, search, Status and Sort without visible labels; choosing a unit drops the Unit column', async () => {
+  it('filters: search first, then Unit, Status and Sort, unlabelled, in one row before the card; choosing a unit drops the Unit column', async () => {
     show();
     await screen.findByText('Main drive and gearbox');
-    const band = screen.getByRole('group', { name: 'Assets scope' });
-    expect(band.compareDocumentPosition(screen.getByRole('table', { name: 'Assets' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(band).getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', 'All units');
-    expect((within(band).getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Active');
-    expect((within(band).getByRole('combobox', { name: 'Sort' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Code (A–Z)');
-    expect(within(band).getByRole('searchbox', { name: 'Search assets' })).toBeInTheDocument();
+    const row = screen.getByRole('group', { name: 'Assets filters' });
+    expect(row.compareDocumentPosition(screen.getByTestId('assets-card')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const search = within(row).getByRole('searchbox', { name: 'Search assets' });
+    const unit = within(row).getByRole('combobox', { name: 'Unit' });
+    expect(search.compareDocumentPosition(unit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(unit).toHaveAttribute('placeholder', 'All units');
+    expect(within(row).getByRole('combobox', { name: 'Status' })).toHaveDisplayValue('Active');
+    expect(within(row).getByRole('combobox', { name: 'Sort' })).toHaveDisplayValue('Code (A–Z)');
     for (const word of ['Unit', 'Search', 'Status', 'Sort']) expect(screen.queryByText(word, { selector: 'label:not(.sr-only)' })).toBeNull();
-    // UI review 47.4: the four controls fit one line from 1000 px (unit w-56, search sm:w-60, Status sm:w-48)
-    expect(within(band).getByRole('combobox', { name: 'Unit' }).closest('.w-56')).not.toBeNull();
-    expect(within(band).getByRole('searchbox', { name: 'Search assets' }).closest('[class~="sm:w-60"]')).not.toBeNull();
-    expect(band.querySelector('[class~="sm:w-72"]')).toBeNull();
     expect(headers()).toContain('Unit');
-    fireEvent.click(within(band).getByRole('button', { name: 'Open the unit list' }));
-    fireEvent.click(await within(band).findByRole('option', { name: 'HDPE Extruder 1 · Extruder1' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Open the unit list' }));
+    fireEvent.click(await within(row).findByRole('option', { name: 'HDPE Extruder 1 · Extruder1' }));
     await waitFor(() => expect(headers()).not.toContain('Unit'));
   });
 
-  it('card: framed, titleless on screen, "Add asset" and one help button in its head', async () => {
-    show('/master-data/assets?unitId=u1');
+  it('card: framed, titleless on screen, no help', async () => {
+    show();
     await screen.findByText('Main drive and gearbox');
     const card = screen.getByTestId('assets-card');
     expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Assets' })).toHaveClass('sr-only');
-    expect(within(card).getAllByRole('button', { name: 'About this card: Assets' })).toHaveLength(1);
-    expect(within(card).getByRole('link', { name: /Add asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
-    // UI review 47.7: the help says where the critical list is set, and quotes no policy value
-    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Assets' }));
-    const help = screen.getByRole('dialog');
-    expect(help).toHaveTextContent('The RCA trigger policy treats the criticalities it names as critical and halves their production limits; RCA policy lists them.');
-    expect(help).not.toHaveTextContent('“critical”');
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
-  it('cells: the code in the identifier style, criticality a neutral badge, "Not set" for a missing type or criticality', async () => {
+  it('cells: the code in the identifier style, the name plain, criticality a neutral badge, "Not set" for a missing type or criticality', async () => {
     show();
     const code = await screen.findByText('EXT1-Main');
     expect(code).toHaveClass('font-mono');
     const table = screen.getByRole('table', { name: 'Assets' });
+    expect(within(table).queryByRole('link')).toBeNull();
     expect(within(table).getAllByText('High')[0]).toHaveAttribute('data-tone', 'neutral');
     const unrated = within(table).getByText('Standby feed pump').closest('tr') as HTMLElement;
     expect(within(unrated).getAllByText('Not set')).toHaveLength(2);
     expect(within(table).queryByText('—')).toBeNull();
+  });
+
+  it('the whole row opens the asset', async () => {
+    show();
+    fireEvent.click(await screen.findByText('Main drive and gearbox'));
+    expect(screen.getByTestId('location')).toHaveTextContent('/master-data/assets/a1');
   });
 
   it('status column: shown with "Active and retired", Active in the info tone with its glyph, Retired neutral', async () => {
@@ -123,16 +129,14 @@ describe('page 47 · Assets list', () => {
     expect(active.querySelector('svg.lucide-info')).not.toBeNull();
   });
 
-  it('phone: one stacked column per asset; the band folds into one button', async () => {
+  it('phone: one stacked column per asset', async () => {
     viewport(390);
     show();
-    await screen.findByText(/Main drive and gearbox/);
+    const first = (await screen.findAllByTestId('asset-stacked'))[0];
     expect(headers()).toHaveLength(1);
-    const first = screen.getAllByTestId('asset-stacked')[0];
-    expect(within(first).getByRole('link', { name: 'Main drive and gearbox · EXT1-Main' })).toBeInTheDocument();
+    expect(first).toHaveTextContent('Main drive and gearbox · EXT1-Main');
     await waitFor(() => expect(first).toHaveTextContent('HDPE Extruder 1 · Equipment'));
     expect(within(first).getByText('High')).toHaveAttribute('data-tone', 'neutral');
-    expect(screen.getByRole('button', { name: 'Assets scope: All units · Active · Code (A–Z)' })).toBeInTheDocument();
   });
 
   it('error: a failed request shows Retry, never the empty text', async () => {
@@ -147,12 +151,12 @@ describe('page 47 · Assets list', () => {
     actAs('manager_approver');
     const { unmount } = show();
     await screen.findByText('Main drive and gearbox');
-    expect(screen.getByRole('link', { name: /Add asset/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /New asset/ })).toBeInTheDocument();
     unmount();
     for (const role of ['reliability_engineer', 'operator']) {
       actAs(role);
       const view = show();
-      expect(screen.getByText('Your roles in this plant do not include Assets.')).toBeInTheDocument();
+      expect(screen.getByText('Your roles in this plant do not include Plant & equipment.')).toBeInTheDocument();
       expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
       view.unmount();
     }

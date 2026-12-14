@@ -1,12 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useApprovedFlowRoutes, useFlowRoutes } from '@/api/v2/queries/plant-model';
 import type { BufferLevelView, FlowRouteView } from '@/api/v2/types/plant-model';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { usePlanningRefs, type PlanningRefs } from '@/features/plans-profiles-calendars/hooks/use-planning-refs';
+import { Button } from '@/features/ux-kit/controls/button';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
 import { infiniteListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
-import { MasterDataLayout } from '../components/master-data-layout';
+import { ActionIcon } from '@/lib/icons';
+import { PlantEquipmentPage } from '../plant-equipment/plant-equipment-page';
 import { BufferLevelsSection } from './buffer-levels-section';
+import { FlowRouteDialog } from './flow-route-dialog';
 import { FlowRoutesSection } from './flow-routes-section';
 import { routeKeyOf, type BufferOption } from './plant-flow-form-model';
 
@@ -29,10 +33,26 @@ function useApprovedBuffers(refs: PlanningRefs) {
   }, [approved.items, refs]);
 }
 
+const ADD_REASON_ID = 'flow-route-new-reason';
+
+/** "Add route" top right (primary, route writers); the dialog converts typed plant-local times, so it waits for the plant zone (1.9 review fix 10). */
+function AddRoute({ loading, onOpen }: { loading: boolean; onOpen: () => void }) {
+  return (
+    <>
+      <DisabledReason id={ADD_REASON_ID} reason={loading ? 'Loading the plant time zone…' : null} />
+      <Button type="button" onClick={onOpen} disabled={loading} aria-describedby={loading ? ADD_REASON_ID : undefined} data-testid="flow-route-new">
+        <ActionIcon.add aria-hidden="true" />
+        Add route
+      </Button>
+    </>
+  );
+}
+
 /**
- * `/master-data/plant-flow` (SME E2, page 48): the plant's material-flow map — which unit feeds which, through which
- * buffer — and recorded buffer levels. An upstream stop first consumes the buffer's cover; only the rest starves the
- * downstream unit, charged to the upstream stop (all computed by the server). Route writers add drafts, manager approvers
+ * `/master-data/plant-flow` (SME E2, page 48; Configuration › Plant & equipment › Plant flow, owner 14 Dec 2026): the
+ * plant's material-flow map — which unit feeds which, through which buffer — and recorded buffer levels, two cards one
+ * under the other. An upstream stop first consumes the buffer's cover; only the rest starves the downstream unit, charged
+ * to the upstream stop (all computed by the server). Route writers add drafts ("Add route" top right), manager approvers
  * decide them on the approval page; period writers read the routes and record levels (Ask 48.3).
  */
 export function PlantFlowPage() {
@@ -42,10 +62,13 @@ export function PlantFlowPage() {
   const routes = useFlowRoutes(anchor.focus);
   useSeekAnchor(anchor, infiniteListState(routes.query));
   const buffers = useApprovedBuffers(refs);
+  const [adding, setAdding] = useState(false);
+  const action = canWriteProfiles ? <AddRoute loading={refs.loading} onOpen={() => setAdding(true)} /> : undefined;
   return (
-    <MasterDataLayout title="Plant flow" eyebrow="Configuration" alsoAllowed={canWriteProfiles || canWritePeriods}>
-      <FlowRoutesSection refs={refs} routes={routes} anchor={anchor} canWrite={canWriteProfiles} />
+    <PlantEquipmentPage alsoAllowed={canWriteProfiles || canWritePeriods} actions={action}>
+      <FlowRoutesSection refs={refs} routes={routes} anchor={anchor} />
       <BufferLevelsSection refs={refs} bufferOptions={buffers.options} bufferNameOf={buffers.nameOf} canWrite={canWritePeriods} />
-    </MasterDataLayout>
+      {adding && <FlowRouteDialog unitOptions={refs.unitOptions} timezone={refs.timezone} onDone={() => setAdding(false)} />}
+    </PlantEquipmentPage>
   );
 }
