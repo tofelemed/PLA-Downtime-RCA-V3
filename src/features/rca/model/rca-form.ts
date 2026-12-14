@@ -97,6 +97,19 @@ export function buildCreateBody(form: RcaCaseForm, timeZone: string): RcaCaseBod
   return { ...buildDefinitionPatch(form, timeZone), title: form.title.trim(), status, templateId: form.templateId };
 }
 
+/** A new investigation's form (owner P03 D11): the priority starts unset ("Not set"), never a preset Medium. */
+export type NewCaseForm = Omit<RcaCaseForm, 'priority'> & { priority: RcaPriority | null };
+
+export function newCaseForm(unitId: string | null): NewCaseForm {
+  return { ...emptyCaseForm(unitId), priority: null };
+}
+
+/** POST body of a new investigation: as `buildCreateBody`, with an unset priority sent as null so the server stores none. */
+export function buildNewCaseBody(form: NewCaseForm, timeZone: string): RcaCaseBody {
+  const status = START_STATUSES.includes(form.status) ? form.status : 'Draft';
+  return { ...buildDefinitionPatch(form, timeZone), title: form.title.trim(), status, templateId: form.templateId, priority: form.priority };
+}
+
 /** A new item with a local id (ids are client labels; the server keeps them as given). */
 export function newItemId(prefix: string, existing: readonly { id: string }[]): string {
   const used = new Set(existing.map((item) => item.id));

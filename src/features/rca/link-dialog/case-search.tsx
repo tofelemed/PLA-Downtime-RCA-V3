@@ -49,10 +49,16 @@ function searchFilters(context: SearchContext, toggles: SearchToggles, q: string
   };
 }
 
-/** §16.2 existing-case search: by asset, reason and time window of linked events, and title — on the server. */
+/** Open investigations first, closed ones after, each group in the server's order (owner P03 D4; client only). */
+const openFirst = (items: readonly RcaCaseSummaryView[]) => [...items.filter((item) => item.status !== 'Closed'), ...items.filter((item) => item.status === 'Closed')];
+
+/**
+ * §16.2 existing-case search: by asset, reason and time window of linked events, and title — on the server. "Same reason"
+ * starts ticked when the event is coded (owner P03 D4).
+ */
 export function CaseSearch({ context, selectedId, onSelect }: CaseSearchProps) {
   const [byAsset, setByAsset] = useState(Boolean(context.assetId));
-  const [byReason, setByReason] = useState(false);
+  const [byReason, setByReason] = useState(Boolean(context.reasonCodeId));
   const [byWindow, setByWindow] = useState(false);
   const [q, setQ] = useState('');
   const cases = useRcaCases(searchFilters(context, { byAsset, byReason, byWindow }, q));
@@ -67,7 +73,7 @@ export function CaseSearch({ context, selectedId, onSelect }: CaseSearchProps) {
       <DebouncedSearchInput label="Search investigation titles" value={q} onChange={(text) => setQ(text.trim())} />
       <DataState state={dataStateOf(cases, { isEmpty: cases.items.length === 0 })} error={cases.error} detail="No investigation matches.">
         <ul className="divide-y rounded border" role="listbox" aria-label="Existing investigations">
-          {cases.items.map((item) => (
+          {openFirst(cases.items).map((item) => (
             <CaseOption key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} />
           ))}
         </ul>

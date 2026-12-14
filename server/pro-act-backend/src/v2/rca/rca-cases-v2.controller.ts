@@ -47,6 +47,7 @@ import { RCA_WRITERS } from '../../rca-case/rca-scope';
 import { ListResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import {
+  RcaCaseSummaryQueryDto,
   RcaCaseTransitionV2Dto,
   RcaCaseV2CreateDto,
   RcaCaseV2ListQueryDto,
@@ -92,9 +93,14 @@ export class RcaCasesV2Controller {
   @ApiOperation({
     summary:
       'Counts of the cases of your scope: by status, open, overdue, open critical, overdue actions and pending effectiveness checks',
+    description:
+      'Optional unitId: the counts of that unit only (the RCA list follows the header unit).',
   })
-  summary(@Ctx() ctx: RequestContext): Promise<RcaCaseSummaryV2View> {
-    return this.commands.summary(ctx);
+  summary(
+    @Ctx() ctx: RequestContext,
+    @Query() query: RcaCaseSummaryQueryDto,
+  ): Promise<RcaCaseSummaryV2View> {
+    return this.commands.summary(ctx, query.unitId ?? null);
   }
 
   @Get('evidence-options')

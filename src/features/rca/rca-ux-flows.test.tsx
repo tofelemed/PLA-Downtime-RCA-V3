@@ -10,7 +10,7 @@ import { CaseWorkspaceContext } from './case/case-context';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { EventCaseSection } = await import('./pages/event-case-section');
+const { NewCasePage } = await import('./pages/new-case-page');
 const { FiveWhyTool } = await import('./case/analysis/tools/five-why/five-why-tool');
 const { FaultTreeTool } = await import('./case/analysis/tools/fault-tree/fault-tree-tool');
 const { ActionRow } = await import('./actions/action-row');
@@ -73,15 +73,21 @@ describe('RCA UX remediation flows (U1)', () => {
       if (path.endsWith('/assets')) return json(200, list([{ id: 'a1', name: 'Extruder E-1', retiredAt: null }]));
       return json(200, path.endsWith('/similar') ? [] : list([]));
     };
-    wrap(<EventCaseSection eventId="e1" />);
-    // page 20 ruling 2: the band states the stop once; its reason is the evidence package's Cause, not repeated here
-    const card = await screen.findByRole('group', { name: 'Stop being investigated' });
-    expect(card).toHaveAttribute('data-testid', 'event-header-card');
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/rca/new?eventId=e1']}>
+          <NewCasePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    // owner P03 D10 step 1: the event as labels; its reason is the evidence package's Cause, not repeated there
+    const card = await screen.findByTestId('event-labels');
     expect(card.textContent).toContain('Unit 100');
     expect(card.textContent).toContain('Extruder E-1');
     expect(card.textContent).not.toContain('Die plate blockage');
     expect(screen.getByTestId('evidence-package').textContent).toContain('Die plate blockage');
     expect(screen.getByTestId('event-header-time').textContent).toContain('– ongoing');
+    fireEvent.click(screen.getByTestId('start-steps-next'));
     const title = screen.getByLabelText(/^Title/) as HTMLInputElement;
     expect(title.value).toMatch(/^Unit 100 · Die plate blockage · /);
     expect((screen.getByLabelText('Problem statement') as HTMLTextAreaElement).value).toMatch(/Stop on Unit 100, Extruder E-1 since .* \(ongoing\)/);
