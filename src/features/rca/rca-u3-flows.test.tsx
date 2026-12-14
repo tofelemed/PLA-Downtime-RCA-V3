@@ -162,6 +162,8 @@ describe('RCA U3 flows', () => {
       taskAssigneeId: 'u-2', verifiedBy: 'u-9', verifiedAt: '2026-10-02T08:00:00Z', nodeIds: [], timeSeries: null, attachments: [],
     } satisfies RcaEvidenceItem;
     const rca = { ...CASE, evidence: [item], logicTree: [], eventDiagram: { nodes: [], edges: [] } } as unknown as RcaCaseView;
+    // the sub page keeps the case's label row (P03 D16), which reads the case links: a plain array, as the API answers
+    routes['/rcas/c1/links'] = [];
     wrap(
       <CaseWorkspaceContext.Provider value={{ rca, readOnly: true, canWrite: false, closed: false, basePath: '/rca/c1' }}>
         <Routes><Route path="/rca/:caseId/evidence/:evidenceId" element={<EvidenceDetailPage />} /></Routes>
