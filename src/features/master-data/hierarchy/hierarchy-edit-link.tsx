@@ -16,7 +16,7 @@ export function HierarchyEditLink({ kind, id, name, canEdit }: HierarchyEditLink
   if (!canEdit || !canManagePlants) return null;
   const base = kind === 'plant' ? '/setup/plants' : '/setup/plants/organizations';
   return (
-    <Button size="sm" variant="ghost" asChild>
+    <Button size="sm" variant="secondary" asChild>
       <Link to={`${base}/${encodeURIComponent(id)}/edit?from=hierarchy`} aria-label={`Edit ${kind} ${name}`}>
         Edit
       </Link>

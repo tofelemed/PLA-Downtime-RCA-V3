@@ -18,24 +18,30 @@ export interface PlantCalendarFieldsProps {
   calendarSystem: CalendarSystem;
   digits: DigitSystem;
   set: (patch: { calendarSystem?: CalendarSystem; digits?: DigitSystem }) => void;
+  /** opt-in: the fields' hover line where the create form's does not fit (Plant settings' edit dialog) */
+  hover?: string;
+  disabled?: boolean;
 }
 
-/** A new plant's calendar type and digits (S4, owner 10 Dec 2026), Gregorian and Latin pre-selected. */
-export function PlantCalendarFields({ calendarSystem, digits, set }: PlantCalendarFieldsProps) {
+/**
+ * A new plant's calendar type and digits (S4, owner 10 Dec 2026), Gregorian and Latin pre-selected; Plant settings
+ * edits the saved pair with the same two fields.
+ */
+export function PlantCalendarFields({ calendarSystem, digits, set, hover = HOVER, disabled }: PlantCalendarFieldsProps) {
   const ids = { calendar: useId(), digits: useId() };
   return (
     <>
-      <div title={HOVER}>
+      <div title={hover}>
         <FormField htmlFor={ids.calendar} label="Calendar" required>
-          <Select value={calendarSystem} onValueChange={(value) => isCalendarSystem(value) && set({ calendarSystem: value })}>
+          <Select value={calendarSystem} disabled={disabled} onValueChange={(value) => isCalendarSystem(value) && set({ calendarSystem: value })}>
             <SelectTrigger id={ids.calendar} className="w-80 max-w-full"><SelectValue /></SelectTrigger>
             <SelectContent>{CALENDARS.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent>
           </Select>
         </FormField>
       </div>
-      <div title={HOVER}>
+      <div title={hover}>
         <FormField htmlFor={ids.digits} label="Digits" required>
-          <Select value={digits} onValueChange={(value) => isDigitSystem(value) && set({ digits: value })}>
+          <Select value={digits} disabled={disabled} onValueChange={(value) => isDigitSystem(value) && set({ digits: value })}>
             <SelectTrigger id={ids.digits} className="w-64 max-w-full"><SelectValue /></SelectTrigger>
             <SelectContent>{DIGITS.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent>
           </Select>

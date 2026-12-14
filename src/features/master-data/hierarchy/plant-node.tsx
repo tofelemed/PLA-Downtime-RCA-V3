@@ -10,11 +10,12 @@ import type { MasterUnitView } from '../api/master-data-types';
 import { useMayOpenSection } from '../hooks/use-may-open-section';
 import { HierarchyEditLink } from './hierarchy-edit-link';
 import { HierarchyNode } from './hierarchy-node';
-import { HIERARCHY_PATH, UNITS_PATH } from './record-label';
+import { HIERARCHY_PATH, statusIndentOf, UNITS_PATH } from './record-label';
 import { TreeError } from './tree-error';
 import { UnitNode } from './unit-node';
 
 const PAGE = 50;
+const STATUS_CLASS = 'py-1 text-[13px] text-muted-foreground';
 
 function PlantUnits({ level, canWrite }: { level: number; canWrite: boolean }) {
   const units = useV2InfiniteList<MasterUnitView>({
@@ -24,24 +25,24 @@ function PlantUnits({ level, canWrite }: { level: number; canWrite: boolean }) {
     key: { filters: { kind: '/units', tree: true } },
   });
   const rows = flattenPages(units.data?.pages);
-  const indent = { paddingLeft: level * 20 + 28 };
-  if (units.isLoading) return <li className="py-1 text-sm text-muted-foreground" style={indent}>Loading units…</li>;
+  const indent = { paddingInlineStart: statusIndentOf(level) };
+  if (units.isLoading) return <li className={STATUS_CLASS} style={indent}>Loading units…</li>;
   if (units.isError) {
     return (
       <li>
-        <TreeError text="The units could not be loaded." onRetry={() => void units.refetch()} indent={indent.paddingLeft} />
+        <TreeError text="The units could not be loaded." onRetry={() => void units.refetch()} indent={indent.paddingInlineStart} />
       </li>
     );
   }
-  if (rows.length === 0) return <li className="py-1 text-sm text-muted-foreground" style={indent}>No active units</li>;
+  if (rows.length === 0) return <li className={STATUS_CLASS} style={indent}>No active units</li>;
   return (
     <>
       {rows.map((unit) => (
         <UnitNode key={unit.id} unit={unit} level={level} canWrite={canWrite} />
       ))}
       {units.hasNextPage && (
-        <li style={indent}>
-          <Button size="sm" variant="link" disabled={units.isFetchingNextPage} onClick={() => void units.fetchNextPage()}>
+        <li className="py-1" style={indent}>
+          <Button size="sm" variant="secondary" disabled={units.isFetchingNextPage} onClick={() => void units.fetchNextPage()}>
             Show more units
           </Button>
         </li>
@@ -72,12 +73,12 @@ export function PlantNode({ organization, plant, acting, level, canWrite, onSwit
   const mayAddUnit = canWrite && mayOpenUnits;
   const primary = acting ? (
     mayAddUnit ? (
-      <Button size="sm" variant="ghost" asChild>
+      <Button size="sm" variant="secondary" asChild>
         <Link to={withReturnTo(`${UNITS_PATH}/new`, HIERARCHY_PATH)} aria-label={`Add unit to ${plant.name}`}>Add unit</Link>
       </Button>
     ) : null
   ) : (
-    <Button size="sm" variant="ghost" onClick={() => onSwitch(organization, plant)}>
+    <Button size="sm" variant="secondary" onClick={() => onSwitch(organization, plant)}>
       Switch to this plant
     </Button>
   );
@@ -93,6 +94,7 @@ export function PlantNode({ organization, plant, acting, level, canWrite, onSwit
       icon={EntityIcon.plant}
       kind="Plant"
       label={plant.name}
+      code={plant.code}
       badge={acting ? <StatusBadge tone="neutral">Selected plant</StatusBadge> : undefined}
       expandable={acting}
       expanded={acting && expanded}

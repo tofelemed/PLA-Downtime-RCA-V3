@@ -16,7 +16,7 @@ import {
 /** The acting plant's record (`GET /v2/tenants/:id`): shared key, fresh for 5 minutes, set after a save. */
 export const tenantKey = (tenantId: string) => v2Keys.detail(tenantId, 'admin-config', tenantId, 'plant');
 
-type PlantDisplay = Pick<PlantView, 'name' | 'calendarSystem' | 'digits'> & Partial<Pick<PlantView, 'code' | 'organizationName' | 'weekStart' | 'weekendDays' | 'timezone'>>;
+type PlantDisplay = Pick<PlantView, 'name' | 'calendarSystem' | 'digits'> & Partial<Pick<PlantView, 'code' | 'organizationName' | 'weekStart' | 'weekendDays' | 'timezone' | 'canEdit'>>;
 
 /**
  * The acting plant (`plantSelection?.tenant?.id || session?.tenant?.id`) as the server has it now —
