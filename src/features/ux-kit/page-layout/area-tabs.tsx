@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { useControlPlace } from '../controls/control-place';
+import { useControlPlace, type ControlPlace } from '../controls/control-place';
 import { useOverflowEdges, type OverflowEdges } from '../data-table/use-overflow-edges';
 import { useSelectedInView } from '../use-selected-in-view';
 import { TAB_ROW_CLASSES, TAB_ROW_EDGE_CLASSES, tabLinkClass } from './tab-link-class';
@@ -35,6 +35,12 @@ export interface AreaTabsProps {
   inHeader?: boolean;
 }
 
+/** A tab row in the page header takes the header's control size (owner 14 Dec 2026); elsewhere the place it sits in, if any. */
+function useTabPlace(inHeader: boolean): ControlPlace | null {
+  const place = useControlPlace();
+  return inHeader ? 'header' : place;
+}
+
 /** `data-more-start` / `data-more-end` on the side of an overflowing row that has more tabs (UI review 47.8). */
 function edgeAttributes(edges: OverflowEdges) {
   return {
@@ -52,8 +58,7 @@ function edgeAttributes(edges: OverflowEdges) {
 export function AreaTabs({ tabs, current, end, showSingle = false, label = 'Pages of this setup area', inHeader = false }: AreaTabsProps) {
   const ref = useSelectedInView<HTMLElement>(current ?? '');
   const edges = useOverflowEdges(ref);
-  const contextPlace = useControlPlace();
-  const place = inHeader ? 'header' : contextPlace;
+  const place = useTabPlace(inHeader);
   if (tabs.length < (showSingle ? 1 : 2)) return null;
   const nav = (
     <nav

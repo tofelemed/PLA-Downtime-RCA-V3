@@ -94,7 +94,7 @@ describe('Profiles & rates cleanup', () => {
     expect(screen.queryByTestId('profiles-foot')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
     expect(screen.getByTestId('profiles-tab').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
-    expect(screen.getByLabelText('Unit')).toHaveClass('h-8');
+    expect(screen.getByLabelText('Unit')).toHaveClass('h-7'); // a card-head filter is 28 px (owner 14 Dec 2026)
   });
 
   it('grade transitions: a centred empty state until a unit is chosen; Add transition standard in the card head opens its dialog', async () => {
