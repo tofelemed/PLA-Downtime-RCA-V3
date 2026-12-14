@@ -45,6 +45,8 @@ describe('P03 add action: the step form (D10, D11)', () => {
     const form = await stepForm();
     expect(screen.getByRole('heading', { level: 1, name: 'Add action' })).toBeInTheDocument();
     expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/rca/c2/actions');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByRole('navigation', { name: 'Investigation sections' })).toBeNull();
     expect(within(within(form).getByTestId('step-indicator')).getAllByRole('button').map((step) => step.textContent)).toEqual([
       expect.stringContaining('Action'), expect.stringContaining('Verification plan'), expect.stringContaining('Claim'), expect.stringContaining('Review'),
     ]);

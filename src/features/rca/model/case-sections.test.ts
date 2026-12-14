@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { CASE_SECTIONS, caseDatesText, listExitOf, sectionOf, subPathOf } from './case-sections';
+import { CASE_SECTIONS, caseDatesText, linksRedirectOf, listExitOf, sectionOf, subPathOf } from './case-sections';
 
 const day = (value: string) => `day(${value})`;
 
 describe('page 19: the investigation sections (Ask 1 A, rulings 5 and 6)', () => {
-  it('six tabs in work order with their labels, paths and test ids', () => {
-    expect(CASE_SECTIONS.map((section) => section.label)).toEqual(['Overview', 'Evidence', 'Analysis', 'Recommendations & actions', 'Links & outcome', 'History']);
-    expect(CASE_SECTIONS.map((section) => section.path)).toEqual(['', '/evidence', '/analysis', '/actions', '/links', '/history']);
-    expect(CASE_SECTIONS.map((section) => section.testId)).toEqual(['tab-overview', 'tab-evidence', 'tab-analysis', 'tab-actions', 'tab-links', 'tab-history']);
+  it('five tabs in work order with their labels, paths and test ids (owner P03 D8)', () => {
+    expect(CASE_SECTIONS.map((section) => section.label)).toEqual(['Overview', 'Evidence', 'Analysis', 'Actions', 'History']);
+    expect(CASE_SECTIONS.map((section) => section.path)).toEqual(['', '/evidence', '/analysis', '/actions', '/history']);
+    expect(CASE_SECTIONS.map((section) => section.testId)).toEqual(['tab-overview', 'tab-evidence', 'tab-analysis', 'tab-actions', 'tab-history']);
+  });
+
+  it('the old Links & outcome address goes to Evidence › Linked records, or Overview › Outcome for #outcome, keeping query and hash', () => {
+    expect(linksRedirectOf('/rca/c1', '?from=list', '')).toBe('/rca/c1/evidence?from=list#links');
+    expect(linksRedirectOf('/rca/c1', '', '#link-l2')).toBe('/rca/c1/evidence#link-l2');
+    expect(linksRedirectOf('/rca/c1', '?q=1', '#outcome')).toBe('/rca/c1?q=1#outcome');
   });
 
   it('the part of the address after the investigation, never a longer id', () => {
@@ -19,7 +25,7 @@ describe('page 19: the investigation sections (Ask 1 A, rulings 5 and 6)', () =>
 
   it('a sub-page carries its tab; the definition and an unknown path are Overview', () => {
     expect(sectionOf('/evidence/e1').label).toBe('Evidence');
-    expect(sectionOf('/actions/recommendations/new').label).toBe('Recommendations & actions');
+    expect(sectionOf('/actions/recommendations/new').label).toBe('Actions');
     expect(sectionOf('/analysis/five-why').label).toBe('Analysis');
     expect(sectionOf('/definition').label).toBe('Overview');
     expect(sectionOf('').label).toBe('Overview');

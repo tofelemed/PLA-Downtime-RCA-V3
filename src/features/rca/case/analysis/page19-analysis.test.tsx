@@ -131,9 +131,13 @@ describe('P03 D16: the tool sub page', () => {
     renderWorkspace('/rca/c1/analysis/five-why');
     await screen.findByTestId('analysis-tool-card');
     const head = screen.getByTestId('sub-page-head');
-    expect(within(head).getByRole('heading', { level: 2, name: '5-Why' })).toBeInTheDocument();
-    expect(within(head).getByTestId('sub-page-parent')).toHaveAttribute('href', '/rca/c1/analysis');
-    expect(within(head).getByTestId('sub-page-parent')).toHaveTextContent(CLOSED_CASE.title);
+    expect(within(head).getByRole('heading', { level: 1, name: '5-Why' })).toBeInTheDocument();
+    expect(within(head).getByTestId('page-parent')).toHaveAttribute('href', '/rca/c1/analysis');
+    expect(within(head).getByTestId('page-parent')).toHaveTextContent(CLOSED_CASE.title);
+    // one frame for every sub page (D16): one h1, the investigation's label row kept, no tab row
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('region', { name: 'Investigation state' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Investigation sections' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'All methods' })).toBeNull();
     const state = await within(head).findByTestId('save-state');
     expect(state).toHaveTextContent('Saved');

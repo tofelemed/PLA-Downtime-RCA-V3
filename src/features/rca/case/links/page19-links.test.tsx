@@ -152,10 +152,10 @@ describe('P03 §8 item 20: the Linked records card (D8, D13)', () => {
   });
 });
 
-describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
+describe('the Outcome card, on Overview since owner P03 D8 (ruling 41, F3b, D14)', () => {
   it('three columns with dividers, no inner boxes; currency once; the basis sentence only in the help', async () => {
     stubWorkspace({ answers: WORLD });
-    renderWorkspace('/rca/c1/links');
+    renderWorkspace('/rca/c1');
     const panel = await outcome();
     const columns = Array.from(panel.children);
     expect(columns).toHaveLength(3);
@@ -173,34 +173,28 @@ describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
     expect(panel.textContent).not.toContain('Approved plan lines of approved periods');
   });
 
-  it('the help: the server note, the data basis with its sentence, money, the realized words and their scaling', async () => {
+  it('the help (owner P03 §6): the three bases with the server basis sentence, never added up, the scaling and the D14 rule', async () => {
     stubWorkspace({ answers: WORLD });
-    renderWorkspace('/rca/c1/links');
+    renderWorkspace('/rca/c1');
     await outcome();
     const card = screen.getByTestId('outcome-card');
     expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
     fireEvent.click(within(card).getByRole('button', { name: 'About this card: Outcome' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'About the outcome' })).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['What it shows', 'Data basis', 'Realized difference', 'Money']);
-    const help = within(dialog).getByTestId('card-help-body');
-    expect(help).toHaveTextContent(CLOSED_OUTCOME.note);
-    expect(help).toHaveTextContent('1 approved line. Approved plan lines of approved periods.');
-    expect(help).toHaveTextContent(/the same figure as “Approved loss” in the strip/);
+    const help = within(await screen.findByRole('dialog')).getByTestId('card-help-body');
+    expect(help).toHaveTextContent('Three figures, never added up');
+    expect(help).toHaveTextContent('Approved plan lines of approved periods.');
     expect(help).toHaveTextContent('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
-    expect(help).toHaveTextContent('when nothing ran in the window, nothing was expected');
-    expect(help).toHaveTextContent('Calendar days are used instead when the baseline has no run hours or the window’s run time is not known (no state data)');
-    expect(help).toHaveTextContent('When state data covers only part of the window, the figure is less certain; the verdict says so.');
+    expect(help).toHaveTextContent('Not verifiable yet');
   });
 
-  it('the realized difference reads in words, with expected and observed and the verdict badge', async () => {
+  it('the realized difference reads in words with expected and observed; under "Not enough evidence yet" it reads "Not verifiable yet" (D14)', async () => {
     stubWorkspace({ answers: WORLD });
-    renderWorkspace('/rca/c1/links');
+    renderWorkspace('/rca/c1');
     await outcome();
     const realized = screen.getByTestId('outcome-realized');
     const [recurrence, downtime] = within(realized).getAllByRole('listitem');
-    expect(recurrence).toHaveTextContent('Preventive: revise gearbox contamination detection: 0.01 fewer recurrences than expected (expected 0.01, observed 0)');
-    expect(recurrence.textContent).not.toMatch(/-\s?0/);
+    expect(recurrence).toHaveTextContent('Preventive: revise gearbox contamination detection: Not verifiable yet');
+    expect(recurrence.textContent).not.toMatch(/fewer|expected/);
     expect(within(recurrence).getByText('Not enough evidence yet').closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
     expect(downtime).toHaveTextContent('Corrective: replace the oil cooler: 1 h 05 min less downtime than expected (expected 2 h, observed 55 min)');
     expect(within(downtime).getByText('Effective').closest('[data-tone]')).toHaveAttribute('data-tone', 'success');
@@ -209,7 +203,7 @@ describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
   it('an operator sees two columns: no claimed avoided loss, no money', async () => {
     actAs('operator');
     stubWorkspace({ answers: WORLD });
-    renderWorkspace('/rca/c1/links');
+    renderWorkspace('/rca/c1');
     const panel = await outcome();
     expect(panel.children).toHaveLength(2);
     expect(panel.className).toMatch(/md:grid-cols-2/);
@@ -217,7 +211,7 @@ describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
     expect(panel.textContent).not.toContain('USD');
   });
 
-  it('#outcome: the card carries the anchor and the page scrolls to it once the links are in', async () => {
+  it('the old /links#outcome lands on Overview › Outcome: the card carries the anchor and the page scrolls to it', async () => {
     const scrolled: Element[] = [];
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function scroll(this: Element) {

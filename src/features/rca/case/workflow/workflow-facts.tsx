@@ -23,7 +23,7 @@ function Verdict({ rca, readiness }: FactsProps) {
   return (
     <>
       <VerdictBadge verdict={verdict} />{' '}
-      <span className="text-muted-foreground">{rca.effectivenessVerdict ? '(frozen when closure was requested)' : '(so far, from the verified actions)'}</span>
+      <span className="text-muted-foreground" data-testid="verdict-basis">{rca.effectivenessVerdict ? 'frozen at the request' : 'so far'}</span>
     </>
   );
 }

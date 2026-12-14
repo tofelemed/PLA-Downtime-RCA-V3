@@ -5,7 +5,7 @@ import type { RcaPolicyVersion } from '../event-hub/rca-policy/rca-policy-api';
 import { draftOf, inputOf } from '../event-hub/rca-policy/rca-policy-draft';
 import { causeStatus, rpnText } from './case/analysis/tools/fmea/fmea-model';
 import { depthCount } from './case/analysis/tools/five-why/five-why-model';
-import { blockersOf, moveReady, transitionBody, workflowMoves } from './model/case-workflow';
+import { approverReasonText, blockersOf, isForwardMove, moveDialogOf, moveDisabledReason, moveName, moveReady, nextMoveOf, transitionBody, workflowMoves } from './model/case-workflow';
 import { plantDayOf, plantDayStart } from './model/plant-day';
 import { recommendationDetail } from './model/rca-labels';
 import { triggerDetailText } from './model/trigger-detail';
@@ -30,9 +30,23 @@ const READINESS: RcaCaseReadinessView = {
 describe('case workflow model (RCA-01 / SME CA1)', () => {
   const [back, request] = workflowMoves(READINESS);
 
-  it('labels the server moves and knows what each needs', () => {
-    expect(back).toMatchObject({ to: 'Analysis', label: 'Back to analysis', needsNote: true });
-    expect(request).toMatchObject({ to: 'Closure Review', label: 'Request closure', needsResidualRisk: true, gate: 'closure' });
+  it('labels the server moves and knows what each needs; "…" marks a move that opens a dialog (owner P03 D6)', () => {
+    expect(back).toMatchObject({ to: 'Analysis', label: 'Back to analysis…', needsNote: true });
+    expect(request).toMatchObject({ to: 'Closure Review', label: 'Request closure…', needsResidualRisk: true, gate: 'closure' });
+    expect(moveName(request)).toBe('Request closure');
+  });
+
+  it('the header moves (owner P03 D6): the next move goes forward, its dialog, and why it is disabled', () => {
+    expect(isForwardMove(back)).toBe(false);
+    expect(isForwardMove(request)).toBe(true);
+    expect(nextMoveOf(READINESS)).toEqual(request);
+    expect(moveDialogOf(back)).toBe('reason');
+    expect(moveDialogOf(request)).toBe('residualRisk');
+    expect(moveDisabledReason(request, READINESS, (issue) => issue.message)).toBeNull();
+    const evidence = { ...READINESS, closure: { ...READINESS.closure, blockers: [{ code: 'ACTION_EVIDENCE_MISSING', field: 'actions', message: 'evidence missing' }] } };
+    expect(moveDisabledReason(request, evidence, (issue) => issue.message)).toBe('1 blocker: evidence missing');
+    expect(approverReasonText('not independent of the investigation (team lead)')).toBe('An independent manager approver decides: you are not independent of the investigation (team lead).');
+    expect(approverReasonText('closure is approved by a manager approver')).toBe('Closure is approved by a manager approver.');
   });
 
   it('a closure request is ready once the residual risk is typed; other blockers still block', () => {

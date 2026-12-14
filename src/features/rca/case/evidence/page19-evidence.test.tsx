@@ -142,8 +142,8 @@ describe('P03 D16: the evidence item sub page', () => {
     renderWorkspace('/rca/c1/evidence/ev-2');
     await screen.findByTestId('evidence-detail-card');
     const head = screen.getByTestId('sub-page-head');
-    expect(within(head).getByRole('heading', { level: 2, name: 'Lubricant sample analysis' })).toBeInTheDocument();
-    expect(within(head).getByTestId('sub-page-parent')).toHaveAttribute('href', '/rca/c1/evidence');
+    expect(within(head).getByRole('heading', { level: 1, name: 'Lubricant sample analysis' })).toBeInTheDocument();
+    expect(within(head).getByTestId('page-parent')).toHaveAttribute('href', '/rca/c1/evidence');
     expect(screen.queryByRole('link', { name: 'All evidence' })).toBeNull();
     expect(screen.queryAllByRole('button', { name: /^About this card: / })).toHaveLength(0);
     expect(within(screen.getByTestId('evidence-detail')).getByText('Observed at').nextElementSibling).toHaveTextContent(/^17 Oct 10:30$/);
@@ -168,7 +168,7 @@ describe('P03 D10 / D11: Add evidence as a step form', () => {
     stubWorkspace({ answers: WITH_EVIDENCE });
     renderWorkspace('/rca/c2/evidence/new');
     const form = await screen.findByTestId('evidence-form');
-    expect(within(screen.getByTestId('sub-page-head')).getByRole('heading', { level: 2, name: 'Add evidence' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('sub-page-head')).getByRole('heading', { level: 1, name: 'Add evidence' })).toBeInTheDocument();
     for (const step of ['Details', 'Classification', 'Request', 'Files', 'Review']) expect(within(form).getByText(step)).toBeInTheDocument();
     const next = within(form).getByTestId('evidence-form-next');
     expect(next).toBeDisabled();

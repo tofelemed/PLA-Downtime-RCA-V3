@@ -9,6 +9,10 @@ export interface GateLinks {
   definition: string;
   /** the Causes panel of the Analysis page */
   causes: string;
+  /** opt-in: the Actions tab (closure blockers about the actions) */
+  actions?: string;
+  /** opt-in: the Evidence tab */
+  evidence?: string;
 }
 
 export interface GateMessageLink {
@@ -48,7 +52,24 @@ function methodMessage(issue: RcaGateIssue, links: GateLinks): GateMessage {
   };
 }
 
-const definitionLink = (links: GateLinks): GateMessageLink => ({ label: 'Edit the definition', to: links.definition, testId: 'gate-link-definition' });
+const definitionLink = (links: GateLinks): GateMessageLink => ({ label: 'Edit problem', to: links.definition, testId: 'gate-link-definition' });
+
+/** Closure blockers about the actions: done with evidence, cancelled, verified after the window. */
+const ACTION_CODES = new Set(['ACTIONS_MISSING', 'ACTIONS_NOT_DONE', 'ACTION_EVIDENCE_MISSING', 'ACTION_TYPE_REQUIRED', 'VERIFICATION_WINDOW_OPEN']);
+
+/** A code the switch does not word: the server's message, with the tab it is fixed on when the caller names it. */
+function serverMessage(issue: RcaGateIssue, links: GateLinks): GateMessage {
+  const text = sentence(issue.message);
+  if (ACTION_CODES.has(issue.code) && links.actions) return { text, links: [{ label: 'Open the actions', to: links.actions, testId: 'gate-link-actions' }] };
+  if (issue.code === 'EVIDENCE_REQUIRED' && links.evidence) return { text, links: [{ label: 'Add evidence', to: links.evidence, testId: 'gate-link-evidence' }] };
+  if (issue.code === 'FIVE_WHY_EVIDENCE_MISSING') return { text, links: [{ label: 'Open 5-Why', to: `${links.analysis}/five-why`, testId: 'gate-link-five-why' }] };
+  if (issue.code === 'METHOD_MISSING') return { text, links: [{ label: 'Open the analysis tools', to: links.analysis, testId: 'gate-link-analysis' }] };
+  if (issue.code === 'ROOT_CAUSE_MISSING') return { text, links: [definitionLink(links)] };
+  return { text, links: [] };
+}
+
+/** The tool name of a server analysis-method key ("logic_tree" → "Logic tree"); the key humanized when unknown. */
+export const methodName = (method: string): string => METHOD_TOOLS[method]?.name ?? sentence(method.replace(/_/g, ' '));
 
 /**
  * A gate blocker or advice in our words, with links to where it is fixed (D-T4 depth codes, item 7 coded
@@ -67,6 +88,6 @@ export function gateMessage(issue: RcaGateIssue, links: GateLinks): GateMessage 
     case 'CONSEQUENCE_CLASS_MISSING':
       return { text: 'Classify the consequence (minor, significant, major or critical): it sets the analyses, charter and coded causes the investigation needs.', links: [definitionLink(links)] };
     default:
-      return { text: sentence(issue.message), links: [] };
+      return serverMessage(issue, links);
   }
 }

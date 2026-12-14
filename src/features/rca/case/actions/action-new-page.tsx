@@ -5,7 +5,6 @@ import { useCreateRcaAction } from '@/api/v2/queries/rca-commands';
 import type { RcaActionView } from '@/api/v2/types/rca';
 import { Button } from '@/features/ux-kit/controls/button';
 import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
-import { PageHeader } from '@/features/ux-kit/page-layout';
 import { StepForm, useSteps, type StepOutcome } from '@/features/ux-kit/step-form';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
@@ -15,6 +14,7 @@ import { ACTION_FOR_RECOMMENDATION_PARAM, actionPathOf } from '../../model/actio
 import { buildActionBody, EMPTY_ACTION_FORM, type ActionForm } from '../../model/action-form';
 import { useRcaFormat } from '../../use-rca-format';
 import { useCaseWorkspace } from '../case-context';
+import { CaseSubPageFrame } from '../case-sub-page-frame';
 import { actionFormSteps } from './action-form-steps';
 
 const PLAN_FIELDS = /^(verifierId|verificationMethod|verificationWindow|baseline)/;
@@ -108,13 +108,12 @@ function AddActionForm() {
  * Review, then the success or failure screen. Readers and a closed investigation go back to the Actions tab.
  */
 export function ActionNewPage() {
-  const { rca, basePath } = useCaseWorkspace();
+  const { basePath } = useCaseWorkspace();
   const canWriteRca = useCanWriteRca();
   if (!canWriteRca) return <Navigate to={`${basePath}/actions`} replace />;
   return (
-    <div className="space-y-4" data-testid="action-new">
-      <PageHeader parent={{ to: `${basePath}/actions`, label: rca.title }} title="Add action" />
+    <CaseSubPageFrame title="Add action" parentPath="/actions" testId="action-new">
       <AddActionForm />
-    </div>
+    </CaseSubPageFrame>
   );
 }

@@ -7,7 +7,6 @@ import { useCaseWorkspace } from '../case-context';
 import { CaseCard } from '../components/case-card';
 import { CaseFact, CaseFacts } from '../components/case-facts';
 import { definitionHelp } from '../definition/definition-info';
-import { DeleteCase } from '../delete-case';
 
 /**
  * Saved definition facts on the overview; the definition and team editor has its own focused route. Delete acts on the
@@ -24,7 +23,6 @@ export function DefinitionSummary() {
           Edit definition
         </Link>
       </Button>
-      <DeleteCase />
     </>
   );
   return (

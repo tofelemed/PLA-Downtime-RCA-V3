@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import type { ApprovalChanges } from '@/api/v2/types/approvals';
 import { CLOSED_CASE, readinessOf } from '@/features/rca/case/page19-fixtures';
 import { actAs } from '@/test/acting-user';
@@ -106,17 +106,17 @@ describe('page 42: an RCA closure (fix round 3, UI review 42.6–42.9)', () => {
     expect(within(card).queryByText('Closure requested by')).toBeNull();
   });
 
-  it('42.8: every control and rule stays: the reason, Reject disabled with its reason, Approve, the advice, the root-cause rule, the same-problem events', async () => {
+  it('42.8 / owner P03 §10 item 17: the same composition as Overview — Next step rows, then Reject the closure… (grey) and Approve the closure… (primary)', async () => {
     await open();
     const card = decisionCard();
-    expect(within(card).getByRole('textbox', { name: 'Reason (to reject the closure)' })).toBeInTheDocument();
-    const reject = within(card).getByRole('button', { name: 'Reject the closure' });
-    expect(reject).toBeDisabled();
-    expect(within(card).getByText('Write a reason to reject the closure.')).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'Approve the closure' })).toBeEnabled();
-    expect(within(card).getByTestId('investigation-advice')).toHaveTextContent('A fishbone would help');
-    expect(within(card).getByTestId('workflow-coded-root-causes')).toHaveTextContent('Coded root causes: 1');
-    expect(within(card).getByTestId('workflow-recurrences')).toHaveTextContent('2 linked to this investigation by the triggers since it opened');
+    expect(within(card).queryByRole('textbox')).toBeNull();
+    expect(within(card).getByTestId('next-step-clear')).toHaveTextContent('Nothing blocks this move');
+    expect(within(card).getByTestId('next-step-approver')).toHaveTextContent('You can decide');
+    expect(within(card).getByTestId('next-step-advice')).toHaveTextContent('Advice · A fishbone would help');
+    expect(within(card).getByTestId('workflow-coded-root-causes')).toHaveTextContent(/Coded root causes1$/);
+    expect(within(card).getByTestId('workflow-recurrences')).toHaveTextContent(/2$/);
+    expect(within(card).getByRole('button', { name: 'Reject the closure…' })).toBeEnabled();
+    expect(within(card).getByRole('button', { name: 'Approve the closure…' })).toBeEnabled();
   });
 
   it('42.9: the verdict reads one word and tone in both places; no Status row; who asked and when only on the request line', async () => {
@@ -138,22 +138,25 @@ describe('page 42: an RCA closure (fix round 5, UI review 42.10–42.12)', () =>
     for (const words of ['Not enough evidence yet', 'Knives are inspected every shift', 'Cutter knife breakage on the pelletizer']) expect(countOf(words), words).toBe(1);
   });
 
-  it('42.11: the reason names only the move offered, label and hint', async () => {
+  it('42.11: Reject the closure… asks its reason in a dialog; the reason is required', async () => {
     await open();
-    const reason = within(decisionCard()).getByRole('textbox', { name: 'Reason (to reject the closure)' });
-    expect(reason).toHaveAccessibleDescription('Required to reject the closure: say why, in a sentence.');
+    fireEvent.click(within(decisionCard()).getByRole('button', { name: 'Reject the closure…' }));
+    const dialog = await screen.findByTestId('workflow-dialog-monitoring');
+    const confirm = within(dialog).getByTestId('workflow-confirm-monitoring');
+    expect(confirm).toHaveTextContent('Reject the closure');
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Reason/ }), { target: { value: 'Breakage continues' } });
+    expect(confirm).toBeEnabled();
     expect(document.body.textContent).not.toContain('to go back, reject or reopen');
   });
 
-  it('42.12: the facts the decision rests on first, in aligned label and value columns; then the reason; the buttons end the card', async () => {
+  it('42.12: what the decision rests on first; the buttons end the card, Approve last', async () => {
     await open();
     const card = decisionCard();
-    const facts = within(card).getByTestId('workflow-decision-facts');
-    expect(facts.className).toContain('sm:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)]');
-    expect([...facts.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Root cause rule', 'Same-problem events', 'Advice (does not block)']);
-    const reason = within(card).getByRole('textbox', { name: 'Reason (to reject the closure)' });
-    expect(facts.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const rows = within(card).getByTestId('next-step');
+    const reject = within(card).getByRole('button', { name: 'Reject the closure…' });
+    expect(rows.compareDocumentPosition(reject) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const controls = [...card.querySelectorAll('button, a[href], textarea, input, select')];
-    expect(controls.at(-1)).toBe(within(card).getByRole('button', { name: 'Approve the closure' }));
+    expect(controls.at(-1)).toBe(within(card).getByRole('button', { name: 'Approve the closure…' }));
   });
 });

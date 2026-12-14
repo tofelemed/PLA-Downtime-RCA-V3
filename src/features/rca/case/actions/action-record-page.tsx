@@ -5,12 +5,12 @@ import { useRcaActions } from '@/api/v2/queries/rca-cases';
 import type { RcaActionView } from '@/api/v2/types/rca';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { PageHeader } from '@/features/ux-kit/page-layout';
 import { useActionAccess } from '../../actions/use-action-access';
 import { useActionStatusChange } from '../../actions/use-action-status-change';
 import { useCompletionForm } from '../../actions/use-completion-form';
 import { RcaErrorAlert } from '../../components/rca-error-alert';
 import { useCaseWorkspace } from '../case-context';
+import { CaseSubPageFrame } from '../case-sub-page-frame';
 import { ActionCompletionCard } from './action-completion-card';
 import { ActionEditDialog } from './action-edit-dialog';
 import { ActionEffectivenessCard } from './action-effectiveness-card';
@@ -20,13 +20,10 @@ import { ActionPlanCard } from './action-plan-card';
 import { ActionTaskCard } from './action-task-card';
 
 /**
- * The title row of an action's page (P03 D9, D16): "<investigation> › <action>" with the investigation's Actions as the
- * parent link, the actions top right, the label row under the title. (Built here until the workspace's sub page frame
- * takes the title row over.)
+ * An action's page in the workspace's sub page frame (P03 D9, D16): "<investigation> › <action>" with the investigation's
+ * Actions as the parent link, the actions top right, the action's labels under the title and the investigation's below.
  */
 function ActionRecord({ action }: { action: RcaActionView }) {
-  const { rca, basePath } = useCaseWorkspace();
-  const { search } = useLocation();
   const access = useActionAccess(action);
   const completion = useCompletionForm(action, access);
   const verify = useVerifyRcaAction();
@@ -34,13 +31,13 @@ function ActionRecord({ action }: { action: RcaActionView }) {
   const [editing, setEditing] = useState(false);
   const error = verify.error ?? status.error;
   return (
-    <div className="space-y-4" data-testid="action-record">
-      <PageHeader
-        parent={{ to: `${basePath}/actions${search}`, label: rca.title }}
-        title={action.title}
-        meta={<ActionLabels action={action} />}
-        actions={<ActionHeaderActions action={action} access={access} completion={completion} verify={verify} status={status} onEdit={() => setEditing(true)} />}
-      />
+    <CaseSubPageFrame
+      title={action.title}
+      parentPath="/actions"
+      meta={<ActionLabels action={action} />}
+      actions={<ActionHeaderActions action={action} access={access} completion={completion} verify={verify} status={status} onEdit={() => setEditing(true)} />}
+      testId="action-record"
+    >
       {error ? <RcaErrorAlert error={error} /> : null}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <ActionPlanCard action={action} />
@@ -50,7 +47,7 @@ function ActionRecord({ action }: { action: RcaActionView }) {
       </div>
       {editing && <ActionEditDialog key={action.rowVersion} action={action} onClose={() => setEditing(false)} />}
       {status.dialog}
-    </div>
+    </CaseSubPageFrame>
   );
 }
 

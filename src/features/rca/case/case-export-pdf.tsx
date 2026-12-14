@@ -1,7 +1,6 @@
 import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { ActionIcon } from '@/lib/icons';
 import { useCaseWorkspace } from './case-context';
 import { useCaseExportPdf } from './use-case-export-pdf';
 
@@ -16,14 +15,12 @@ const STATE_WORDS: Readonly<Record<string, string>> = {
 function ExportButton({ ready, busy, onStart, onDownload }: { ready: boolean; busy: boolean; onStart: () => void; onDownload: () => void }) {
   if (ready)
     return (
-      <Button size="sm" onClick={onDownload} data-testid="case-export-pdf-download">
-        <ActionIcon.export aria-hidden="true" className="mr-1 h-4 w-4" />
+      <Button onClick={onDownload} data-testid="case-export-pdf-download">
         Download PDF
       </Button>
     );
   return (
-    <Button variant="outline" size="sm" disabled={busy} onClick={onStart} data-testid="case-export-pdf-start">
-      <ActionIcon.export aria-hidden="true" className="mr-1 h-4 w-4" />
+    <Button disabled={busy} onClick={onStart} data-testid="case-export-pdf-start">
       Export PDF
     </Button>
   );
@@ -33,7 +30,7 @@ function PdfExport() {
   const { rca } = useCaseWorkspace();
   const pdf = useCaseExportPdf(rca);
   return (
-    <span className="flex flex-col items-end gap-1 text-xs" data-testid="case-export-pdf" data-state={pdf.state ?? 'idle'}>
+    <span className="flex flex-col items-start gap-2 text-sm" data-testid="case-export-pdf" data-state={pdf.state ?? 'idle'}>
       <ExportButton ready={pdf.state === 'completed'} busy={pdf.busy} onStart={() => void pdf.start()} onDownload={() => void pdf.download()} />
       {pdf.state && (
         <span role="status" className="text-muted-foreground" data-testid="case-export-pdf-state">
@@ -48,8 +45,8 @@ function PdfExport() {
 
 /**
  * Item 2.5: "Export PDF" of the case — a server export job (request → poll → download) rendered on the
- * plant clock with money in USD (owner decision 9). Not offered to roles without money (the PDF carries
- * values and the server refuses them).
+ * plant clock with money in USD (owner decision 9), in the dialog the header's More menu opens (P03 D6). Not offered to
+ * roles without money (the PDF carries values and the server refuses them).
  */
 export function CaseExportPdf() {
   const { canViewMoney } = useCapabilities();

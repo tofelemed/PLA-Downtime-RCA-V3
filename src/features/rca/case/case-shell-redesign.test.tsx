@@ -13,11 +13,12 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { CaseNav } = await import('./case-nav');
-const { CaseStrip } = await import('./case-strip');
+const { CaseLabels } = await import('./case-labels');
 const { CaseLockChip } = await import('./closed-case-notice');
 const { OverviewPage } = await import('./overview/overview-page');
 const { DefinitionPage } = await import('./definition/definition-page');
-const { LinksPage } = await import('./links/links-page');
+const { EvidenceListPage } = await import('./evidence/evidence-list-page');
+const { OutcomePanel } = await import('../outcome-panel');
 const { HistoryPage } = await import('./history/history-page');
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -87,55 +88,47 @@ describe('RCA case shell redesign', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('tabs: one row of six links in the shared tab look, the active one marked', () => {
-    renderInCase(<CaseNav />, SHELL_CASE, '/rca/c1/links');
+  it('tabs: one row of five links in the shared tab look, the active one marked', () => {
+    renderInCase(<CaseNav />, SHELL_CASE, '/rca/c1/history');
     const nav = screen.getByRole('navigation', { name: 'Investigation sections' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(6);
-    expect(screen.getByTestId('tab-links')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('tab-links')).toHaveAttribute('data-state', 'active');
+    expect(within(nav).getAllByRole('link')).toHaveLength(5);
+    expect(screen.getByTestId('tab-history')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('tab-history')).toHaveAttribute('data-state', 'active');
     expect(screen.getByTestId('tab-overview')).not.toHaveAttribute('aria-current');
   });
 
-  it('case strip (page 19 ruling 4): status, priority, unit, trigger and approved loss; no timezone', async () => {
-    renderInCase(<CaseStrip />);
-    const strip = screen.getByTestId('case-strip');
-    // the same sticky strip as the event page (UI review 30.6): below the shell header, never under it
-    expect(strip).toHaveClass('sm:sticky', 'sm:top-16');
-    expect(within(strip).getByTestId('case-status')).toHaveTextContent('Analysis');
-    expect(within(strip).getByText('High priority')).toBeInTheDocument();
-    expect(await within(strip).findByTestId('case-trigger')).toBeInTheDocument();
-    expect(await within(strip).findByTestId('case-approved-loss')).toHaveTextContent('No approved loss yet');
-    expect(strip.textContent).not.toMatch(/UTC|\+0[34]:/);
+  it('label row (owner P03 D5): status, priority, class, unit, lead, trigger, approved loss, target; no timezone', async () => {
+    renderInCase(<CaseLabels />);
+    const labels = screen.getByTestId('case-labels');
+    expect(within(labels).getByTestId('case-status')).toHaveTextContent('Analysis');
+    expect(within(labels).getByText('High priority')).toBeInTheDocument();
+    expect(within(labels).getByTestId('case-class')).toHaveTextContent('Significant');
+    expect(await within(labels).findByTestId('case-trigger')).toBeInTheDocument();
+    expect(await within(labels).findByTestId('case-approved-loss')).toHaveTextContent('No approved loss yet');
+    expect(within(labels).getByTestId('case-dates')).toHaveTextContent('Target 30 Nov');
+    expect(labels.textContent).not.toMatch(/UTC|\+0[34]:/);
   });
 
-  it('lock chip (page 19 ruling 4): the lock, the short text and a link to the workflow', () => {
-    renderInCase(<CaseLockChip />, CLOSED, '/rca/c1/links');
+  it('lock label: the lock and the short text, the reason on hover; no link', () => {
+    renderInCase(<CaseLockChip />, CLOSED, '/rca/c1/evidence');
     const chip = screen.getByTestId('case-lock');
     expect(chip).toHaveTextContent('Closed: read only');
-    expect(within(chip).getByRole('link', { name: 'Go to workflow' })).toHaveAttribute('href', '/rca/c1#rca-workflow');
+    expect(chip).toHaveAttribute('title', 'Reopen with a reason; an independent manager approver decides.');
+    expect(within(chip).queryByRole('link')).toBeNull();
   });
 
-  it('overview: progress, definition and team in cards with workflow in the side column; no explanatory sentences', async () => {
+  it('overview (owner P03 D7, D8): Next step | Problem, then Closure & effectiveness | Outcome; no Progress, Workflow or Team card', async () => {
     renderInCase(<OverviewPage />);
     const layout = screen.getByTestId('overview-layout');
-    expect(within(layout).getByRole('heading', { name: 'Progress' })).toBeInTheDocument();
-    expect(within(layout).getByRole('heading', { name: 'Definition' })).toBeInTheDocument();
-    const side = within(layout).getByRole('complementary');
-    expect(within(side).getByRole('heading', { name: 'Workflow' })).toBeInTheDocument();
-    expect(within(side).getByRole('heading', { name: 'Team' })).toBeInTheDocument();
-    expect(screen.queryByText(/What the investigation has so far/)).toBeNull();
-    expect(screen.getByTestId('case-stepper').querySelector('[aria-current="step"]')).toHaveTextContent('Analysis');
+    expect(within(layout).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Next step', 'Problem', 'Closure & effectiveness', 'Outcome']);
+    expect(screen.queryByTestId('case-stepper')).toBeNull();
     expect(screen.getByText('Find why the gearbox tripped')).toBeInTheDocument();
-    expect(await screen.findByTestId('workflow-panel')).toBeInTheDocument();
+    expect(await screen.findByTestId('next-step')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Investigation stages' }).querySelector('[aria-current="step"]')).toHaveTextContent('Analysis');
+    expect(screen.getByTestId('closure-not-requested')).toHaveTextContent('Not requested');
   });
 
-  it('overview: the fixed-team rule is behind the Team card help (page 19 ruling 8), not a paragraph', () => {
-    renderInCase(<OverviewPage />, { ...SHELL_CASE, status: 'Monitoring' });
-    expect(screen.queryByText(/team is fixed until the investigation is reopened/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Team' })).toBeInTheDocument();
-  });
-
-  it('definition, read-only (closed): values as text, no inputs, Back to overview kept', () => {
+  it('Edit problem, read-only (closed): values as text, no inputs, the investigation as parent link, no Save', () => {
     renderInCase(<DefinitionPage />, CLOSED, '/rca/c1/definition');
     const editor = screen.getByTestId('case-editor');
     expect(within(editor).queryByRole('textbox')).toBeNull();
@@ -143,56 +136,47 @@ describe('RCA case shell redesign', () => {
     expect(within(editor).getByText('Extruder stopped for an hour')).toBeInTheDocument();
     expect(within(editor).getByText('Inspection gap')).toBeInTheDocument();
     expect(within(screen.getByTestId('team-editor')).queryByRole('combobox')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Back to overview' })).toHaveAttribute('href', '/rca/c1');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/rca/c1');
     expect(screen.queryByTestId('save-case')).toBeNull();
   });
 
-  it('definition, writer on an open unlocked case: team lead and member selects are editable, Add member h-9', () => {
+  it('definition, writer on an open unlocked case: team lead and member selects are editable, Add member in the card size', () => {
     renderInCase(<DefinitionPage />, SHELL_CASE, '/rca/c1/definition');
     const team = screen.getByTestId('team-editor');
     expect(team).toHaveAttribute('data-mode', 'edit');
     expect(within(team).getByRole('combobox', { name: 'Team lead' })).toBeEnabled();
     expect(within(team).getByRole('combobox', { name: 'Add a team member' })).toBeEnabled();
-    expect(within(team).getByRole('button', { name: 'Add member' }).className).toMatch(/\bh-9\b/);
+    expect(within(team).getByRole('button', { name: 'Add member' }).className).toMatch(/\bh-8\b/);
   });
 
-  it('definition, editable: labelled inputs; field hints one line under the field, no ⓘ (page 19 ruling 9)', () => {
+  it('Edit problem, editable: labelled inputs; no hint lines and no ⓘ (owner P03 §5)', () => {
     renderInCase(<DefinitionPage />, SHELL_CASE, '/rca/c1/definition');
     expect(screen.getByLabelText('Title')).toHaveValue('Gearbox trip');
     expect(screen.getByLabelText('Team charter')).toHaveValue('Find why the gearbox tripped');
     expect(screen.getByLabelText('Root cause')).toHaveValue('Inspection gap');
-    expect(screen.getByLabelText('Team charter')).toHaveAccessibleDescription(/Mission, scope and goals of the investigation/);
-    expect(screen.getByLabelText('Root cause')).toHaveAccessibleDescription(/automation never sets it/);
+    expect(screen.getByLabelText('Team charter')).toHaveAttribute('placeholder', expect.stringMatching(/^Mission, scope and goals/));
+    expect(screen.queryByText(/automation never sets it/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Team charter' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Root cause' })).toBeNull();
   });
 
-  it('links & outcome: links in a compact table; work-order and outcome notes behind ⓘ', async () => {
-    renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
+  it('linked records: links in a compact table; the work-order note behind ⓘ; the outcome is on Overview now', async () => {
+    renderInCase(<EvidenceListPage />, CLOSED, '/rca/c1/evidence');
     await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row').length).toBeGreaterThan(1));
     expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Record', 'Linked', 'By', 'Reason']);
     expect(screen.getByTestId('link-record')).toHaveAccessibleDescription('Reopen the investigation to link a record.');
     expect(screen.queryByText(/Work orders are referenced by their number/)).toBeNull();
-    expect(await screen.findByTestId('outcome-panel')).toBeInTheDocument();
-    expect(screen.queryByText(/they are never added together/)).toBeNull();
+    expect(screen.queryByTestId('outcome-panel')).toBeNull();
   });
 
-  it('outcome help: only the server note when it sends one (no repeated rule); the short rule without a note', async () => {
-    const view = renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
+  it('outcome help (owner P03 D8): the three bases with the server basis sentence, never added up, and the D14 rule', async () => {
+    renderInCase(<OutcomePanel rcaId="c1" />, CLOSED);
     await screen.findByTestId('outcome-panel');
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Outcome' }));
-    expect(await screen.findByTestId('card-help-body')).toHaveTextContent(OUTCOME.note);
-    expect(screen.queryByText(/three separate figures/)).toBeNull();
-    view.unmount();
-    client.clear();
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const path = new URL(url).pathname;
-      return json(path.endsWith('/outcome') ? { ...OUTCOME, note: '' } : reply(path));
-    }));
-    renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
-    await screen.findByTestId('outcome-panel');
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Outcome' }));
-    expect(await screen.findByTestId('card-help-body')).toHaveTextContent(/three separate figures, never added up/);
+    const help = await screen.findByTestId('card-help-body');
+    expect(help).toHaveTextContent(/Three figures, never added up/);
+    expect(help).toHaveTextContent('Not verifiable yet');
+    expect(help).toHaveTextContent('B.');
   });
 
   it('links: an empty reason reads as a dash', async () => {
@@ -200,7 +184,7 @@ describe('RCA case shell redesign', () => {
       const path = new URL(url).pathname;
       return json(path.endsWith('/links') ? [{ ...LINK, reason: '' }] : reply(path));
     }));
-    renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
+    renderInCase(<EvidenceListPage />, CLOSED, '/rca/c1/evidence');
     await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row')).toHaveLength(2));
     const row = within(screen.getByTestId('links-tab')).getAllByRole('row')[1];
     expect(within(row).getAllByRole('cell')[3]).toHaveTextContent(/^—$/);

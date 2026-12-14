@@ -10,9 +10,9 @@ export interface CaseSelectProps {
 }
 
 /**
- * The band's investigation field (page 19 ruling 2): the open investigation's title (a long one ends in "…", the whole
- * title its tooltip and placeholder), a server search over the plant's investigations. Choosing opens the same tab of
- * the chosen one and keeps the navigation state (the list's query for the exit). No ‹ › steppers.
+ * The header's investigation dropdown (owner P03 D5, as the period page's): the open investigation's title (a long one
+ * ends in "…", the whole title its tooltip), a server search over the plant's investigations. Choosing opens the same tab
+ * of the chosen one and keeps the navigation state (the list's query for the parent link). No ‹ › steppers.
  */
 export function CaseSelect({ caseId, title }: CaseSelectProps) {
   const navigate = useNavigate();
@@ -25,13 +25,13 @@ export function CaseSelect({ caseId, title }: CaseSelectProps) {
     navigate(`/rca/${encodeURIComponent(id)}${section.path}`, { state });
   };
   return (
-    <div className="min-w-0 max-w-full flex-1 sm:flex-none" onFocus={load} onPointerDown={load}>
+    <div className="min-w-0 max-w-full" onFocus={load} onPointerDown={load}>
       <ObjectSearchSelect
         mode="single"
         label="Investigation"
         allLabel={title ?? 'Investigation'}
         selectedLabel={title ?? undefined}
-        widthClass="w-full sm:w-[32rem]"
+        widthClass="sm:w-56"
         options={options}
         selected={[caseId]}
         onChange={choose}

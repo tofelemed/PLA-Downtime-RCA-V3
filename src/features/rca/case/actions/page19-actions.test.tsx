@@ -162,6 +162,10 @@ describe('P03 action record page (D9, D14)', () => {
     const page = await record();
     expect(within(page).getByRole('heading', { level: 1, name: PREVENTIVE.title })).toBeInTheDocument();
     expect(within(page).getByTestId('page-parent')).toHaveAttribute('href', '/rca/c1/actions');
+    // the workspace's sub page frame (D16): one title, the investigation's label row kept, no tab row
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(within(page).getByRole('region', { name: 'Investigation state' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Investigation sections' })).toBeNull();
     const labels = within(page).getByTestId('action-labels');
     expect(within(labels).getByTestId('action-status')).toHaveTextContent('Done');
     expect(labels).toHaveTextContent('Procedure change');

@@ -11,7 +11,7 @@ import { CaseWorkspaceContext } from './case-context';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { LinksPage } = await import('./links/links-page');
+const { LinkedRecordsCard } = await import('../links/linked-records-card');
 const { HistoryPage } = await import('./history/history-page');
 const { AnalysisIndexPage } = await import('./analysis/analysis-index-page');
 
@@ -44,24 +44,22 @@ describe('investigation detail cleanup: section explanations sit behind the ⓘ'
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('Links & outcome: no description paragraphs; the "never added up" rule is behind the Outcome ⓘ', () => {
-    wrap(<LinksPage />);
-    expect(screen.queryByText(/three separate figures, never added up/)).toBeNull();
+  it('Linked records: no description paragraphs and no "?"; the outcome is on Overview now (owner P03 D8, §6)', () => {
+    wrap(<LinkedRecordsCard />);
     expect(screen.queryByText(/occurrences this investigation covers/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Outcome' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About this card: Links' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^About this card: / })).toBeNull();
+    expect(screen.queryByTestId('outcome-panel')).toBeNull();
   });
 
-  it('History: no description; ⓘ next to the title', () => {
+  it('History: no description and no "?" (owner P03 §6)', () => {
     wrap(<HistoryPage />);
     expect(screen.queryByText(/with who made it and when/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: History' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: History' })).toBeNull();
   });
 
-  it('Analysis methods: the instruction moves to the help; the link to the definition stays (page 19 ruling 23)', () => {
+  it('Analysis methods: no instruction paragraph and no "?" (owner P03 §6)', () => {
     wrap(<AnalysisIndexPage />);
     expect(screen.queryByText(/Use the methods that fit the problem/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Analysis methods' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Definition' })).toHaveAttribute('href', '/rca/c1/definition');
+    expect(screen.queryByRole('button', { name: 'About this card: Methods' })).toBeNull();
   });
 });

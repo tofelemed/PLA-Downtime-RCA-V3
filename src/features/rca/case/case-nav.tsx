@@ -5,10 +5,9 @@ import { CASE_SECTIONS, sectionOf, subPathOf } from '../model/case-sections';
 import { useCaseWorkspace } from './case-context';
 
 /**
- * The six tabs of an investigation (page 19 ruling 5, Ask 1 A) as real child-route links, so Back and bookmarks work;
- * same labels, paths and test ids, in the one tab look app-wide (`tabLinkClass`, design system §13 rule 7, C-2). Each
- * link keeps the query and the navigation state (the list's query for the band exit). On a phone one row that scrolls
- * sideways, the current tab brought into view. A sub-page marks its tab; the definition marks Overview.
+ * The five tabs of an investigation (owner P03 D8), top right on the header's second line beside the labels, in the
+ * header's control size (as My work), as real child-route links so Back and bookmarks work. Each link keeps the query and
+ * the navigation state (the list's query for the title's parent link). On a phone the row scrolls sideways.
  */
 export function CaseNav() {
   const { basePath } = useCaseWorkspace();
@@ -16,7 +15,7 @@ export function CaseNav() {
   const current = sectionOf(subPathOf(pathname, basePath));
   const ref = useSelectedInView<HTMLElement>(current.testId);
   return (
-    <nav ref={ref} aria-label="Investigation sections" className={TAB_ROW_CLASSES.nav}>
+    <nav ref={ref} aria-label="Investigation sections" className="relative max-w-full overflow-x-auto">
       <ul className={TAB_ROW_CLASSES.list}>
         {CASE_SECTIONS.map((section) => {
           const active = section === current;
@@ -28,7 +27,7 @@ export function CaseNav() {
                 data-testid={section.testId}
                 data-state={active ? 'active' : 'inactive'}
                 aria-current={active ? 'page' : undefined}
-                className={tabLinkClass(active)}
+                className={tabLinkClass(active, 'header')}
               >
                 {section.label}
               </Link>

@@ -112,7 +112,7 @@ describe('evidence detail (RCA detail redesign)', () => {
     expect(within(request).getByRole('heading', { level: 2, name: 'Evidence request' })).toBeInTheDocument();
     expect(within(request).getByText('Export the trend')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.getByTestId('sub-page-parent')).toHaveAttribute('href', '/rca/c1/evidence');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/rca/c1/evidence');
   });
 
   it('delete confirm: title, buttons, Esc closes without deleting', async () => {
@@ -212,7 +212,7 @@ describe('evidence form (RCA detail redesign)', () => {
 });
 
 describe('evidence form leave confirm (app unsaved-changes dialog)', () => {
-  it('asks before a tab link drops typed input: title, buttons, Esc stays on the form', async () => {
+  it('asks before the parent link drops typed input: title, buttons, Esc stays on the form', async () => {
     const { UnsavedChangesDialogHost } = await import('@/features/ux-kit/unsaved-changes-dialog-host');
     render(
       <>
@@ -221,7 +221,8 @@ describe('evidence form leave confirm (app unsaved-changes dialog)', () => {
       </>,
     );
     fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: 'Half typed' } });
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Investigation sections' })).getByRole('link', { name: /Overview/ }));
+    // a sub page (owner P03 D16): no tab row; the investigation's parent link leaves the form
+    fireEvent.click(screen.getByTestId('page-parent'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Leave this page?' })).toBeInTheDocument();
     expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Stay on this page', 'Leave and discard']);

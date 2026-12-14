@@ -7,7 +7,7 @@ import { ConsequenceSelect, OptionalPrioritySelect } from '../../cases/status-fi
 import { UnitSelect } from '../../cases/unit-select';
 import type { DefinitionForm } from '../../model/definition-form';
 import { useCaseWorkspace } from '../case-context';
-import { CHARTER_HINT, ROOT_CAUSE_HINT } from '../definition/definition-info';
+import { CHARTER_HINT } from '../definition/definition-info';
 import { DefinitionReadView } from '../definition/definition-read-view';
 
 export interface DefinitionFieldsProps {
@@ -23,15 +23,15 @@ interface TextAreaProps {
   id: string;
   label: string;
   value: string;
-  hint?: string;
+  placeholder?: string;
   onChange: (value: string) => void;
 }
 
-/** A long text across both columns of its part, its hint under it (ruling 9: was an ⓘ beside the label). */
-function TextArea({ id, label, value, hint, onChange }: TextAreaProps) {
+/** A long text across both columns of its part; no hint line under it (owner P03 §5: explanatory text goes). */
+function TextArea({ id, label, value, placeholder, onChange }: TextAreaProps) {
   return (
-    <FormField id={id} label={label} hint={hint} className="sm:col-span-2">
-      <Textarea id={id} rows={3} value={value} onChange={(e) => onChange(e.target.value)} />
+    <FormField id={id} label={label} className="sm:col-span-2">
+      <Textarea id={id} rows={3} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </FormField>
   );
 }
@@ -58,10 +58,10 @@ export function DefinitionFields({ form, onChange, readOnly, disabled = false }:
       </FormPart>
       <FormPart title="Problem and charter">
         <TextArea id="edit-description" label="Problem statement" value={form.description} onChange={(description) => onChange({ description })} />
-        <TextArea id="edit-charter" label="Team charter" value={form.teamCharter} hint={CHARTER_HINT} onChange={(teamCharter) => onChange({ teamCharter })} />
+        <TextArea id="edit-charter" label="Team charter" value={form.teamCharter} placeholder={CHARTER_HINT} onChange={(teamCharter) => onChange({ teamCharter })} />
       </FormPart>
       <FormPart title="Root cause">
-        <TextArea id="edit-root-cause" label="Root cause" value={form.rootCause} hint={ROOT_CAUSE_HINT} onChange={(rootCause) => onChange({ rootCause })} />
+        <TextArea id="edit-root-cause" label="Root cause" value={form.rootCause} onChange={(rootCause) => onChange({ rootCause })} />
       </FormPart>
     </fieldset>
   );

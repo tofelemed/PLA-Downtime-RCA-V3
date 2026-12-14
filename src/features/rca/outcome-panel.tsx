@@ -9,7 +9,8 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import { plural } from '@/features/ux-kit/format/plural';
 import { cn } from '@/lib/utils';
 import { CaseCard } from './case/components/case-card';
-import { outcomeHelp } from './case/links/links-help';
+import { outcomeHelp } from './case/overview/outcome-help';
+import { useCoverageReasons } from './case/overview/use-coverage-reasons';
 import { ApprovedImpact } from './components/approved-impact';
 import { OutcomeRealized } from './components/outcome-realized';
 
@@ -25,7 +26,7 @@ function Figure({ title, testId, children }: { title: string; testId?: string; c
 
 function Claimed({ data }: { data: RcaOutcomeView }) {
   const claims = data.claimedAvoided ?? [];
-  if (claims.length === 0) return <p className="text-sm text-muted-foreground">No claims.</p>;
+  if (claims.length === 0) return <p className="text-sm text-muted-foreground">No claims</p>;
   return (
     <ul className="text-sm">
       {claims.map((claim) => (
@@ -40,14 +41,15 @@ function Claimed({ data }: { data: RcaOutcomeView }) {
 /**
  * RCA03 outcome card (page 19 ruling 41): approved historical loss (ledger), claimed avoided loss (money roles) and
  * realized difference (verification against the baseline) as columns divided by rules — three figures with different
- * bases, never added up. The server's note and the basis sentence are in the card's help. `id` is the deep-link anchor
- * the case strip's "Approved loss" opens (`#outcome`).
+ * bases, never added up (its "?"). Moved to Overview (owner P03 D8); the realized difference reads "Not verifiable yet"
+ * while the verdict is "Not enough evidence yet" (D14). `id` is the deep-link anchor the "Approved loss" label opens.
  */
 export function OutcomePanel({ rcaId, id }: { rcaId: string; id?: string }) {
   const outcome = useRcaOutcome(rcaId);
   const data = outcome.data;
   // QA re-test N1: claimed avoided loss is money, not shown (nor sent by the server) without the capability
   const { canViewMoney } = useCapabilities();
+  const reasonOf = useCoverageReasons(rcaId);
   return (
     <CaseCard title="Outcome" id={id} help={outcomeHelp(data)} testId="outcome-card">
       <DataState state={dataStateOf(outcome)} error={outcome.error}>
@@ -62,7 +64,7 @@ export function OutcomePanel({ rcaId, id }: { rcaId: string; id?: string }) {
               </Figure>
             )}
             <Figure title="Realized difference" testId="outcome-realized">
-              <OutcomeRealized data={data} />
+              <OutcomeRealized data={data} reasonOf={reasonOf} />
             </Figure>
           </div>
         )}

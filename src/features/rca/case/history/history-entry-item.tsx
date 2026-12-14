@@ -2,7 +2,7 @@ import type { RcaHistoryEntryView } from '@/api/v2/types/rca-history';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { StackedCell } from '@/features/ux-kit/data-table';
 import { fieldChangeText } from '../../model/history-item-changes';
-import { historyActionLabel, historyActor, historyFieldLabel, historyValueLines, visibleChangedFields, type HistoryResolvers } from '../../model/history-entry';
+import { historyActionLabel, historyActor, historyFieldLabel, historyLinkText, historyValueLines, visibleChangedFields, type HistoryResolvers } from '../../model/history-entry';
 import { CASE_CELL } from '../components/case-record-table';
 
 export interface HistoryEntryItemProps {
@@ -17,18 +17,20 @@ export interface HistoryEntryItemProps {
 /** What changed in words: the action, the before → after values, the other changed fields and the reason. */
 function ChangeText({ entry, resolve }: Pick<HistoryEntryItemProps, 'entry' | 'resolve'>) {
   const lines = historyValueLines(entry, resolve);
+  const linked = historyLinkText(entry, resolve);
   const shown = new Set(lines.map((line) => line.field.replace(/Length$/, '')));
-  const others = visibleChangedFields(entry.changedFields).filter((field) => !shown.has(field));
+  const others = linked ? [] : visibleChangedFields(entry.changedFields).filter((field) => !shown.has(field));
   return (
     <>
       <p className="font-medium" data-testid="history-action">
         {historyActionLabel(entry.action)}
+        {linked && <span className="font-normal" data-testid="history-link">{` · ${linked}`}</span>}
       </p>
       {lines.length > 0 && (
         <ul className="space-y-0.5" aria-label="Values changed">
           {lines.map((line) => (
             <li key={line.field} data-testid="history-value">
-              {line.label}: {line.from} → {line.to}
+              {line.text ?? `${line.label}: ${line.from} → ${line.to}`}
             </li>
           ))}
         </ul>

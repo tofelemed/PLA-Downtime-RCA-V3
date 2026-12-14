@@ -12,6 +12,24 @@ function MetricValue({ metric, value }: { metric: string; value: string }) {
   return metric === 'downtime_seconds' ? <DurationText seconds={value} /> : <NumberText value={value} fractionDigits={RECURRENCE_DIGITS} />;
 }
 
+/** Owner P03 D14: the verdict that the window cannot judge yet — no figure is shown until it reads Effective or Not effective. */
+export const NOT_VERIFIABLE = 'Not verifiable yet';
+
+/** The realised difference while the verdict is "Not enough evidence yet": the words, the coverage reason on hover. */
+function NotVerifiable({ row, reason }: { row: RealizedRow; reason: string | undefined }) {
+  return (
+    <li className="space-y-1">
+      <p>
+        {row.title}:{' '}
+        <span tabIndex={0} title={reason} className="text-muted-foreground" data-testid="realized-not-verifiable">
+          {NOT_VERIFIABLE}
+        </span>
+      </p>
+      <VerdictBadge verdict="insufficient_evidence" />
+    </li>
+  );
+}
+
 function RealizedItem({ row }: { row: RealizedRow }) {
   return (
     <li className="space-y-1">
@@ -36,13 +54,13 @@ function RealizedItem({ row }: { row: RealizedRow }) {
  * fewer recurrences than expected (expected 0.01, observed 0.00)" — the word carries the sign, through the shared
  * `RealizedFigure` — then the verdict badge. The server's figures are shown as sent; nothing is computed here.
  */
-export function OutcomeRealized({ data }: { data: RcaOutcomeView }) {
+export function OutcomeRealized({ data, reasonOf }: { data: RcaOutcomeView; reasonOf?: (actionId: string) => string | undefined }) {
   if (data.realized.length === 0) return <p className="text-sm text-muted-foreground">No verified action yet.</p>;
   return (
     <ul className="space-y-2 text-sm">
-      {data.realized.map((row) => (
-        <RealizedItem key={row.actionId} row={row} />
-      ))}
+      {data.realized.map((row) =>
+        row.verdict === 'insufficient_evidence' ? <NotVerifiable key={row.actionId} row={row} reason={reasonOf?.(row.actionId)} /> : <RealizedItem key={row.actionId} row={row} />,
+      )}
     </ul>
   );
 }

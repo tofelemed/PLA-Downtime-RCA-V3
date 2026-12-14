@@ -15,7 +15,7 @@ const { HistoryPage } = await import('./case/history/history-page');
 const { ActionForm } = await import('./actions/action-form');
 const { ActionRow } = await import('./actions/action-row');
 const { CausesPanel } = await import('./case/causes/causes-panel');
-const { WorkflowPanel } = await import('./case/workflow/workflow-panel');
+const { NextStepCard } = await import('./case/overview/next-step-card');
 
 interface Call {
   method: string;
@@ -203,17 +203,17 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
     expect((await screen.findByTestId('rca-refusal')).textContent).toContain('Causes are locked once closure is requested');
   });
 
-  it('item 7: readiness shows the coded root-cause blocker with a link to the causes, and the count', async () => {
+  it('item 7: Next step shows the coded root-cause blocker with a link to the causes, and the count (owner P03 D7)', async () => {
     const readiness = {
-      rcaId: 'c1', status: 'Monitoring', next: [{ to: 'Closure Review', gates: ['closure'] }], investigation: { blockers: [], advice: [] },
+      rcaId: 'c1', status: 'Monitoring', next: [{ to: 'Closure Review', gates: ['closure_request'] }], investigation: { blockers: [], advice: [] },
       closure: { blockers: [{ code: 'CODED_ROOT_CAUSE_MISSING', field: 'causes', message: 'a coded root cause is required' }], effectiveness: null, rootCauseRule: { coded: true, codedRootCauses: 0 } },
       approver: { canApprove: false, reason: null }, linkedRecurrences: 0, rules: { fiveWhyGuidelineLevels: 5, consequenceClass: null },
     };
     reply = (call) => (call.url.pathname.endsWith('/readiness') ? json(200, readiness) : json(200, USERS));
-    wrap(<WorkflowPanel />);
-    const blockers = await screen.findByTestId('closure-blockers');
-    expect(blockers.textContent).toContain('At least one root cause with a cause code is required.');
-    expect(within(blockers).getByTestId('coded-root-cause-link')).toHaveAttribute('href', '/rca/c1/analysis#causes');
-    expect(screen.getByTestId('workflow-coded-root-causes').textContent).toBe('Coded root causes: 0');
+    wrap(<NextStepCard />);
+    const [blocker] = await screen.findAllByTestId('next-step-blocker');
+    expect(blocker.textContent).toContain('At least one root cause with a cause code is required.');
+    expect(within(blocker).getByTestId('coded-root-cause-link')).toHaveAttribute('href', '/rca/c1/analysis#causes');
+    expect(screen.getByTestId('workflow-coded-root-causes')).toHaveTextContent(/^Coded root causes0$/);
   });
 });
