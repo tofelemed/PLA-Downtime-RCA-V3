@@ -21,7 +21,7 @@ interface MoveButtonProps {
   onRun: (move: WorkflowMove) => void;
 }
 
-/** One move: primary when it goes forward, grey when it goes back or rejects; a blocked one says why on hover. */
+/** One move: primary when it goes forward, grey when it goes back or rejects, and Reopen… grey (owner 15 Dec: a closed case has no next step); a blocked one says why on hover. */
 function MoveButton({ move, reason, pending, onRun }: MoveButtonProps) {
   const [open, setOpen] = useState(false);
   const reasonId = useId();
@@ -30,7 +30,7 @@ function MoveButton({ move, reason, pending, onRun }: MoveButtonProps) {
   return (
     <>
       <Button
-        variant={isForwardMove(move) ? 'default' : 'secondary'}
+        variant={isForwardMove(move) && move.from !== 'Closed' ? 'default' : 'secondary'}
         disabled={pending || reason !== null}
         aria-describedby={reason ? reasonId : undefined}
         onClick={() => (dialog ? setOpen(true) : onRun(move))}

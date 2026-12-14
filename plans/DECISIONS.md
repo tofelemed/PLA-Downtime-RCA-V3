@@ -2246,3 +2246,7 @@ The owner reviewed `docs/theme/cpa-reshape/P03-rca-analysis.html` and `P03-rca-a
 - D11 no preset values: Priority starts "Not set" (create accepts no priority), evidence form starts empty.
 - D12 a root cause with no supporting evidence: server advice for every class, blocker from Significant up as an RCA policy rule.
 - D13 codes and stored values off user text (link reasons in words, cause names without codes, History in plant dates and words, "(gateway)" → OT). D14 no realized difference while the verdict is "Not enough evidence yet" ("Not verifiable yet"). D15 Recommended tab Trigger filter, one value per cell, row opens the event. D16 sub pages keep the label row, hide the tabs, Save in the header.
+
+## 2026-12-15 — P03 RCA analysis build points (owner)
+
+The owner reviewed the built RCA analysis page and approved the build points as recommended: readers see "New investigation" disabled with its reason; the D4 default (Same reason ticked, open investigations first) also applies in the link dialog; PATCH may clear priority to "Not set"; Add action does not pre-fill the owner and a new recommendation's priority starts "Not set"; the action page keeps its other status moves in a More menu; "Reopen…" on a closed investigation is grey (a closed case has no next step); a trigger link reads "<trigger> · policy vN" (the By column says RCA trigger); the D12 class threshold (`rootCauseEvidence.blockFrom`) gets a field in Configuration › RCA library › RCA triggers (no server change). Next Reliability page: Bad actors.
