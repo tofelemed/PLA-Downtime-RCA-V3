@@ -2250,3 +2250,7 @@ The owner reviewed `docs/theme/cpa-reshape/P03-rca-analysis.html` and `P03-rca-a
 ## 2026-12-15 — P03 RCA analysis build points (owner)
 
 The owner reviewed the built RCA analysis page and approved the build points as recommended: readers see "New investigation" disabled with its reason; the D4 default (Same reason ticked, open investigations first) also applies in the link dialog; PATCH may clear priority to "Not set"; Add action does not pre-fill the owner and a new recommendation's priority starts "Not set"; the action page keeps its other status moves in a More menu; "Reopen…" on a closed investigation is grey (a closed case has no next step); a trigger link reads "<trigger> · policy vN" (the By column says RCA trigger); the D12 class threshold (`rootCauseEvidence.blockFrom`) gets a field in Configuration › RCA library › RCA triggers (no server change). Next Reliability page: Bad actors.
+
+## 2026-12-15 — Reliability › Bad actors reshape (owner)
+
+The owner reviewed the reshaped Bad actors page and approved the recommendations: top-N bars above the table (same server figures as the chosen ranking, loss red, each bar opens what its row opens); when the default ranking (approved lost quantity) has no rows and no ranking was chosen, the page opens ranked by Incidents; a failure-mode filter on the Event Hub drill is a later follow-up (failure-mode rows still open the asset's stops). Next Reliability page: Recurring causes.
