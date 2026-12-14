@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traverse Forge · P03 RCA analysis (proposal)</title>
+<style>
+:root,[data-theme=day]{--page:#F3F6FA;--panel:#FFFFFF;--raised:#E8EEF5;--hover:#E5ECF4;--selected:#DDF3F6;--bsub:#D3DCE8;--bstr:#75879C;--tx:#152238;--tx2:#4B5D73;--mut:#596B81;--act:#006B83;--acth:#00576B;--on:#FFFFFF;--dan:#B42332;--danbg:#FDECEE;--war:#8A5700;--warbg:#FFF3D6;--suc:#16724A;--sucbg:#E5F5ED;--inf:#1764C0;--infbg:#E9F1FC;--unk:#4B5D73;--unkbg:#E8EEF5;--c-actual:#245EB8;--c-plan:#53657B;--c-loss:#B42332;--c-planned:#1764C0;--c-ext:#9EAEC2;--c-oee:#006B83;--grid:#D3DCE8;--scrim:rgba(243,246,250,.6)}
+[data-theme=night]{--page:#0B1220;--panel:#111C2E;--raised:#18263B;--hover:#213149;--selected:#143540;--bsub:#2A3A52;--bstr:#6F849F;--tx:#EAF1FA;--tx2:#A8B7CC;--mut:#8D9FB7;--act:#54D6E8;--acth:#81E4F0;--on:#0B1220;--dan:#FF7A85;--danbg:#351E2B;--war:#F5C451;--warbg:#332A16;--suc:#56D6A1;--sucbg:#163329;--inf:#7EB1FF;--infbg:#1B2D46;--unk:#A8B7CC;--unkbg:#18263B;--c-actual:#80ABFF;--c-plan:#9EAEC2;--c-loss:#FF7A85;--c-planned:#7EB1FF;--c-ext:#53657B;--c-oee:#54D6E8;--grid:#2A3A52;--scrim:rgba(11,18,32,.6)}
+*{box-sizing:border-box}
+html{font-size:14px}
+body{margin:0;background:var(--page);color:var(--tx);font:14px/1.5 Inter,"Noto Sans","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--act);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--act);outline-offset:3px}
+.doc{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:20px 12px;border-right:1px solid var(--bsub);background:var(--panel)}
+.toc h1{font-size:15px;font-weight:700;padding:0 8px 4px}
+.toc .sub{font-size:12px;color:var(--tx2);padding:0 8px 14px}
+.toc a{display:block;padding:6px 8px;border-radius:6px;color:var(--tx2);font-size:13px}
+.toc a:hover{background:var(--hover);color:var(--tx);text-decoration:none}
+.toc .grp{font-size:12px;font-weight:700;color:var(--mut);padding:12px 8px 4px}
+.toc .theme{margin:16px 8px 0}
+main{padding:24px 32px 80px;max-width:1360px}
+section.part{margin-bottom:40px;scroll-margin-top:16px}
+.part>h2{font-size:20px;font-weight:700;margin-bottom:4px}
+.part>.lede{color:var(--tx2);max-width:90ch;margin-bottom:16px}
+h3.t{font-size:15px;font-weight:700;margin:20px 0 8px}
+.card{background:var(--panel);border:1px solid var(--bsub);border-radius:12px;padding:16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.lab.before::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dan)}
+.lab.after::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--suc)}
+.note{font-size:12px;color:var(--tx2)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.spec{width:100%;border-collapse:collapse;font-size:13px}
+.spec th{text-align:left;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2);background:var(--raised);padding:8px 10px;border-bottom:1px solid var(--bstr)}
+.spec td{padding:8px 10px;border-bottom:1px solid var(--bsub);vertical-align:top}
+.spec td code,.mono{font-family:"Noto Sans Mono",Consolas,monospace;font-size:12px}
+.badge-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--act);color:var(--on);font-size:11px;font-weight:700;vertical-align:middle}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:0 8px;min-height:20px;border-radius:6px;font-size:12px;font-weight:600}
+.pill.rec{background:var(--infbg);color:var(--inf)}
+.pill.ask{background:var(--warbg);color:var(--war)}
+.pill.done{background:var(--raised);color:var(--tx)}
+.decision{border:1px solid var(--bsub);border-left:3px solid var(--act);border-radius:8px;background:var(--panel);padding:12px 14px;margin-bottom:10px}
+.decision h4{font-size:14px;font-weight:700;margin-bottom:4px}
+.decision ol,.decision ul{margin:4px 0 0;padding-left:20px}
+.decision li{margin:2px 0}
+
+/* ===== Global standard components (what the app will use) ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;border:1px solid transparent;font:500 13px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer;transition:background .12s,border-color .12s}
+.btn-p{background:var(--act);color:var(--on)}.btn-p:hover{background:var(--acth)}
+.btn-s{background:var(--raised);color:var(--tx);border-color:var(--bsub)}.btn-s:hover{background:var(--hover);border-color:var(--bstr)}
+.btn-g{background:transparent;color:var(--tx2)}.btn-g:hover{background:var(--hover);color:var(--tx)}
+.btn-d{background:var(--dan);color:var(--on)}
+.btn-sm{height:28px;padding:0 10px;font-size:12.5px}
+.btn[disabled]{background:var(--raised);color:var(--mut);border-color:var(--bsub);cursor:not-allowed}
+.sel,.inp{height:32px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);color:var(--tx);font:13px/1 inherit;font-family:inherit;padding:0 10px}
+[data-theme=night] .sel,[data-theme=night] .inp{background:var(--raised)}
+.sel{appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2375879C' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;cursor:pointer}
+.sel:hover,.inp:hover{border-color:var(--tx2)}
+.sel-sm{height:28px;font-size:12.5px}
+.field{display:flex;flex-direction:column;gap:4px}.field>span{font-size:12px;color:var(--tx2)}
+.trig{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);color:var(--tx);font-size:13px;cursor:pointer;white-space:nowrap}
+[data-theme=night] .trig{background:var(--raised)}
+.trig svg{color:var(--tx2)}
+.stepper{display:inline-flex;align-items:center;height:32px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);overflow:hidden}
+[data-theme=night] .stepper{background:var(--raised)}
+.stepper button{height:100%;width:28px;border:0;background:transparent;color:var(--tx2);cursor:pointer;font-size:16px}
+.stepper button:hover{background:var(--hover);color:var(--tx)}
+.stepper span{padding:0 10px;font-size:13px;border-left:1px solid var(--bsub);border-right:1px solid var(--bsub);height:100%;display:flex;align-items:center;white-space:nowrap}
+
+/* help glyphs */
+.gl{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;border:0;padding:0;background:transparent;cursor:pointer;vertical-align:-3px;margin-left:4px;color:var(--mut)}
+.gl::before{content:"";position:absolute;inset:-8px}/* 32px hit area */
+.gl+.tipwrap,.gl+.gl{margin-left:8px}
+.gl-q i{display:grid;place-items:center;width:14px;height:14px;border:1px solid var(--bstr);border-radius:50%;font:normal 400 10px/1 inherit;font-family:inherit}
+.gl-q:hover i,.gl-q[aria-expanded=true] i{border-color:var(--act);color:var(--act)}
+.gl-w{color:var(--war)}
+.gl-w svg{width:15px;height:15px}
+.tipwrap{position:relative;display:inline-flex;align-items:center}
+.tip{position:absolute;z-index:30;left:50%;top:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;background:var(--panel);color:var(--tx);border:1px solid var(--bstr);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:400;box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .12s .3s}
+.tipwrap:hover .tip,.tipwrap:focus-within .tip{opacity:1}
+.pop{position:absolute;z-index:40;top:calc(100% + 8px);left:-8px;width:340px;background:var(--panel);border:1px solid var(--bsub);border-radius:12px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.16);font-size:13px;color:var(--tx);display:none;text-align:left;font-weight:400;text-transform:none;letter-spacing:0;white-space:normal}
+.pop.open{display:block}
+.pop h5{font-size:13px;font-weight:700;margin:0 0 8px}
+.pop .f{font-family:"Noto Sans Mono",Consolas,monospace;font-size:12px;background:var(--raised);border-radius:6px;padding:6px 8px;margin:4px 0;line-height:1.5}
+.pop .live{font-size:12px;color:var(--tx2);margin-top:6px}
+
+/* KPI card (CPA headed card) */
+.kgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:var(--panel);border:1px solid var(--bsub);border-radius:12px;cursor:pointer;color:var(--tx);text-decoration:none;transition:border-color .12s,box-shadow .12s}
+.kpi:hover{border-color:var(--act);box-shadow:0 1px 0 var(--act);text-decoration:none}
+.kpi.edge-warn{box-shadow:inset 3px 0 0 var(--war)}.kpi.edge-dan{box-shadow:inset 3px 0 0 var(--dan)}
+.kpi .kh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;min-height:28px}
+.kpi .kl{font-size:13px;font-weight:600;line-height:1.3;color:var(--tx)}
+.kpi .ki{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--unkbg);color:var(--unk)}
+.kpi .ki.inf{background:var(--infbg);color:var(--inf)}.kpi .ki.war{background:var(--warbg);color:var(--war)}.kpi .ki.dan{background:var(--danbg);color:var(--dan)}.kpi .ki.act{background:var(--selected);color:var(--act)}
+.kpi .ki svg{width:16px;height:16px}
+.kpi .kv{font-size:22px;font-weight:600;line-height:1.15}
+.kpi .kv small{font-size:13px;font-weight:500;color:var(--tx2);margin-left:3px}
+.kpi .ks{font-size:12px;color:var(--tx2)}
+.kpi .kcap{position:absolute;z-index:20;left:12px;right:12px;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--bstr);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:400;color:var(--tx);box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .12s .3s}
+.kpi:hover .kcap,.kpi:focus-visible .kcap{opacity:1}
+.tag-dan{display:inline-flex;align-items:center;gap:3px;padding:0 6px;min-height:18px;border-radius:6px;background:var(--danbg);color:var(--dan);font-size:11.5px;font-weight:600}
+
+/* panel / section standard */
+.panel{background:var(--panel);border:1px solid var(--bsub);border-radius:12px;padding:16px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:12px}
+.pt{font-size:15px;font-weight:700;display:flex;align-items:center}
+.ph .end{display:flex;align-items:center;gap:12px;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--tx2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px}
+.legend i.ln{height:0;border-top:2px solid}
+.legend i.dash{height:0;border-top:2px dashed}
+.chart{position:relative;width:100%;height:220px}
+.chart svg{display:block;width:100%;height:100%}
+.chart .ro{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--bstr);border-radius:6px;padding:6px 10px;font-size:12px;white-space:nowrap;display:none;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.chart .ro b{display:block;font-weight:600;margin-bottom:2px}
+
+/* table standard */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{height:36px;padding:0 12px;text-align:left;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2);background:var(--raised);border-bottom:1px solid var(--bstr);white-space:nowrap}
+.tbl td{height:40px;padding:0 12px;border-bottom:1px solid var(--bsub);white-space:nowrap}
+.tbl td.n,.tbl th.n{text-align:right}
+.tbl tr.go{cursor:pointer}.tbl tr.go:hover td{background:var(--hover)}
+.tbl tr.go td:first-child{font-weight:500}
+.tbl .chev{color:var(--mut);text-align:right;width:28px}
+
+/* dialog standard */
+dialog.dlg{padding:0;border:1px solid var(--bsub);border-radius:12px;background:var(--panel);color:var(--tx);width:min(480px,calc(100vw - 16px));max-height:calc(100vh - 64px);box-shadow:0 18px 50px rgba(0,0,0,.25);overflow:hidden}
+dialog.dlg.wide{width:min(880px,calc(100vw - 16px))}
+dialog.dlg::backdrop{background:var(--scrim)}
+.dlg-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 12px 12px 20px;background:var(--act);color:var(--on)}
+.dlg-h h3{font-size:16px;font-weight:600}.dlg-h p{font-size:13px;opacity:.9}
+.dlg-h .x{width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--on);cursor:pointer;font-size:18px}
+.dlg-h .x:hover{background:rgba(255,255,255,.15)}
+.dlg-b{padding:16px 20px;overflow:auto;max-height:calc(100vh - 64px - 120px)}
+.kvgrid{display:grid;grid-template-columns:minmax(6rem,max-content) minmax(0,1fr);gap:8px 16px;font-size:13px}
+.kvgrid dt{color:var(--tx2)}.kvgrid dd{margin:0}
+.dlg-f{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--bsub)}
+
+/* back link */
+.back{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 4px;margin-left:-4px;border-radius:6px;color:var(--tx2);font-size:13px}
+.back:hover{background:var(--hover);color:var(--tx);text-decoration:none}
+
+/* app shell mock */
+.shell{border:1px solid var(--bstr);border-radius:12px;overflow:hidden;background:var(--page)}
+.sh-h{display:flex;align-items:center;gap:8px;height:56px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--bsub)}
+.sh-brand{width:188px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.sh-brand b{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--act);color:var(--on);font-size:13px}
+.sh-right{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--tx2);font-size:13px}
+.av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--raised);font-size:12px;font-weight:600;color:var(--tx)}
+.sh-b{display:grid;grid-template-columns:204px minmax(0,1fr)}
+.sh-nav{background:var(--panel);border-right:1px solid var(--bsub);padding:12px 8px;font-size:13px;min-height:100%}
+.sh-nav .g{font-size:12px;font-weight:700;color:var(--tx2);padding:10px 10px 4px}
+.sh-nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--tx2)}
+.sh-nav a.cur{background:var(--selected);color:var(--act);font-weight:600;box-shadow:inset 3px 0 0 var(--act)}
+.sh-main{padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.tz{font-size:12px;color:var(--mut)}
+.mk{position:relative}
+.mk>.badge-n{position:absolute;top:-8px;left:-8px;z-index:5;box-shadow:0 0 0 2px var(--page)}
+
+/* "before" recreations */
+.old-h .eb{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.old-h h1{font-size:24px;font-weight:700}
+.old-band{display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--panel);border:1px solid var(--bsub);border-radius:8px;font-size:14px}
+.old-sel{height:40px;padding:0 36px 0 12px;border:1px solid var(--bstr);border-radius:6px;display:inline-flex;align-items:center;min-width:150px;background:var(--panel)}
+.old-warn{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #E9C46A;background:var(--warbg);color:var(--war);border-radius:6px;font-size:13px}
+.old-tile{border:1px solid var(--bsub);border-radius:6px;background:var(--page);padding:12px}
+.old-tile .t{font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.old-tile .v{font-size:24px;font-weight:600;margin-top:8px}
+.old-tile .d{font-size:14px;color:var(--act);margin-top:8px}
+.old-q{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid var(--bstr);border-radius:6px}
+.old-q i{display:grid;place-items:center;width:14px;height:14px;border:1px solid var(--bstr);border-radius:50%;font-style:normal;font-size:10px}
+.old-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:6px;font-size:14px;font-weight:500}
+.old-dlg{border:1px solid var(--bsub);border-radius:8px;background:var(--panel);padding:18px;font-size:13px;color:var(--tx2);max-height:300px;overflow:hidden;position:relative}
+.old-dlg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,var(--panel))}
+.old-dlg h4{color:var(--tx);font-size:16px;margin-bottom:8px}.old-dlg b{color:var(--tx);display:block;margin-top:8px}
+@media (max-width:1100px){.cols,.cols3{grid-template-columns:1fr}.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.doc{grid-template-columns:1fr}.toc{position:static;height:auto}.sh-b{grid-template-columns:1fr}.sh-nav{display:none}}
+
+/* ===== P02 additions (shared by P03) ===== */
+.title-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.ttl{font-size:18px;font-weight:600;display:flex;align-items:center;gap:6px}
+.ttl a{font-weight:500;color:var(--tx2)}
+.ttl .sep{color:var(--mut);font-weight:400}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.labels{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.lb{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--raised);color:var(--tx);border:1px solid var(--bsub);white-space:nowrap}
+.lb.war{background:var(--warbg);color:var(--war);border-color:transparent}
+.lb.dan{background:var(--danbg);color:var(--dan);border-color:transparent}
+.lb.suc{background:var(--sucbg);color:var(--suc);border-color:transparent}
+.lb.inf{background:var(--infbg);color:var(--inf);border-color:transparent}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);font-size:12.5px;color:var(--tx);white-space:nowrap}
+[data-theme=night] .chip{background:var(--raised)}
+.chip .x{color:var(--mut)}
+.hdrwin{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--tx2)}
+.tabs2{display:flex;gap:4px;border-bottom:1px solid var(--bsub)}
+.tabs2 a{padding:8px 12px;font-size:13px;color:var(--tx2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs2 a.cur{color:var(--act);border-bottom-color:var(--act);font-weight:600}
+.bento{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stmt{width:100%;border-collapse:collapse;font-size:13px}
+.stmt td{padding:5px 8px;border-bottom:1px solid var(--bsub)}
+.stmt td.n{text-align:right;font-variant-numeric:tabular-nums}
+.stmt tr.tot td{font-weight:600}
+.stmt tr.key td{background:var(--warbg)}
+.stmt th{height:30px;padding:0 8px;text-align:right;font-size:12px;font-weight:600;color:var(--tx2);background:var(--raised);border-bottom:1px solid var(--bstr)}
+.seg{display:inline-flex;border:1px solid var(--bstr);border-radius:6px;overflow:hidden;height:28px}
+.seg span{padding:0 10px;display:flex;align-items:center;font-size:12.5px;color:var(--tx2);border-left:1px solid var(--bsub)}
+.seg span:first-child{border-left:0}
+.seg span.on{background:var(--selected);color:var(--act);font-weight:600}
+.chk{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:13px;padding:7px 0;border-bottom:1px solid var(--bsub)}
+.chk:last-child{border-bottom:0}
+.chk .ic{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:700}
+.chk .ic.ok{background:var(--sucbg);color:var(--suc)}
+.chk .ic.no{background:var(--danbg);color:var(--dan)}
+.chk .ic.wa{background:var(--warbg);color:var(--war)}
+.chk .ic.na{background:var(--raised);color:var(--mut)}
+.chk .v{color:var(--tx2);font-size:12.5px;white-space:nowrap}
+.money{font-size:18px;font-weight:600}
+.blk{display:flex;align-items:center;gap:8px;padding:8px 12px;border-left:3px solid var(--war);background:var(--warbg);color:var(--war);border-radius:6px;font-size:13px}
+.blk.dan{border-color:var(--dan);background:var(--danbg);color:var(--dan)}
+.sel-inline{height:26px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);font-size:12.5px;padding:0 6px;color:var(--tx)}
+.steps{display:flex;gap:0;margin-bottom:14px}
+.steps span{flex:1;padding:8px 10px;font-size:12.5px;color:var(--tx2);border-bottom:3px solid var(--bsub)}
+.steps span.on{color:var(--act);border-color:var(--act);font-weight:600}
+.steps span.done{color:var(--tx);border-color:var(--suc)}
+.frm{display:grid;grid-template-columns:repeat(2,max-content);gap:12px 20px}
+.frm .field .inp,.frm .field .sel{width:auto}
+.w8{width:8rem}.w12{width:12rem}.w16{width:16rem}.w24{width:24rem}
+.flow{font-family:"Noto Sans Mono",Consolas,monospace;font-size:12px;line-height:1.55;background:var(--raised);border-radius:8px;padding:12px 14px;white-space:pre;overflow:auto}
+.gw{background:var(--danbg)}.gs{background:var(--sucbg)}
+.spec td.go-c{color:var(--dan);font-weight:600}.spec td.st-c{color:var(--suc);font-weight:600}.spec td.mv-c{color:var(--inf);font-weight:600}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mini{font-size:12px;color:var(--tx2)}
+.top10 li{margin:6px 0}
+.wf{display:flex;align-items:flex-end;gap:18px;height:120px;padding:8px 4px 0;border-bottom:1px solid var(--grid)}
+.wf div{width:44px;position:relative}
+.wf div span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:11px;color:var(--tx2)}
+.wfl{display:flex;gap:18px;font-size:11px;color:var(--tx2);padding:4px}
+.wfl span{width:44px;text-align:center}
+
+.title-line.mk,.labels.mk,.tabs2.mk{padding-left:22px}
+.tw{overflow-x:auto;max-width:100%}.tbl tr.go td:first-child{font-weight:400}.tbl td .acts{flex-wrap:nowrap}
+.title-line.lt{flex-wrap:nowrap;align-items:flex-start}.title-line.lt>.labels{flex:1;min-width:0}.title-line.lt>.seg{flex:none}
+.tbl{font-size:13px}.tbl th{text-transform:none;letter-spacing:0;font-size:13px;padding:0 10px}.tbl td{padding:0 10px}
+</style>
+</head>
+<body>
+<div class="doc">
+<nav class="toc" aria-label="Proposal sections">
+  <h1>P03 · RCA analysis</h1>
+  <p class="sub">Traverse Forge · Reliability · proposal, nothing built · 14 Dec 2026 · data HDPE-TRAIN</p>
+  <div class="grp">Decide</div>
+  <a href="#decisions">0 · Decisions for you</a>
+  <a href="#findings">1 · Top 10 problems</a>
+  <div class="grp">Today</div>
+  <a href="#today">2 · Today, page by page</a>
+  <a href="#flows">3 · UI flow and RCA flow</a>
+  <div class="grp">Proposed</div>
+  <a href="#register">4 · RCA analysis register</a>
+  <a href="#start">5 · Start investigation (step form)</a>
+  <a href="#overview">6 · Investigation › Overview</a>
+  <a href="#approver">7 · Same page, approver and closed</a>
+  <a href="#evidence">8 · Investigation › Evidence</a>
+  <a href="#analysis">9 · Investigation › Analysis</a>
+  <a href="#actions">10 · Investigation › Actions</a>
+  <a href="#history">11 · Investigation › History</a>
+  <a href="#dialogs">12 · Key dialogs</a>
+  <a href="#roles">13 · What each role sees</a>
+  <div class="grp">Check</div>
+  <a href="#map">14 · What goes / what stays</a>
+  <a href="#sme">15 · SME and functional check</a>
+  <a href="#risks">16 · Risks and build notes</a>
+  <div class="theme"><button class="btn btn-s btn-sm" type="button" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='day'?'night':'day'">Day / Night</button></div>
+</nav>
+<main>
+
+<!-- ============ 0 DECISIONS ============ -->
+<section class="part" id="decisions">
+  <h2>0 · Decisions for you</h2>
+  <p class="lede">Each question has a recommendation and the rule behind it. "Go with recommendations" approves all sixteen. Full analysis: <span class="mono">docs/theme/cpa-reshape/P03-rca-analysis-analysis.md</span>. Three need a small server change (D3, D11, D12); the rest is UI only.</p>
+
+  <div class="decision"><h4>D1 · RCA analysis shows its title; tabs and "New investigation" top right; filters in the card heads <span class="pill rec">Recommended: yes</span></h4>
+    Today: eyebrow "ASSET RELIABILITY", a tab row under the title, a two-line filter band above the card. <span class="mini">Rule: owner 13 Dec — work pages show their title, tabs top right as My work; 14 Dec card heads [title][filters] … [?][!][buttons].</span></div>
+
+  <div class="decision"><h4>D2 · Six KPI cards replace the status count chips <span class="pill rec">Recommended: yes</span></h4>
+    Open investigations 3 · Awaiting closure approval 0 · Past target date 0 · Open critical 0 · Overdue actions 2 · Effectiveness pending 0 — all from the summary request the page already makes; each opens its filtered list. The chips "Draft: 1 · Analysis: 1 …" repeat the Status filter; the per-status choice stays there. <span class="mini">Rule: KPI card (P01); every count drills (rca-sme I19); server figures only (I20).</span></div>
+
+  <div class="decision"><h4>D3 · The lists follow the header unit; the KPI cards need <span class="mono">unitId</span> on the summary <span class="pill rec">Recommended: (a) additive server param</span></h4>
+    (a) Optional <span class="mono">unitId</span> on <span class="mono">GET /v2/rcas/summary</span> (additive, OpenAPI snapshot) — as Pending approvals on 13 Dec. (b) KPIs stay plant-wide with a "!" "Whole plant". The header <b>window</b> is not applied: the server's <span class="mono">from/to</span> on <span class="mono">/rcas</span> filters by linked-event time and would hide open investigations of older stops from a work list. <span class="mini">Rule: header unit drives lists (13 Dec).</span></div>
+
+  <div class="decision"><h4>D4 · "Add to an existing investigation" finds the open case of the same reason <span class="pill rec">Recommended: yes (client default)</span></h4>
+    Two "Pelletizer knife wear" recommendations (2 Nov, 7 Nov) sit beside the open "Pelletizer knife wear" investigation (Analysis), and nothing says so; the event dialog suggests "Reactor R1 temperature excursion" (similar words). Tick "Same reason" by default when the event is coded and list open investigations first. <span class="mini">Rule: automation recommends, a person decides with the facts (I4); the server's repeat-linking needs an asset, declared shift losses have none.</span></div>
+
+  <div class="decision"><h4>D5 · Workspace title "RCA analysis › &lt;investigation&gt;" and one label row <span class="pill rec">Recommended: yes</span></h4>
+    Title today is the word "Investigation"; the case is only in a 32 rem search box. Label row: status · priority · class · unit · lead · trigger · approved loss · target. Case dropdown top right; "RCA analysis ↗" becomes the parent link (keeps the list filters). <span class="mini">Rule: Section › Page (13 Dec); header states the case once (rca-sme O2).</span></div>
+
+  <div class="decision"><h4>D6 · Workflow moves in the header, text in small dialogs <span class="pill rec">Recommended: yes</span></h4>
+    Primary = the next move for this role and stage (Start the investigation · Move to analysis · Accept and start monitoring… · Request closure… · Approve the closure… · Reopen…). Grey = Back to … / Reject the closure…. The two always-open boxes (residual risk, reason) go; each move that needs text asks for it in its dialog. Disabled move: the server's blockers on hover. Same transitions, payloads and confirms. <span class="mini">Rule: actions top right (P01, P02 D3); rca-sme U3 / O3.</span></div>
+
+  <div class="decision"><h4>D7 · A server "Next step" card replaces the browser Progress guide <span class="pill ask">Removes the 5 guide tiles: your call</span> <span class="pill rec">Recommended: yes</span></h4>
+    The guide is computed in the browser and contradicts the server: "Pelletizer knife wear" shows <i>Analysis ✓ Root cause written down</i> while the server refuses acceptance ("needs a 5-Why, Fishbone, Logic tree or Fault tree with content"); the closed Reactor R1 case shows <i>Definition open, Data collection open</i>. Next step = stage line + blockers of the next move with fix links + advice, all from <span class="mono">GET /readiness</span>. <span class="mini">Rule: gates from the server; nothing computed in the browser (I10, I20).</span></div>
+
+  <div class="decision"><h4>D8 · Tabs 6 → 5 in RCA order, top right <span class="pill rec">Recommended: yes</span></h4>
+    <span class="seg"><span class="on">Overview</span><span>Evidence</span><span>Analysis</span><span>Actions</span><span>History</span></span> — Overview = why, next step, did it work (Outcome moves here); Evidence = evidence items + linked records (stops, loss lines, occurrences, work orders with their frozen package); "Links &amp; outcome" goes (<span class="mono">/links</span> redirects). <span class="mini">Rule: rca-sme O1 — why → what we know → what we will do → did it work → history.</span></div>
+
+  <div class="decision"><h4>D9 · Actions as a table and an action record page <span class="pill rec">Recommended: yes</span></h4>
+    Table Action · Type · Owner · Due · Status · Verification · Verdict; row opens "&lt;investigation&gt; › &lt;action&gt;" with Plan, Completion (Mark done), Effectiveness (baseline, criteria, verdict, coverage, realized, correction), Task. Owners keep the inline status select. My work, notifications and tasks open that page instead of an anchor in a long list. <span class="mini">Rule: whole row opens the record; facts as bento; C4 owner, due, status, verifier, evidence, window, verdict together.</span></div>
+
+  <div class="decision"><h4>D10 · Step forms for Start investigation, Add evidence, Add action <span class="pill rec">Recommended: yes</span></h4>
+    Same fields and payloads, success / failure screen. Add recommendation and Add / edit cause become dialogs; Edit problem stays a page. <span class="mini">Rule: long forms → step forms (13 Dec); dialogs only what the task needs.</span></div>
+
+  <div class="decision"><h4>D11 · No preset values: Priority "Not set", evidence form empty <span class="pill ask">small server change</span> <span class="pill rec">Recommended: yes</span></h4>
+    New investigation starts at Priority Medium; the evidence form starts at Type Note, 5P Parts, Severity Medium, Request status Pending. Start them empty. Priority needs the create body to accept none (the column is nullable). <span class="mini">Rule: absence is not a value (rca-sme I16; design system §13.2).</span></div>
+
+  <div class="decision"><h4>D12 · A root cause with no supporting evidence <span class="pill ask">server rule: your call</span> <span class="pill rec">Recommended: advice now, blocker from Significant up</span></h4>
+    All four HDPE-TRAIN investigations have a written and coded root cause and <b>0 evidence items</b>; "Repeated melt gear pump trips" (Minor) reached Monitoring so. Server advice "Root cause not supported by evidence" for Minor; blocker from Significant up as a versioned policy rule. The UI marks such causes "Not supported by evidence" in any case. <span class="mini">Rule: a cause is a hypothesis until evidence verifies it (rca-sme I1, P3); CAPA review practice.</span></div>
+
+  <div class="decision"><h4>D13 · Codes and stored forms off the screen <span class="pill rec">Recommended: yes</span></h4>
+    Link reason <span class="mono">policy:59c0be61-…@2:duration:b6be8675-…</span> → "RCA trigger · Long unplanned stop · policy v2"; "ME-CONTROL-TUNING", "MECH-VIBRATION" → names; History "Due date: none → 2026-12-05" → "5 Dec", "Root cause (characters): none → 89 characters" → "Root cause written"; "(gateway)" → "OT". <span class="mini">Rule: 9 Dec — codes and backend terms off user text; plant time (I17).</span></div>
+
+  <div class="decision"><h4>D14 · No benefit figure without a verdict <span class="pill rec">Recommended: yes</span></h4>
+    Reactor R1 (closed) shows "Not enough evidence yet · state data covers 0 %" and, beside it, "0.16 fewer recurrences than expected (expected 0.16, observed 0)". Show "Not verifiable yet (state data 0 %)" until the verdict is Effective or Not effective. <span class="mini">Rule: three outcome figures, each on its basis (I6); verification states (S4).</span></div>
+
+  <div class="decision"><h4>D15 · Recommended tab: Trigger filter, one value per cell, row opens the event <span class="pill rec">Recommended: yes</span></h4>
+    13 of the 19 open rows are "Large lost quantity · RCA policy v2" on declared shift losses; the server already filters by <span class="mono">trigger</span>. "Why recommended" splits into Trigger · Figure · Policy. <span class="mini">Rule: filters in the card head; one value per cell; whole row opens.</span></div>
+
+  <div class="decision"><h4>D16 · Sub pages: "&lt;investigation&gt; › &lt;page&gt;", label row kept, tab row hidden <span class="pill rec">Recommended: yes</span></h4>
+    5-Why, FMEA, logic tree…, an evidence item, an action, Edit problem and the forms. Save / Cancel in the header; "‹ All methods", "‹ All evidence", "‹ Back to overview" go. <span class="mini">Rule: Section › Page; the canvas gets the width; locks stay visible.</span></div>
+</section>
+
+<!-- ============ 1 FINDINGS ============ -->
+<section class="part" id="findings">
+  <h2>1 · Top 10 problems (UI flow and logical flow)</h2>
+  <ol class="top10">
+    <li><b>The "what next" guide is wrong.</b> Progress tiles are computed in the browser and disagree with the server: "Analysis ✓ Root cause written down" on a case the server blocks for a missing method; "Definition open · Data collection open" on a closed case.</li>
+    <li><b>Conclusion before evidence.</b> Root cause is a field of the first form; every HDPE-TRAIN case has a coded root cause and 0 evidence items; the only sign is a muted "No supporting evidence linked" on the Analysis tab.</li>
+    <li><b>The moves are buried.</b> State changes live at the bottom of a side card under two always-open text boxes; the reason box you need is named by a disabled reason ("Write a reason to go back.", "Clear the blockers above first.").</li>
+    <li><b>The RCA chain is split by tab.</b> Linked stops (the first evidence) sit on "Links &amp; outcome", away from Evidence; "did it work" is in a closed disclosure per action and in an Outcome card beside the link picker.</li>
+    <li><b>Actions are long blocks.</b> Five facts, a Create task button, a closed "Evidence &amp; effectiveness" disclosure with four parts and an inline editor per action; Add action is a 13-field disclosure. My work, notifications and tasks land on an anchor inside it.</li>
+    <li><b>Recommendations do not see open investigations.</b> "Pelletizer knife wear" is recommended twice while its investigation is open; "Add to an existing" starts with "Same asset" on and "Same reason" off.</li>
+    <li><b>Recommendation noise without a filter.</b> 13 of 19 open rows are one trigger kind on declared shift losses ("No asset", limit 6.72 t); only a Unit filter.</li>
+    <li><b>Each fact many times.</b> Status in 5 places, root cause in 7, approved loss in 3, team in 3, counts twice (chips and Status filter; Progress tiles and tab contents).</li>
+    <li><b>Backend words on screen.</b> <span class="mono">policy:59c0be61-…@2:duration:…</span> as a link reason, "ME-CONTROL-TUNING", "MECH-VIBRATION", "2026-12-05", "89 characters", "(gateway)"; preset values (Priority Medium, 5P Parts, Request status Pending) read as recorded facts.</li>
+    <li><b>Old patterns everywhere.</b> Eyebrow + "Investigation" as the title, ↗ exits, outline buttons with icons, 20 documentation "?", hint lines under fields, long single forms, ~700 px of empty left column on Overview.</li>
+  </ol>
+</section>
+
+<!-- ============ 2 TODAY ============ -->
+<section class="part" id="today">
+  <h2>2 · Today, page by page (live, admin)</h2>
+  <div class="cols">
+    <div class="card">
+      <div class="lab before">/rca (Investigations)</div>
+      <div class="old-h"><div class="eb">Asset reliability</div><h1>RCA analysis</h1></div>
+      <div class="tabs2" style="margin-top:6px"><a class="cur">Investigations</a><a>Actions</a><a>Recommended</a></div>
+      <div class="old-band" style="margin-top:8px;flex-wrap:wrap"><span class="old-sel" style="min-width:220px">Search titles</span><span class="old-sel" style="min-width:0">All statuses</span><span class="old-sel" style="min-width:0">All priorities</span><span class="old-sel" style="min-width:0">Any target date</span><span class="old-sel" style="min-width:0">Open and closed</span><span class="old-btn" style="background:var(--act);color:var(--on);margin-left:auto">+ New investigation</span></div>
+      <div class="row" style="margin-top:8px"><span class="pill done">All: 4</span><span class="pill done">Analysis: 1</span><span class="pill done">Closed: 1</span><span class="pill done">Draft: 1</span><span class="pill done">Monitoring: 1</span><span class="pill done">Overdue: 0</span><span class="pill done">Open critical: 0</span><span class="old-q"><i>?</i></span></div>
+      <p class="note" style="margin-top:6px">Table: Investigation · Status · Priority · Lead · Unit · Trigger · Actions ("0/2 done" + "2 overdue" in one cell) · Target close · Opened. "?" ≈ 350 words.</p>
+    </div>
+    <div class="card">
+      <div class="lab before">/rca/new</div>
+      <div class="old-h"><div class="eb">Asset reliability</div><h1>New investigation</h1></div>
+      <div class="old-tile" style="margin-top:10px"><div class="t">Investigation ⓘ</div>
+        <p class="note" style="margin-top:6px">PROBLEM — Title* · Problem statement<br>SCOPE — Unit (Whole plant) · Priority <b>Medium</b> · Target close date · Consequence class (Not classified)<br><i>Actual or potential consequence; sets the methods and team the investigation needs.</i><br>STARTING POINT (OPTIONAL) — Template (disabled: No active template in this plant.)</p></div>
+      <div class="row" style="margin-top:8px"><span class="old-btn" style="background:var(--raised);color:var(--mut)">Create investigation</span><span class="old-btn" style="border:1px solid var(--bstr)">Cancel</span><span class="note">Enter a title to create the investigation.</span></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="lab before">/rca/3ff41a0d… Overview ("Repeated melt gear pump trips", Monitoring)</div>
+    <div class="old-h"><div class="eb">Asset reliability</div><h1>Investigation</h1></div>
+    <div class="row" style="margin-top:8px"><span class="old-sel" style="min-width:380px">Repeated melt gear pump trips</span><span style="margin-left:auto" class="row"><span class="old-btn" style="border:1px solid var(--bstr);height:32px">⤓ Export PDF</span><span class="old-btn" style="border:1px solid var(--bstr);height:32px">⤓ Export</span><span class="old-btn" style="border:1px solid var(--bstr);height:32px">RCA analysis ↗</span></span></div>
+    <div class="old-band" style="margin-top:8px;padding:6px 10px;font-size:13px"><span class="pill rec">ⓘ Monitoring</span><span class="pill done">High priority</span>HDPE Extruder 1 · Triggered by <a>Stop · 1 Nov 08:40 ↗</a> <a>+6 more events</a> · No approved loss yet <span class="note">Opened 8 Dec · target 15 Dec</span></div>
+    <div class="tabs2" style="margin-top:8px"><a class="cur">Overview</a><a>Evidence</a><a>Analysis</a><a>Recommendations &amp; actions</a><a>Links &amp; outcome</a><a>History</a></div>
+    <div class="cols" style="grid-template-columns:1.6fr 1fr;margin-top:10px">
+      <div class="stack">
+        <div class="old-tile"><div class="t">Progress <span class="pill done">Guide</span></div><p class="note" style="margin-top:6px">✓ Draft — ✓ In progress — ✓ Analysis — ④ Monitoring — ⑤ Closure review — ⑥ Closed</p>
+          <div class="row" style="margin-top:6px"><span class="pill done">○ Definition · Statement only; no charter, no team</span><span class="pill done">○ Data collection · 0 evidence items</span><span class="pill gs" style="background:var(--sucbg);color:var(--suc)">✓ Analysis · Root cause written down</span><span class="pill done">○ Actions · 2 actions, 0 done</span><span class="pill done">○ Closure · Not requested</span></div></div>
+        <div class="old-tile"><div class="t">Definition ⓘ · Edit definition</div><p class="note" style="margin-top:6px">Consequence class Minor · Problem statement "Five high-vibration trips of the melt gear pump in two weeks." · Root cause "Suction pressure control tuned for one grade only; it cavitates the pump on grade changes" · Team charter Not recorded</p></div>
+        <div style="border:1px dashed var(--bstr);border-radius:6px;height:120px;display:grid;place-items:center" class="note">≈ 700 px empty at 1440 px</div>
+      </div>
+      <div class="old-tile"><div class="t">Workflow ⓘ</div><p class="note" style="margin-top:6px">Effectiveness: Not verified yet<br><b>Needed for closure</b> ⚠ Finish every action … ⚠ Verify effectiveness … ⚠ State how the residual risk is disposed of<br><b>Advice (does not block)</b> ⓘ 3 of the 5 levels of the guideline …<br><b>Residual risk (for the closure request)</b> [text box] <i>How the risk that remains is accepted or handled, e.g. spare seal kept on site, monthly vibration check.</i><br><b>Reason (to go back, reject or reopen)</b> [text box] <i>Required for these moves: say why, in a sentence.</i><br>[Back to analysis] [Request closure] (both disabled)<br>Last workflow note · Root cause rule: Coded root causes 1 · Same-problem events: 4 linked …</p><p class="note" style="margin-top:6px"><b>Team ⓘ</b> Team lead Farid · No team members yet.</p></div>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <div class="card"><div class="lab before">Recommendations &amp; actions</div><p class="note">Recommendations card (search, Status, Priority, empty with a second Add button) · Actions: one bordered block per action — title, status select, "No verification planned", Edit · Type / Owner / Due <span class="pill ask">⚠ Overdue</span> / Verifier Not named / Verification method Not stated · Create task · ▸ Evidence &amp; effectiveness (Completion form + Mark done, Baseline sentence, Verdict, Realized) · + Add action (13 fields).</p></div>
+    <div class="card"><div class="lab before">Links &amp; outcome</div><p class="note">Links table: Stop · 1 Nov 08:40 · 8 Dec 15:06 · by a person · Stop covered by this investigation · Show package … Stop · 12 Dec 12:30 · by an RCA trigger · <span class="mono">policy:59c0be61-5b48-4a4c-87dc-5e17d5376460@2:duration:b6be8675-…</span> · Add a link card always open (type, Unit, Reason, From, To, Search, 10-row picker "Production loss declared by the plant (gateway)") · Outcome: Approved historical loss / Claimed avoided loss / Realized difference.</p></div>
+  </div>
+</section>
+
+<!-- ============ 3 FLOWS ============ -->
+<section class="part" id="flows">
+  <h2>3 · UI flow and RCA flow</h2>
+  <div class="cmp">
+    <div class="card"><div class="lab before">Today</div>
+<div class="flow">Sidebar ─► /rca (3 tabs under the title)
+  Recommended ─Create─► /rca/new?eventId=  (one long card)
+              ─Link──► …&amp;mode=existing  <span class="gw">(Same asset on, Same reason off)</span>
+Event "Investigation" dialog ─► /rca/new?eventId=
+Loss line, Pareto, bad actors ─► /rca/new?…
+/rca/:id  Overview: <span class="gw">browser guide</span> + Definition | Workflow (side)
+          6 tabs: Overview · Evidence · Analysis ·
+          Recommendations &amp; actions · Links &amp; outcome · History
+  moves  = bottom of Workflow card, <span class="gw">2 text boxes</span>
+  action = block + disclosure; My work ─► #anchor
+  tools  = "‹ All methods" pages under the full frame</div></div>
+    <div class="card"><div class="lab after">Proposed</div>
+<div class="flow">Sidebar ─► /rca  <span class="gs">title, tabs top right, 6 KPI cards</span>
+  Recommended (+Trigger filter) ─row─► event
+              ─Create / Link─► Start investigation <span class="gs">step form</span>
+Event dialog, loss line, Pareto, bad actors ─► same step form
+/rca/:id  "RCA analysis › &lt;title&gt;"  <span class="gs">moves in the header</span>
+          5 tabs top right: Overview · Evidence · Analysis · Actions · History
+  Overview = <span class="gs">Next step (server)</span> | Problem
+             Closure &amp; effectiveness | Outcome
+  action row ─► "&lt;title&gt; › &lt;action&gt;" page  (My work too)
+  tools ─► "&lt;title&gt; › 5-Why" sub page (Save in header)</div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="lab">RCA flow (unchanged) and where each step's control sits after the change</div>
+<div class="flow">trigger fires ─► recommendation ─<b>Dismiss…</b> (reason)        ─<b>Create</b> / <b>Link</b> (Start investigation step form)─► Draft
+Draft ─<b>Start the investigation</b>─► In progress ─<b>Move to analysis</b>─► Analysis ─<b>Accept and start monitoring…</b> (gate)─► Monitoring
+   ▲ <b>Back to draft…</b>              ▲ <b>Back to investigation…</b>                         │ <b>Back to analysis…</b>
+Monitoring ─<b>Request closure…</b> (gate + residual risk)─► Closure review ─<b>Approve the closure…</b> (independent manager)─► Closed
+                                                            └ <b>Reject the closure…</b> (reason) ─► Monitoring     Closed ─<b>Reopen…</b> (independent, reason)─► Analysis
+Closed ─► linked stops "Investigation completed" ─► knowledge entry ─► recurrence watch 180 d ─► "Recurred after closure" recommendation
+
+Header (all tabs): the next move (primary) · back / reject (grey) · More: Export PDF, Export data, Copy link, Create investigation task, Delete…
+Overview › Next step: the server's blockers of that move, each with its fix link (Open 5-Why, Add action, Edit problem …)
+Actions › action page: Save evidence · Mark done (evidence checked) · Verify now · baseline correction</div></div>
+</section>
+
+<!-- ============ 4 REGISTER ============ -->
+<section class="part" id="register">
+  <h2>4 · Proposed — RCA analysis register (<span class="mono">/rca</span>)</h2>
+  <p class="lede">farid's view, header unit "All units". Figures from the server (HDPE-TRAIN summary and list, 14 Dec).</p>
+  <div class="shell">
+    <div class="sh-h"><div class="sh-brand"><b>TF</b>Traverse Forge</div><span class="note">Marun › HDPE plant</span><span class="hdrwin"><span class="chip">30 days ▾</span></span><div class="sh-right"><span>Farid</span><span class="av">F</span></div></div>
+    <div class="sh-b" style="grid-template-columns:minmax(0,1fr)">
+      <div class="sh-main">
+        <div class="title-line mk"><span class="badge-n">1</span>
+          <span class="ttl">RCA analysis</span>
+          <div class="acts"><span class="seg" style="height:32px"><span class="on">Investigations</span><span>Actions</span><span>Recommended</span></span><button class="btn btn-p">New investigation</button></div>
+        </div>
+        <div class="kgrid mk" style="grid-template-columns:repeat(6,minmax(0,1fr))"><span class="badge-n">2</span>
+          <a class="kpi"><div class="kh"><span class="kl">Open investigations</span><span class="ki act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span></div><div class="kv">3</div><span class="kcap">Draft to Closure review · opens the list "Open only"</span></a>
+          <a class="kpi"><div class="kh"><span class="kl">Awaiting closure approval</span><span class="ki inf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span></div><div class="kv">0</div><span class="kcap">In Closure review: an independent manager approver decides</span></a>
+          <a class="kpi"><div class="kh"><span class="kl">Past target date</span><span class="ki war"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="kv">0</div><span class="kcap">Open investigations whose target close day has ended</span></a>
+          <a class="kpi"><div class="kh"><span class="kl">Open critical</span><span class="ki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 22h20z"/></svg></span></div><div class="kv">0</div><span class="kcap">Open investigations with priority Critical</span></a>
+          <a class="kpi edge-warn"><div class="kh"><span class="kl">Overdue actions</span><span class="ki war"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span></div><div class="kv">2</div><span class="kcap">Open actions past their due day · opens Actions, everyone's, overdue</span></a>
+          <a class="kpi"><div class="kh"><span class="kl">Effectiveness pending</span><span class="ki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span></div><div class="kv">0</div><span class="kcap">Done actions waiting for their verification verdict</span></a>
+        </div>
+        <div class="panel mk"><span class="badge-n">3</span>
+          <div class="ph"><span class="pt">Investigations</span>
+            <span class="filters" style="margin-right:auto;margin-left:12px"><span class="chip" style="min-width:180px">⌕ Search titles</span><span class="chip">All statuses ▾</span><span class="chip">All priorities ▾</span><span class="chip">Any target date ▾</span><span class="chip">Open and closed ▾</span></span></div>
+          <div class="mk"><span class="badge-n">4</span>
+          <div class="tw"><table class="tbl">
+            <thead><tr><th>Investigation</th><th>Status</th><th>Priority</th><th>Lead</th><th>Unit</th><th>Trigger</th><th class="n">Actions done</th><th class="n">Overdue actions</th><th>Target close</th><th>Opened</th></tr></thead>
+            <tbody>
+              <tr class="go"><td>Bagging line jams</td><td><span class="lb">Draft</span></td><td><span class="lb">Low</span></td><td>Farid</td><td>Pellet storage and bagging</td><td><a>Stop 1 Nov 14:50</a></td><td class="n">—</td><td class="n">—</td><td>31 Dec</td><td>8 Dec</td></tr>
+              <tr class="go"><td>Pelletizer knife wear</td><td><span class="lb inf">Analysis</span></td><td><span class="lb">Medium</span></td><td>Farid</td><td>HDPE Extruder 1</td><td><a>Stop 2 Nov 13:10</a></td><td class="n">—</td><td class="n">—</td><td>20 Dec</td><td>8 Dec</td></tr>
+              <tr class="go"><td>Repeated melt gear pump trips</td><td><span class="lb inf">Monitoring</span></td><td><span class="lb">High</span></td><td>Farid</td><td>HDPE Extruder 1</td><td><a>Stop 1 Nov 08:40</a></td><td class="n">0 of 2</td><td class="n"><span class="lb war">2</span></td><td>15 Dec</td><td>8 Dec</td></tr>
+              <tr class="go"><td>Reactor R1 temperature excursion on 8 Nov</td><td><span class="lb">Closed</span></td><td><span class="lb">High</span></td><td>Farid</td><td>Polymerization</td><td><a>Stop 8 Nov 12:00</a></td><td class="n">1 of 1</td><td class="n">—</td><td>30 Nov</td><td>8 Dec</td></tr>
+            </tbody>
+          </table></div></div>
+        </div>
+        <div class="panel mk"><span class="badge-n">5</span>
+          <div class="ph"><span class="pt">Recommended investigations</span><span class="filters" style="margin-right:auto;margin-left:12px"><span class="chip">All units ▾</span><span class="chip">All triggers ▾</span></span></div>
+          <div class="tw"><table class="tbl">
+            <thead><tr><th>Event</th><th>Reason</th><th>Asset</th><th>Start</th><th>Trigger</th><th>Figure</th><th>Policy</th><th>Recommended on</th><th></th></tr></thead>
+            <tbody>
+              <tr class="go"><td>Production loss · HDPE Extruder 1</td><td>Pelletizer knife wear</td><td>—</td><td>7 Nov 06:00</td><td>Large lost quantity</td><td>15 t (limit 6.7 t)</td><td>v2</td><td>9 Dec 12:07</td><td class="n"><span class="acts" style="justify-content:flex-end"><button class="btn btn-s btn-sm" style="height:24px;font-size:12px">Create…</button><button class="btn btn-s btn-sm" style="height:24px;font-size:12px">Link…</button><button class="btn btn-g btn-sm" style="height:24px;font-size:12px">Dismiss…</button></span></td></tr>
+              <tr class="go"><td>Stop · Pellet storage and bagging</td><td>Bagging machine jam</td><td>Bagging line</td><td>11 Nov 21:05</td><td>Same failure repeating</td><td>8 in 30 days (limit 3)</td><td>v2</td><td>8 Dec 15:03</td><td class="n"><span class="acts" style="justify-content:flex-end"><button class="btn btn-s btn-sm" style="height:24px;font-size:12px">Create…</button><button class="btn btn-s btn-sm" style="height:24px;font-size:12px">Link…</button><button class="btn btn-g btn-sm" style="height:24px;font-size:12px">Dismiss…</button></span></td></tr>
+              <tr class="go"><td>Stop · HDPE Extruder 1</td><td>Screen pack change (high melt pressure)</td><td>Screen changer</td><td>9 Nov 14:45</td><td>Same failure repeating</td><td>3 in 30 days (limit 3)</td><td>v2</td><td>8 Dec 15:03</td><td class="n"><span class="acts" style="justify-content:flex-end"><button class="btn btn-s btn-sm" style="height:24px;font-size:12px">Create…</button><button class="btn btn-s btn-sm" style="height:24px;font-size:12px">Link…</button><button class="btn btn-g btn-sm" style="height:24px;font-size:12px">Dismiss…</button></span></td></tr>
+            </tbody>
+          </table></div>
+          <p class="mini" style="margin-top:6px">Recommended tab (third tab) shown below the Investigations card only for this sample. "Provisional" label when the event is still open. Readers see no button column.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <table class="spec" style="margin-top:12px">
+    <thead><tr><th>#</th><th>Change</th><th>Why (rule)</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge-n">1</span></td><td>Title "RCA analysis", no eyebrow; tabs top right; "New investigation" primary for RCA writers (readers: no button; the "Read-only" hint goes)</td><td>D1</td></tr>
+      <tr><td><span class="badge-n">2</span></td><td>6 KPI cards from <span class="mono">GET /v2/rcas/summary</span> (total, open, overdue, critical, overdueActions, effectivenessPending, byStatus); label + icon + value; hover caption; click → filtered list or Actions tab. Status chips go</td><td>D2, D3; I19, I20</td></tr>
+      <tr><td><span class="badge-n">3</span></td><td>Filters in the card head (search, Status, Priority, Target date, Open/closed; Cause chip when opened from Recurring causes or Cause portfolio). Unit = header unit. The 350-word "?" goes</td><td>14 Dec card heads; D3</td></tr>
+      <tr><td><span class="badge-n">4</span></td><td>One value per cell: "Actions done" and "Overdue actions" columns; Trigger stays a link to the stop; whole row opens the investigation with the list query (unchanged); priority neutral; Closed neutral; "Re-evaluate" "!" on a closed row</td><td>Global table; I8, normal states neutral (9 Dec)</td></tr>
+      <tr><td><span class="badge-n">5</span></td><td>Recommended: Unit + Trigger filters; Why recommended split into Trigger · Figure · Policy; row opens the event; Create… / Link… open the step form; Dismiss… the reason dialog</td><td>D15; D4</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 5 START ============ -->
+<section class="part" id="start">
+  <h2>5 · Proposed — Start investigation (step form)</h2>
+  <p class="lede">From the Recommended row of 7 Nov (Pelletizer knife wear, Large lost quantity). Same fields, prefills, guard and payloads as today.</p>
+  <div class="cols">
+    <div class="panel mk"><span class="badge-n">6</span>
+      <div class="title-line" style="margin-bottom:10px"><span class="ttl" style="font-size:16px"><a>RCA analysis</a><span class="sep">›</span>Start investigation</span></div>
+      <div class="steps"><span class="on">1 Starting point</span><span>2 Problem</span><span>3 Scope</span><span>4 Review</span></div>
+      <div class="labels" style="margin:0 0 10px"><span class="lb">Production loss · 7 Nov 06:00–18:00</span><span class="lb">HDPE Extruder 1</span><span class="lb">No asset</span><span class="lb">12 h</span></div>
+      <div class="cols" style="gap:12px">
+        <div class="panel" style="padding:12px"><div class="ph" style="margin-bottom:6px"><span class="pt" style="font-size:13px">Evidence package</span></div>
+          <dl class="kvgrid"><dt>Event revisions</dt><dd>3</dd><dt>Cause</dt><dd>Pelletizer knife wear</dd><dt>Trend window</dt><dd>7 Nov 05:00–19:00 · 5 signals</dd><dt>Recurrence (90 d)</dt><dd>same reason 2</dd><dt>Approved impact</dt><dd>12.1 t availability · 2.9 t performance · 2,255 USD</dd></dl></div>
+        <div class="stack">
+          <div class="panel" style="padding:12px"><div class="ph" style="margin-bottom:6px"><span class="pt" style="font-size:13px">Open on the same reason</span></div>
+            <div class="tw"><table class="tbl"><tbody><tr class="go"><td>Pelletizer knife wear</td><td><span class="lb inf">Analysis</span></td></tr></tbody></table></div></div>
+          <div class="panel" style="padding:12px"><div class="ph" style="margin-bottom:6px"><span class="pt" style="font-size:13px">Similar past investigations</span></div>
+            <div class="tw"><table class="tbl"><tbody><tr class="go"><td>Reactor R1 temperature excursion on 8 Nov</td><td><span class="lb">Not verified</span></td><td class="n">70 / 100</td></tr></tbody></table></div></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px"><label class="row note"><input type="radio" name="m"> Open a new investigation</label><label class="row note"><input type="radio" name="m" checked> Add to "Pelletizer knife wear"</label></div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-s">Cancel</button><button class="btn btn-p">Next</button></div>
+    </div>
+    <div class="stack">
+      <div class="panel mk"><span class="badge-n">7</span>
+        <div class="ttl" style="font-size:16px;margin-bottom:10px"><a>RCA analysis</a><span class="sep">›</span>Start investigation</div>
+        <div class="steps"><span class="done">1 Starting point</span><span class="done">2 Problem</span><span class="on">3 Scope</span><span>4 Review</span></div>
+        <div class="frm">
+          <label class="field"><span>Consequence class <span class="tipwrap"><span class="gl gl-q"><i>?</i></span><span class="tip">Minor: one of 5-Why, Fishbone, Logic tree, Fault tree · Significant up: + team charter</span></span></span><select class="sel w12"><option>Not classified</option><option>Minor</option><option>Significant</option></select></label>
+          <label class="field"><span>Priority</span><select class="sel w12"><option>Not set</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
+          <label class="field"><span>Target close</span><span class="chip" style="height:32px">Pick a day 📅</span></label>
+          <label class="field"><span>Template</span><span class="tipwrap"><select class="sel w16" disabled><option>No template</option></select><span class="tip">No active template in this plant</span></span></label>
+        </div>
+        <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-s">Back</button><button class="btn btn-p">Next</button></div>
+        <p class="mini" style="margin-top:8px">Step 2 Problem: Title (prefilled "HDPE Extruder 1 · Pelletizer knife wear · 7 Nov 2026"), Problem statement (prefilled). Unit only in standalone mode. Existing mode: 2 Find (Same reason ticked when coded, open first) · 3 Link note · 4 Review.</p>
+      </div>
+      <div class="panel mk"><span class="badge-n">8</span>
+        <div class="ph"><span class="pt">Investigation opened</span><span class="end"><span class="lb">Draft</span></span></div>
+        <dl class="kvgrid"><dt>Investigation</dt><dd>HDPE Extruder 1 · Pelletizer knife wear · 7 Nov 2026</dd><dt>Linked</dt><dd>Production loss · 7 Nov</dd></dl>
+        <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-s">Back to the event</button><button class="btn btn-p">Open investigation</button></div>
+        <p class="mini" style="margin-top:6px">Failure screen: the server's refusal in words + "Back to edit"; a refused loss-line link after creation: "Investigation opened; the loss line was not linked: &lt;reason&gt;" + Open investigation.</p>
+      </div>
+    </div>
+  </div>
+  <table class="spec" style="margin-top:12px"><thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead><tbody>
+    <tr><td><span class="badge-n">6</span></td><td>Title "RCA analysis › Start investigation" (from an event: the event is the parent). Step 1 shows the event as labels, its frozen evidence package, open investigations of the same reason (server list <span class="mono">reasonCodeId + open=true</span>) and similar past investigations; the choice New / Add to existing is made here</td><td>D10, D4; I5, I11</td></tr>
+    <tr><td><span class="badge-n">7</span></td><td>Scope step: Priority starts "Not set"; Consequence class "?" = the depth rule only (methods, charter); template disabled with its reason on hover; date from the calendar only; "Actual or potential consequence…" hint goes</td><td>D11; "?" rule only; calendar only</td></tr>
+    <tr><td><span class="badge-n">8</span></td><td>Outcome screen instead of a silent redirect; loss-line follow-up refusal shown here</td><td>Step forms with success/failure screens</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============ 6 OVERVIEW ============ -->
+<section class="part" id="overview">
+  <h2>6 · Proposed — Investigation › Overview (farid, "Repeated melt gear pump trips", Monitoring)</h2>
+  <div class="shell"><div class="sh-main" style="padding:20px">
+    <div class="title-line mk"><span class="badge-n">9</span>
+      <span class="ttl"><a href="#register">RCA analysis</a><span class="sep">›</span>Repeated melt gear pump trips</span>
+      <div class="acts mk"><span class="badge-n">11</span>
+        <span class="chip" style="height:32px">Repeated melt gear pump trips ▾</span>
+        <button class="btn btn-s">More ▾</button>
+        <button class="btn btn-s">Back to analysis…</button>
+        <span class="tipwrap"><button class="btn btn-p" disabled>Request closure…</button><span class="tip">3 blockers: finish every action · verify effectiveness · residual risk (asked in the dialog)</span></span>
+      </div>
+    </div>
+    <div class="title-line lt" style="margin-top:6px">
+      <div class="labels mk" style="margin-top:0"><span class="badge-n">10</span>
+        <span class="lb inf">Monitoring</span><span class="lb">High priority</span><span class="lb">Minor</span><span class="lb">HDPE Extruder 1</span><span class="lb">Lead Farid</span>
+        <span class="tipwrap"><span class="lb">Triggered by <a>Stop · 1 Nov 08:40</a> +6</span><span class="tip">First linked stop · 6 more on Evidence › Linked records</span></span>
+        <span class="lb">No approved loss yet</span>
+        <span class="tipwrap"><span class="lb">Target 15 Dec</span><span class="tip">Opened 8 Dec</span></span>
+      </div>
+      <span class="seg mk" style="height:32px"><span class="badge-n">12</span><span class="on">Overview</span><span>Evidence</span><span>Analysis</span><span>Actions</span><span>History</span></span>
+    </div>
+
+    <div class="bento" style="margin-top:12px">
+      <div class="panel mk"><span class="badge-n">13</span>
+        <div class="ph"><span class="pt">Next step · Request closure</span><span class="end"><span class="lb war">3 block closure</span><span class="gl gl-q"><i>?</i></span></span></div>
+        <div class="steps" style="margin-bottom:8px"><span class="done">Draft</span><span class="done">In progress</span><span class="done">Analysis</span><span class="on">Monitoring</span><span>Closure review</span><span>Closed</span></div>
+        <div class="chk"><span class="ic no">✕</span><span>Finish every action (done with its evidence, or cancelled with a reason)</span><span class="v"><a>2 open actions</a></span></div>
+        <div class="chk"><span class="ic no">✕</span><span>Verify effectiveness: at least one action evaluated after its window</span><span class="v"><a>Actions</a></span></div>
+        <div class="chk"><span class="ic no">✕</span><span>State how the residual risk is disposed of</span><span class="v">in the Request closure dialog</span></div>
+        <div class="chk"><span class="ic wa">i</span><span>Advice · 3 of 5 guideline levels in the 5-Why</span><span class="v"><a>Open 5-Why</a></span></div>
+        <div class="chk"><span class="ic wa">i</span><span>Advice · Root cause not supported by evidence (D12)</span><span class="v"><a>Add evidence</a></span></div>
+        <div class="chk"><span class="ic ok">✓</span><span>Coded root causes</span><span class="v">1</span></div>
+        <div class="chk"><span class="ic na">–</span><span>Same-problem stops linked by the triggers since opening</span><span class="v"><a>4</a></span></div>
+      </div>
+      <div class="panel mk"><span class="badge-n">14</span>
+        <div class="ph"><span class="pt">Problem</span><span class="end"><button class="btn btn-s btn-sm">Edit problem</button></span></div>
+        <dl class="kvgrid">
+          <dt>Problem statement</dt><dd>Five high-vibration trips of the melt gear pump in two weeks.</dd>
+          <dt>Consequence class</dt><dd>Minor</dd>
+          <dt>Root cause</dt><dd>Suction pressure control tuned for one grade only; it cavitates the pump on grade changes <span class="lb" style="margin-left:4px">Not supported by evidence</span></dd>
+          <dt>Team charter</dt><dd style="color:var(--tx2)">Not recorded</dd>
+          <dt>Team lead</dt><dd>Farid</dd>
+          <dt>Team members</dt><dd style="color:var(--tx2)">None</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:12px">
+      <div class="panel mk"><span class="badge-n">15</span>
+        <div class="ph"><span class="pt">Closure &amp; effectiveness</span></div>
+        <dl class="kvgrid"><dt>Effectiveness</dt><dd style="color:var(--tx2)">Not verified yet</dd><dt>Closure</dt><dd style="color:var(--tx2)">Not requested</dd><dt>Last workflow note</dt><dd>Investigation B: Monitoring</dd></dl>
+      </div>
+      <div class="panel mk"><span class="badge-n">16</span>
+        <div class="ph"><span class="pt">Outcome</span><span class="end"><span class="gl gl-q"><i>?</i></span></span></div>
+        <div class="cols3" style="gap:10px">
+          <div><div class="mini">Approved historical loss</div><div class="money" style="font-size:15px;color:var(--tx2)">None yet</div></div>
+          <div><div class="mini">Claimed avoided loss</div><div class="money" style="font-size:15px;color:var(--tx2)">No claims</div></div>
+          <div><div class="mini">Realized difference</div><div class="money" style="font-size:15px;color:var(--tx2)">No verified action</div></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <table class="spec" style="margin-top:12px"><thead><tr><th>#</th><th>Change</th><th>Why (rule)</th></tr></thead><tbody>
+    <tr><td><span class="badge-n">9</span></td><td>Title "RCA analysis › Repeated melt gear pump trips"; parent link returns to the list with its filters; eyebrow, "Investigation" and "RCA analysis ↗" go</td><td>D5</td></tr>
+    <tr><td><span class="badge-n">10</span></td><td>One label row: status (tone + word), priority (neutral), class, unit, lead, trigger (link; "+6" on hover → Linked records), approved loss (link → Outcome when there is one), target (opened on hover); lock label "Read only" / "Closed: read only" with its reason on hover; re-evaluate "!" on the status label</td><td>O2; I5, I9, I14</td></tr>
+    <tr><td><span class="badge-n">11</span></td><td>Moves top right by role and stage; disabled move gives the server's blockers on hover; More: Export PDF (money roles), Export data (JSON / CSV), Copy link, Create investigation task, Delete… (open, no links)</td><td>D6; disabled reason on hover</td></tr>
+    <tr><td><span class="badge-n">12</span></td><td>Five tabs top right</td><td>D8</td></tr>
+    <tr><td><span class="badge-n">13</span></td><td>Next step: stage line + the server's blockers of the next move, each with its fix link; advice; coded-root-cause rule; same-problem stops. "?" = the depth rules the server sends (methods per class, charter from Significant, coded root cause, refused "operator error"). Replaces Progress tiles and Workflow gate lists</td><td>D7; I10, I20</td></tr>
+    <tr><td><span class="badge-n">14</span></td><td>Problem = Definition + Team as one facts card; the root cause is stated here once (typed causes on Analysis); "Not supported by evidence" neutral label when no evidence supports it</td><td>I18, I1; D12</td></tr>
+    <tr><td><span class="badge-n">15</span></td><td>Closure &amp; effectiveness: verdict (so far / frozen), closure requested by / approved by (+ self-decided), residual risk, last note, run-hour policy note. First card on a closed investigation</td><td>I9, I13</td></tr>
+    <tr><td><span class="badge-n">16</span></td><td>Outcome moves here: three separate figures; "?" = their three bases and "never added"</td><td>I6; D8</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============ 7 APPROVER / CLOSED ============ -->
+<section class="part" id="approver">
+  <h2>7 · Same page: maryam at Closure review, and the closed case (reza)</h2>
+  <p class="lede">No HDPE-TRAIN case is in Closure review today; the first panel uses Reactor R1's frozen closure facts as they read just before it was approved (8 Dec).</p>
+  <div class="cols">
+    <div class="shell"><div class="sh-main" style="padding:16px">
+      <div class="title-line"><span class="ttl" style="font-size:16px"><a>RCA analysis</a><span class="sep">›</span>Reactor R1 temperature excursion on 8 Nov</span></div>
+      <div class="title-line mk" style="margin-top:6px"><span class="badge-n">17</span><div class="labels" style="margin-top:0"><span class="lb war">Closure review</span><span class="lb">High priority</span><span class="lb">Polymerization</span></div>
+        <span class="acts"><button class="btn btn-s btn-sm">Reject the closure…</button><button class="btn btn-p btn-sm">Approve the closure…</button></span></div>
+      <div class="panel" style="margin-top:10px"><div class="ph"><span class="pt">Closure &amp; effectiveness</span></div>
+        <dl class="kvgrid"><dt>Requested by</dt><dd>Farid, 8 Dec 15:06</dd><dt>Effectiveness</dt><dd><span class="lb war">Not enough evidence yet</span> frozen at the request · state data 0 %</dd><dt>Residual risk</dt><dd>A new catalyst needs the loop retuned again; the catalyst change procedure now asks for it</dd></dl></div>
+      <div class="panel" style="margin-top:10px"><div class="ph"><span class="pt">Next step · Approve the closure</span></div>
+        <div class="chk"><span class="ic ok">✓</span><span>Closure blockers</span><span class="v">none</span></div>
+        <div class="chk"><span class="ic wa">i</span><span>Advice · weak verdict: Not enough evidence yet</span><span class="v"><a>Actions</a></span></div>
+        <div class="chk"><span class="ic ok">✓</span><span>You are independent (not lead, member, requester or past investigator)</span><span class="v"></span></div>
+      </div>
+      <p class="mini" style="margin-top:6px">farid (lead, requester) sees both buttons disabled with the server's reason on hover ("you requested the closure; an independent manager approver decides"). The approvals page (My work › To approve › RCA closures) shows this same composition.</p>
+    </div></div>
+    <div class="shell"><div class="sh-main" style="padding:16px">
+      <div class="title-line"><span class="ttl" style="font-size:16px"><a>RCA analysis</a><span class="sep">›</span>Reactor R1 temperature excursion on 8 Nov</span></div>
+      <div class="title-line mk" style="margin-top:6px"><span class="badge-n">18</span><div class="labels" style="margin-top:0"><span class="lb">Closed</span><span class="tipwrap"><span class="lb">Closed: read only</span><span class="tip">Reopen with a reason; an independent manager approver decides</span></span><span class="lb">Polymerization</span><span class="lb">Target 30 Nov</span></div>
+        <span class="acts"><button class="btn btn-s btn-sm">More ▾</button><button class="btn btn-s btn-sm">Reopen…</button></span></div>
+      <div class="panel" style="margin-top:10px"><div class="ph"><span class="pt">Closure &amp; effectiveness</span></div>
+        <dl class="kvgrid"><dt>Closure approved by</dt><dd>Maryam, 8 Dec 15:06</dd><dt>Requested by</dt><dd>Farid, 8 Dec 15:06</dd><dt>Effectiveness</dt><dd><span class="lb war">Not enough evidence yet</span> frozen at the request</dd><dt>Residual risk</dt><dd>A new catalyst needs the loop retuned again; the catalyst change procedure now asks for it</dd><dt>Last workflow note</dt><dd>Investigation A: Closed</dd></dl></div>
+      <div class="panel" style="margin-top:10px"><div class="ph"><span class="pt">Outcome</span></div>
+        <div class="cols3" style="gap:10px"><div><div class="mini">Approved historical loss</div><div style="color:var(--tx2)">None yet</div></div><div><div class="mini">Claimed avoided loss</div><div style="color:var(--tx2)">No claims</div></div><div><div class="mini">Realized difference</div><div style="color:var(--tx2)">Not verifiable yet (state data 0 %)</div></div></div></div>
+      <p class="mini" style="margin-top:6px">Today the same card reads "0.16 fewer recurrences than expected" beside "Not enough evidence yet" (D14). Next step is not shown on a closed case; Reopen… opens the reason dialog.</p>
+    </div></div>
+  </div>
+  <table class="spec" style="margin-top:12px"><thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead><tbody>
+    <tr><td><span class="badge-n">17</span></td><td>Approver's moves in the header; frozen verdict, requester and residual risk first; independence stated in Next step, disabled reason for non-independent users names who can decide</td><td>I9, I13, R4</td></tr>
+    <tr><td><span class="badge-n">18</span></td><td>Closed: read-only label with reason, Reopen… (independent approvers only), result card first, realized difference only with a verdict</td><td>I9, I14; D14</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============ 8 EVIDENCE ============ -->
+<section class="part" id="evidence">
+  <h2>8 · Proposed — Investigation › Evidence</h2>
+  <div class="shell"><div class="sh-main" style="padding:20px">
+    <div class="panel mk"><span class="badge-n">19</span>
+      <div class="ph"><span class="pt">Evidence</span><span class="filters" style="margin-right:auto;margin-left:12px"><span class="chip">⌕ Search</span><span class="chip">All types ▾</span></span><span class="end"><button class="btn btn-s btn-sm">Add evidence</button></span></div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Evidence</th><th>Type</th><th>5P</th><th>Observed</th><th>Verified</th><th>Requested from</th><th>Request due</th><th>Request</th><th class="n">Files</th></tr></thead>
+        <tbody><tr><td colspan="9" style="color:var(--tx2)">Nothing collected yet</td></tr></tbody></table></div>
+    </div>
+    <div class="panel mk" style="margin-top:12px"><span class="badge-n">20</span>
+      <div class="ph"><span class="pt">Linked records</span><span class="filters" style="margin-right:auto;margin-left:12px"><span class="chip">All types ▾</span></span><span class="end"><button class="btn btn-s btn-sm">Link a record…</button></span></div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Linked</th><th>By</th><th>Reason</th></tr></thead><tbody>
+        <tr class="go"><td>Stop · 1 Nov 08:40</td><td>8 Dec 15:06</td><td>a person</td><td>Stop covered by this investigation</td></tr>
+        <tr class="go"><td>Stop · 3 Nov 15:35</td><td>8 Dec 15:06</td><td>a person</td><td>Stop covered by this investigation</td></tr>
+        <tr class="go"><td>Stop · 9 Nov 00:10</td><td>8 Dec 15:06</td><td>a person</td><td>Stop covered by this investigation</td></tr>
+        <tr class="go"><td>Stop · 12 Dec 12:30</td><td>13 Dec 00:11</td><td>RCA trigger</td><td>Long unplanned stop · policy v2</td></tr>
+        <tr class="go"><td>Stop · 12 Dec 14:30</td><td>13 Dec 00:11</td><td>RCA trigger</td><td>Long unplanned stop · policy v2</td></tr>
+      </tbody></table></div>
+      <p class="mini" style="margin-top:6px">Row → dialog "Evidence package · Stop · 1 Nov 08:40" (Event revisions 3 · Cause High vibration trip · Trend window 1 Nov 07:40–10:07, 5 signals · Recurrence 90 d · Approved impact) with "Open the stop". Closed: Link a record… disabled, reason on hover.</p>
+    </div>
+  </div></div>
+  <div class="cols" style="margin-top:12px">
+    <div class="panel mk"><span class="badge-n">21</span>
+      <div class="ttl" style="font-size:16px;margin-bottom:10px"><a>Repeated melt gear pump trips</a><span class="sep">›</span>Add evidence</div>
+      <div class="steps"><span class="done">1 Details</span><span class="on">2 Classification</span><span>3 Request</span><span>4 Files</span><span>5 Review</span></div>
+      <div class="frm">
+        <label class="field"><span>5P category</span><select class="sel w12"><option>Not recorded</option><option>Parts</option><option>Paper</option><option>People</option><option>Place</option><option>Process</option></select></label>
+        <label class="field"><span>Severity</span><select class="sel w12"><option>Not recorded</option><option>Low</option><option>Medium</option></select></label>
+        <label class="field"><span>Category</span><select class="sel w12"><option>No category</option></select></label>
+        <label class="field"><span>Location</span><select class="sel w12"><option>No location</option></select></label>
+        <label class="field"><span>Tags</span><input class="inp w16" placeholder="comma separated"></label>
+        <label class="field"><span><span class="tipwrap">Verified<span class="tip">Who and when are recorded on save</span></span></span><input type="checkbox"></label>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-s">Back</button><button class="btn btn-p">Next</button></div>
+    </div>
+    <div class="panel mk"><span class="badge-n">22</span>
+      <div class="dlg-h" style="border-radius:8px 8px 0 0"><div><h3>Link a record</h3><p>Repeated melt gear pump trips</p></div><button class="x">×</button></div>
+      <div style="padding:12px 4px">
+        <div class="steps"><span class="on">1 Type</span><span>2 Find</span><span>3 Note</span></div>
+        <div class="seg"><span class="on">Stop or event</span><span>Approved loss line</span><span>Occurrence</span><span>Work order</span></div>
+        <p class="mini" style="margin-top:8px">Find: Unit (header unit), Reason, From / To (calendar), search; picker rows Start · Unit · Kind · Description ("Production loss declared by OT"), one row = one choice. Advanced reference keeps its place in step 2.</p>
+      </div>
+      <div class="dlg-f"><button class="btn btn-s">Cancel</button><button class="btn btn-p">Next</button></div>
+    </div>
+  </div>
+  <table class="spec" style="margin-top:12px"><thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead><tbody>
+    <tr><td><span class="badge-n">19</span></td><td>Evidence table: Type filter replaces the "Photo 0 · Document 0 …" badges; one value per cell (Request state separate from Requested from / due); row → "Repeated melt gear pump trips › &lt;item&gt;" facts page; "?" goes</td><td>Global table; D16</td></tr>
+    <tr><td><span class="badge-n">20</span></td><td>Linked records join Evidence (they are the first evidence of what happened); reason in words; package in a row dialog</td><td>D8, D13; I11</td></tr>
+    <tr><td><span class="badge-n">21</span></td><td>Add evidence = 5-step form; no preset Type / 5P / Severity / Request status; hints → hover</td><td>D10, D11</td></tr>
+    <tr><td><span class="badge-n">22</span></td><td>The always-open Add a link card becomes a dialog</td><td>Dialogs only what the task needs; no empty space</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============ 9 ANALYSIS ============ -->
+<section class="part" id="analysis">
+  <h2>9 · Proposed — Investigation › Analysis ("Pelletizer knife wear", Analysis)</h2>
+  <div class="bento">
+    <div class="panel mk"><span class="badge-n">23</span>
+      <div class="ph"><span class="pt">Methods</span><span class="end"><span class="tipwrap"><span class="gl gl-w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><span class="tip">Minor class: one of 5-Why, Fishbone, Logic tree, Fault tree needs content to accept</span></span></span></div>
+      <div class="tw"><table class="tbl"><tbody>
+        <tr class="go"><td>5-Why</td><td><span class="lb war">Required (one of 4)</span></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>Fishbone</td><td><span class="lb war">Required (one of 4)</span></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>Logic tree</td><td><span class="lb war">Required (one of 4)</span></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>Fault tree</td><td><span class="lb war">Required (one of 4)</span></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>FMEA</td><td></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>Event diagram</td><td></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>Event timeline</td><td></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>Barrier analysis</td><td></td><td style="color:var(--tx2)">Not started</td></tr>
+        <tr class="go"><td>Change analysis</td><td></td><td style="color:var(--tx2)">Not started</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="panel mk"><span class="badge-n">24</span>
+      <div class="ph"><span class="pt">Causes</span><span class="end"><button class="btn btn-s btn-sm">Add cause</button></span></div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Kind</th><th>Cause</th><th>Cause code</th><th>Evidence</th><th>Logic-tree nodes</th></tr></thead><tbody>
+        <tr class="go"><td>Root cause</td><td style="white-space:normal">Knives used beyond the change interval</td><td style="white-space:normal">Pelletizer knife or die-plate wear beyond service limit</td><td><span class="lb">Not supported</span></td><td>—</td></tr>
+      </tbody></table></div>
+      <p class="mini" style="margin-top:6px">Row → Edit cause dialog (Kind, Cause code, Statement, Supporting evidence, Logic-tree nodes); Delete in the dialog. Locked from Closure review: "Locked" label, reason on hover.</p>
+    </div>
+  </div>
+  <div class="shell" style="margin-top:12px"><div class="sh-main" style="padding:16px">
+    <div class="title-line mk"><span class="badge-n">25</span><span class="ttl" style="font-size:16px"><a>Repeated melt gear pump trips</a><span class="sep">›</span>5-Why</span>
+      <span class="acts"><span class="lb">Saved 8 Dec 15:06</span><button class="btn btn-s">Copy report</button><button class="btn btn-p" disabled title="No unsaved changes">Save 5-Why</button></span></div>
+    <div class="labels"><span class="lb inf">Monitoring</span><span class="lb">High priority</span><span class="lb">HDPE Extruder 1</span></div>
+    <div class="bento" style="margin-top:10px">
+      <div class="panel"><div class="ph"><span class="pt">Why steps</span><span class="end"><span class="lb">3 of 5 guideline levels</span></span></div>
+        <p class="note">1 · Why did it stop? → answer · evidence &nbsp; 2 · Why? → … &nbsp; 3 · Why? → … &nbsp; <button class="btn btn-s btn-sm">Ask another why</button></p>
+        <p class="note" style="margin-top:6px">Root cause: "Suction pressure control tuned for one grade only…" · <span class="tipwrap"><label><input type="checkbox"> Also set it as the investigation's root cause</label><span class="tip">Replaces the root cause on Overview › Problem</span></span></p></div>
+      <div class="panel"><div class="ph"><span class="pt">Checklist</span><span class="end"><span class="lb">Guide</span></span></div>
+        <div class="chk"><span class="ic ok">✓</span><span>Problem statement written</span><span></span></div><div class="chk"><span class="ic ok">✓</span><span>Every level answered</span><span></span></div><div class="chk"><span class="ic ok">✓</span><span>Every answer backed by evidence</span><span></span></div><div class="chk"><span class="ic ok">✓</span><span>System-level root cause written</span><span></span></div></div>
+    </div>
+  </div></div>
+  <table class="spec" style="margin-top:12px"><thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead><tbody>
+    <tr><td><span class="badge-n">23</span></td><td>Methods as rows with state; the method group the server requires for this class carries "Required (one of 4)" (from <span class="mono">readiness.rules.investigationDepth.methodGroups</span>, not computed); descriptions on hover; the flat "Definition" link goes</td><td>Server rules on screen where the work is (O3)</td></tr>
+    <tr><td><span class="badge-n">24</span></td><td>Causes as a table; code name without the code; "Not supported" when no evidence is linked; inline editor → dialog</td><td>I1, D12, D13</td></tr>
+    <tr><td><span class="badge-n">25</span></td><td>Tool sub page "&lt;investigation&gt; › 5-Why": Save and Copy report in the header, save state as a label, label row kept, no tab row; the "Investigation root cause now: …" sentence → checkbox hover; the guide checklist keeps its "Guide" label</td><td>D16; I10</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============ 10 ACTIONS ============ -->
+<section class="part" id="actions">
+  <h2>10 · Proposed — Investigation › Actions and the action page</h2>
+  <div class="shell"><div class="sh-main" style="padding:20px">
+    <div class="panel mk"><span class="badge-n">26</span>
+      <div class="ph"><span class="pt">Recommendations</span><span class="filters" style="margin-right:auto;margin-left:12px"><span class="chip">⌕ Search</span><span class="chip">All statuses ▾</span><span class="chip">All priorities ▾</span></span><span class="end"><button class="btn btn-s btn-sm">Add recommendation</button></span></div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Recommendation</th><th>Status</th><th>Priority</th><th>Owner</th><th>Due</th><th class="n">Est. cost (USD)</th><th>Actions</th><th>Task</th></tr></thead><tbody><tr><td colspan="8" style="color:var(--tx2)">No recommendations</td></tr></tbody></table></div>
+    </div>
+    <div class="panel mk" style="margin-top:12px"><span class="badge-n">27</span>
+      <div class="ph"><span class="pt">Actions</span><span class="end"><button class="btn btn-s btn-sm">Add action</button></span></div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Action</th><th>Type</th><th>Owner</th><th>Due</th><th>Status</th><th>Verification</th><th>Verdict</th></tr></thead><tbody>
+        <tr class="go"><td>Retune the gear pump suction pressure loop per grade</td><td>Instrument change</td><td>Farid</td><td>28 Nov <span class="lb war">Overdue</span></td><td><select class="sel-inline"><option>Open</option><option>In progress</option></select></td><td style="color:var(--tx2)">Not planned</td><td style="color:var(--tx2)">—</td></tr>
+        <tr class="go"><td>Add a suction pressure low alarm before the vibration trip</td><td>Design change</td><td>Farid</td><td>5 Dec <span class="lb war">Overdue</span></td><td><select class="sel-inline"><option>Open</option></select></td><td style="color:var(--tx2)">Not planned</td><td style="color:var(--tx2)">—</td></tr>
+      </tbody></table></div>
+    </div>
+  </div></div>
+  <div class="shell" style="margin-top:12px"><div class="sh-main" style="padding:16px">
+    <div class="title-line mk"><span class="badge-n">28</span><span class="ttl" style="font-size:16px"><a>Repeated melt gear pump trips</a><span class="sep">›</span>Retune the gear pump suction pressure loop per grade</span>
+      <span class="acts"><button class="btn btn-s">More ▾</button><button class="btn btn-s">Edit</button><span class="tipwrap"><button class="btn btn-p" disabled>Mark done</button><span class="tip">You own this action: another RCA writer checks the evidence (verifier ≠ owner)</span></span></span></div>
+    <div class="labels"><span class="lb">Open</span><span class="lb war">Overdue · due 28 Nov</span><span class="lb">Instrument change</span><span class="lb">Owner Farid</span></div>
+    <div class="cols3" style="margin-top:10px">
+      <div class="panel"><div class="ph"><span class="pt">Plan</span></div><dl class="kvgrid"><dt>Verifier</dt><dd style="color:var(--tx2)">Not named</dd><dt>Method</dt><dd style="color:var(--tx2)">Not stated</dd><dt>Verify from</dt><dd style="color:var(--tx2)">Not planned</dd><dt>Implements</dt><dd style="color:var(--tx2)">No recommendation</dd><dt>Task</dt><dd><button class="btn btn-s btn-sm">Create task</button></dd></dl></div>
+      <div class="panel"><div class="ph"><span class="pt">Completion</span><span class="end"><button class="btn btn-s btn-sm">Save evidence</button></span></div><dl class="kvgrid"><dt>Needs</dt><dd>calibration or test results</dd><dt>Completed on</dt><dd><span class="chip">Pick a day 📅</span></dd><dt>Evidence ref.</dt><dd><input class="inp w12"></dd><dt>Files</dt><dd><button class="btn btn-s btn-sm">Add files</button></dd></dl></div>
+      <div class="panel"><div class="ph"><span class="pt">Effectiveness</span><span class="end"><span class="gl gl-q"><i>?</i></span></span></div><dl class="kvgrid"><dt>Baseline</dt><dd style="color:var(--tx2)">Not planned</dd><dt>Criteria</dt><dd>≥ 50 % fewer · ≥ 600 run h · policy v2</dd><dt>Verdict</dt><dd style="color:var(--tx2)">Not verified yet</dd></dl></div>
+    </div>
+  </div></div>
+  <div class="panel mk" style="margin-top:12px"><span class="badge-n">29</span>
+    <div class="ttl" style="font-size:16px;margin-bottom:10px"><a>Repeated melt gear pump trips</a><span class="sep">›</span>Add action</div>
+    <div class="steps"><span class="done">1 Action</span><span class="on">2 Verification plan</span><span>3 Claim</span><span>4 Review</span></div>
+    <div class="frm">
+      <label class="field"><span>Verification method</span><input class="inp w16" placeholder="inspection, test, record review"></label>
+      <label class="field"><span>Verifier</span><select class="sel w12" style="border-color:var(--bstr)"><option>Not named</option><option>Reza</option><option>Maryam</option></select></label>
+      <label class="field"><span>Verify from</span><span class="chip" style="height:32px">Pick a day 📅</span></label>
+      <label class="field"><span>Verify until</span><span class="chip" style="height:32px">Pick a day 📅</span></label>
+      <label class="field"><span>Baseline metric</span><select class="sel w12"><option>None</option><option>Recurrences</option><option>Downtime</option></select></label>
+      <label class="field"><span>Baseline lookback (days)</span><input class="inp w8"></label>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-s">Back</button><button class="btn btn-p">Next</button></div>
+  </div>
+  <table class="spec" style="margin-top:12px"><thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead><tbody>
+    <tr><td><span class="badge-n">26</span></td><td>Recommendations table unchanged in content; one Add button (no second in the empty state); form → dialog; "Create investigation task" and "Tasks ↗" → header More; cost column reads USD</td><td>Each control once; USD only</td></tr>
+    <tr><td><span class="badge-n">27</span></td><td>Actions as one table: owner, due + Overdue (warning), status (inline select for writers and the owner), verification state, verdict; whole row opens the action page</td><td>D9; I7, I8, C4</td></tr>
+    <tr><td><span class="badge-n">28</span></td><td>Action page "&lt;investigation&gt; › &lt;action&gt;": labels; Plan · Completion · Effectiveness bento; Mark done / Verify now / Edit / Cancel… in the header (Cancel in More); separation-of-duties reason on hover; baseline correction (propose / decide) inside Effectiveness; "?" = the effectiveness criteria rule. My work, notifications, tasks land here</td><td>D9; R3; "?" rule only</td></tr>
+    <tr><td><span class="badge-n">29</span></td><td>Add action = step form (Action · Verification plan · Claim · Review), same 13 fields; verifier ≠ owner stays a field error in step 2</td><td>D10</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============ 11 HISTORY ============ -->
+<section class="part" id="history">
+  <h2>11 · Proposed — Investigation › History</h2>
+  <div class="panel mk"><span class="badge-n">30</span>
+    <div class="ph"><span class="pt">History</span></div>
+    <div class="tw"><table class="tbl"><thead><tr><th>When</th><th>By</th><th>Change</th></tr></thead><tbody>
+      <tr><td>8 Dec 15:06</td><td>Farid</td><td>Status: Analysis → Monitoring · note "Investigation B: Monitoring"</td></tr>
+      <tr><td>8 Dec 15:06</td><td>Farid</td><td>Action added "Add a suction pressure low alarm…" · owner Farid · due 5 Dec</td></tr>
+      <tr><td>8 Dec 15:06</td><td>Farid</td><td>5-Why saved · root cause written</td></tr>
+      <tr><td>8 Dec 15:06</td><td>Farid</td><td>Cause added · Root cause · Control loop tuning not updated after a process change</td></tr>
+      <tr><td>8 Dec 15:06</td><td>Farid</td><td>Stop · 1 Nov 08:40 linked · "Stop covered by this investigation"</td></tr>
+    </tbody></table></div>
+  </div>
+  <table class="spec" style="margin-top:12px"><thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead><tbody>
+    <tr><td><span class="badge-n">30</span></td><td>Same entries and pager; values in plant dates and words: "2026-12-05" → "5 Dec", "Root cause (characters): none → 89 characters" → "root cause written", cause code name without "· ME-CONTROL-TUNING", the linked record named instead of "Changed: Evidence (which item changed was not recorded) · Link type · Linked by · Reason · Source"; "?" goes</td><td>D13; I17</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============ 12 DIALOGS ============ -->
+<section class="part" id="dialogs">
+  <h2>12 · Key dialogs (P01 dialog: colour head with the object, foot Secondary then Primary)</h2>
+  <div class="cols3">
+    <div class="panel" style="padding:0;overflow:hidden">
+      <div class="dlg-h"><div><h3>Request closure</h3><p>Repeated melt gear pump trips</p></div><button class="x">×</button></div>
+      <div class="dlg-b"><dl class="kvgrid"><dt>Effectiveness</dt><dd>frozen at this request</dd></dl>
+        <label class="field" style="margin-top:10px"><span>Residual risk</span><textarea class="inp" style="height:72px;padding:8px;width:100%" placeholder="e.g. spare seal kept on site, monthly vibration check"></textarea></label></div>
+      <div class="dlg-f"><button class="btn btn-s">Cancel</button><button class="btn btn-p">Request closure</button></div>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <div class="dlg-h"><div><h3>Back to analysis</h3><p>Repeated melt gear pump trips</p></div><button class="x">×</button></div>
+      <div class="dlg-b"><label class="field"><span>Reason</span><textarea class="inp" style="height:72px;padding:8px;width:100%"></textarea></label></div>
+      <div class="dlg-f"><button class="btn btn-s">Cancel</button><button class="btn btn-p" disabled title="Write a reason">Back to analysis</button></div>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <div class="dlg-h"><div><h3>Approve the closure</h3><p>Reactor R1 temperature excursion on 8 Nov</p></div><button class="x">×</button></div>
+      <div class="dlg-b"><dl class="kvgrid"><dt>Requested by</dt><dd>Farid, 8 Dec 15:06</dd><dt>Effectiveness</dt><dd>Not enough evidence yet</dd><dt>Then</dt><dd>linked stops read "Investigation completed"; a knowledge entry is drafted</dd></dl></div>
+      <div class="dlg-f"><button class="btn btn-s">Cancel</button><button class="btn btn-p">Approve the closure</button></div>
+    </div>
+  </div>
+  <p class="mini" style="margin-top:8px">Same pattern for Back to draft / Back to investigation / Reject the closure / Reopen (reason), Accept and start monitoring (confirm, "the team is locked from now on"), Start the investigation and Move to analysis (no dialog), Dismiss recommendation (reason), Cancel action (reason), Delete (confirm). Payloads unchanged.</p>
+</section>
+
+<!-- ============ 13 ROLES ============ -->
+<section class="part" id="roles">
+  <h2>13 · What each role sees (proposed; server role sets unchanged)</h2>
+  <table class="spec">
+    <thead><tr><th>Persona (role)</th><th>/rca</th><th>Header moves on an investigation</th><th>Actions</th><th>Money</th></tr></thead>
+    <tbody>
+      <tr><td>admin (SuperAdmin)</td><td>3 tabs, New investigation</td><td>all, including approve / reopen alone (marked self-decided)</td><td>all, Mark done</td><td>yes</td></tr>
+      <tr><td>farid (reliability engineer, lead)</td><td>3 tabs, New investigation</td><td>Start · Move to analysis · Accept… · Request closure… · Back to …; approve / reject / reopen disabled with the server's independence reason on hover</td><td>edit, add; on his own actions Save evidence, Mark done disabled (verifier ≠ owner)</td><td>yes</td></tr>
+      <tr><td>reza (manager approver)</td><td>3 tabs, New investigation</td><td>as farid + Approve / Reject the closure… and Reopen… when independent</td><td>all, Mark done for others' actions; baseline correction decisions</td><td>yes</td></tr>
+      <tr><td>maryam (manager approver, closure reviewer)</td><td>as reza</td><td>as reza</td><td>as reza</td><td>yes</td></tr>
+      <tr><td>leila (production engineer)</td><td>3 tabs, no New</td><td>none; "Read only" label with reason</td><td>her own actions: status select, Save evidence</td><td>yes</td></tr>
+      <tr><td>omid (operator)</td><td>"My RCA actions" only</td><td>none (page readable by link)</td><td>his own actions: status, evidence</td><td>no (no Export PDF, no USD columns)</td></tr>
+      <tr><td>sara (production accountant)</td><td>3 tabs, no New</td><td>none</td><td>read</td><td>yes (approved loss)</td></tr>
+      <tr><td>shirin, neda</td><td>3 tabs, no New</td><td>none</td><td>read</td><td>yes</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 14 MAP ============ -->
+<section class="part" id="map">
+  <h2>14 · What goes / what stays</h2>
+  <table class="spec">
+    <thead><tr><th>Today</th><th>Verdict</th><th>Where it goes</th></tr></thead>
+    <tbody>
+      <tr><td>List eyebrow + h1, tab row, band New investigation / Read-only</td><td class="mv-c">moves</td><td>title "RCA analysis", tabs top right, New investigation primary (writers)</td></tr>
+      <tr><td>Filter band (search, Status, Priority, Target date, Open/closed), Cause chip</td><td class="mv-c">moves</td><td>Investigations card head; chip stays</td></tr>
+      <tr><td>Count chips (All, per status, Overdue, Open critical)</td><td class="mv-c">moves</td><td>6 KPI cards (same request); per-status choice in the Status filter</td></tr>
+      <tr><td>Investigations table columns, row click with the list query</td><td class="st-c">stays</td><td>Actions cell split in two</td></tr>
+      <tr><td>Actions tab (Unit, Status, Mine, Overdue, Effectiveness pending; table)</td><td class="st-c">stays</td><td>head filters; row → action page</td></tr>
+      <tr><td>Recommended tab (Unit; rows; Create / Link / Dismiss; dismiss dialog)</td><td class="st-c">stays</td><td>+ Trigger filter; 3 columns for "Why recommended"; row → event</td></tr>
+      <tr><td>List / tab / form "?" (documentation)</td><td class="go-c">goes</td><td>role rules as disabled reasons</td></tr>
+      <tr><td>/rca/new single card; event band; evidence package; similar; new/existing; search filters; link note; loss-line follow-up</td><td class="mv-c">moves</td><td>step form; all fields and checks kept; outcome screen</td></tr>
+      <tr><td>Priority preset Medium; evidence presets Note / Parts / Medium / Pending</td><td class="go-c">goes</td><td>empty / "Not set" (D11)</td></tr>
+      <tr><td>Workspace eyebrow + "Investigation"; band case select; Export PDF; Export ▾; "RCA analysis ↗"</td><td class="mv-c">moves</td><td>"RCA analysis › &lt;title&gt;"; dropdown top right; More menu; parent link</td></tr>
+      <tr><td>Strip (status, priority, unit, trigger + more, approved loss, dates, lock chip)</td><td class="mv-c">moves</td><td>label row (+ class, lead)</td></tr>
+      <tr><td>Re-evaluate notice, Dismiss, "Reopen it in the workflow"</td><td class="mv-c">moves</td><td>"!" on status label; Dismiss in More; Reopen… in the header</td></tr>
+      <tr><td>Definition-draft notices</td><td class="st-c">stays</td><td>one warning row; draft logic unchanged</td></tr>
+      <tr><td>6 tabs</td><td class="mv-c">moves</td><td>5 tabs; <span class="mono">/links</span> → Evidence, <span class="mono">#outcome</span> → Overview</td></tr>
+      <tr><td>Progress stage stepper</td><td class="st-c">stays</td><td>stage line in Next step</td></tr>
+      <tr><td>Progress 5 guide tiles</td><td class="go-c">goes</td><td>Next step shows the server's blockers (D7); counts live in their tabs</td></tr>
+      <tr><td>Definition card, Edit definition, Delete; Team card</td><td class="mv-c">moves</td><td>Problem card; Edit problem; Delete in More</td></tr>
+      <tr><td>Workflow: blockers, advice, fix links; root-cause rule; same-problem events</td><td class="mv-c">moves</td><td>Next step</td></tr>
+      <tr><td>Workflow: residual-risk and reason boxes, move buttons, reasons beside buttons</td><td class="mv-c">moves</td><td>header moves + dialogs; reasons on hover</td></tr>
+      <tr><td>Workflow facts (effectiveness, requested / approved by, self-decided, residual risk, last note, run-hour note)</td><td class="mv-c">moves</td><td>Closure &amp; effectiveness card</td></tr>
+      <tr><td>Definition editor page + Team card</td><td class="st-c">stays</td><td>"… › Edit problem"; hints trimmed</td></tr>
+      <tr><td>Evidence table; type count badges</td><td class="st-c">stays</td><td>table; badges → Type filter</td></tr>
+      <tr><td>Evidence item page; evidence form</td><td class="mv-c">moves</td><td>"… › &lt;item&gt;" facts; 5-step form</td></tr>
+      <tr><td>Method tiles + descriptions</td><td class="st-c">stays</td><td>rows + Required label; descriptions on hover</td></tr>
+      <tr><td>9 tool pages, dialogs, conflict alert, save bars, Copy report, Export, guide checklists</td><td class="st-c">stays</td><td>"… › &lt;tool&gt;" sub pages, Save in the header</td></tr>
+      <tr><td>Causes groups + inline editor</td><td class="mv-c">moves</td><td>table + dialog; "Not supported" label</td></tr>
+      <tr><td>Recommendations card + form page; Create investigation task; Tasks ↗</td><td class="mv-c">moves</td><td>table; form dialog; More menu</td></tr>
+      <tr><td>Action blocks, disclosure (completion, baseline, correction, verdict, realized), inline edit, Create task, Cancel</td><td class="mv-c">moves</td><td>actions table + action page</td></tr>
+      <tr><td>Add action disclosure</td><td class="mv-c">moves</td><td>step form</td></tr>
+      <tr><td>Links table, Show package</td><td class="mv-c">moves</td><td>Evidence › Linked records; package dialog</td></tr>
+      <tr><td>Add a link card (+ Advanced reference)</td><td class="mv-c">moves</td><td>Link a record… dialog</td></tr>
+      <tr><td>Outcome card</td><td class="mv-c">moves</td><td>Overview</td></tr>
+      <tr><td>History table + pager</td><td class="st-c">stays</td><td>readable values (D13)</td></tr>
+      <tr><td>Event "Investigation" dialog</td><td class="st-c">stays</td><td>unchanged; Create or link → step form</td></tr>
+      <tr><td>Approvals › RCA closures inline decision</td><td class="st-c">stays</td><td>same composition as Overview (Next step + Closure &amp; effectiveness + Outcome)</td></tr>
+      <tr><td>Links from My work, notifications, tasks, knowledge base, dashboard, reports, Recurring causes, Cause portfolio</td><td class="st-c">stays</td><td>same URLs; action anchors redirect to the action page</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 15 SME ============ -->
+<section class="part" id="sme">
+  <h2>15 · SME and functional check (rca-sme §5)</h2>
+  <p class="lede"><b>Question:</b> list — which investigations, actions and trigger recommendations need me now? Start — does this event need an investigation, new or existing, how deep? Workspace — why this case, what do we know, what will we do, did it work, and what is the next move? <b>Basis:</b> <span class="mono">/v2/rcas</span> (keyset 20), <span class="mono">/v2/rcas/summary</span>, <span class="mono">/v2/rca-actions</span>, <span class="mono">/v2/rca-recommendations</span>, case <span class="mono">/readiness</span>, <span class="mono">/links</span>, <span class="mono">/outcome</span>, <span class="mono">/analyses</span>, <span class="mono">/actions</span>, <span class="mono">/causes</span>, <span class="mono">/history</span>; money with canViewMoney; plant days.</p>
+  <table class="spec">
+    <thead><tr><th>#</th><th>Check</th><th>Today → proposal</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>U1</td><td>Readers and decisions named</td><td>farid facilitate · reza / maryam approve, reopen, baseline · leila / omid own actions · sara approved loss · shirin / neda read · admin all (self-decided)</td><td>pass</td></tr>
+      <tr><td>U2</td><td>First screen answers</td><td>chips + band before rows; browser guide first → KPI cards + table; Next step + header move</td><td>fix</td></tr>
+      <tr><td>U3</td><td>Actions where the decision is made</td><td>moves at the bottom of a side card → header; Mark done on the action page</td><td>fix</td></tr>
+      <tr><td>O1</td><td>Why → know → do → did it work → history</td><td>6 tabs mixing links and outcome → 5 tabs in that order</td><td>fix → D8</td></tr>
+      <tr><td>O2</td><td>Header once, body does not repeat</td><td>status 5×, root cause 7× → label row once; root cause twice (case text, typed causes)</td><td>fix</td></tr>
+      <tr><td>O3</td><td>Blockers near the move</td><td>side card → Next step + hover on the move</td><td>fix</td></tr>
+      <tr><td>M2</td><td>Hypothesis vs verified cause</td><td>unsupported root causes look final → "Not supported by evidence"</td><td>fix / ask → D12</td></tr>
+      <tr><td>M3</td><td>No absent value as a value</td><td>Priority Medium, evidence presets</td><td>ask → D11</td></tr>
+      <tr><td>M4 / M8</td><td>Tones, no violet</td><td>overdue warning, priority neutral, no AI</td><td>pass</td></tr>
+      <tr><td>M5 / M6</td><td>Verdicts as sent; approved loss basis</td><td>kept on the action page and Outcome</td><td>pass</td></tr>
+      <tr><td>C1–C4</td><td>Everything stays; warnings visible; traceability; actions together</td><td>§14; provisional, re-evaluate, locked, closed, self-decided, money hidden, coverage, "needs a state mapping for this unit" each a label, "!" or row</td><td>pass</td></tr>
+      <tr><td>D1–D5</td><td>Drill paths</td><td>stop ↔ case kept; KPI cards drill; action page reachable from all queues; approved loss → loss lines still not drillable (K4, existing)</td><td>pass / existing ask</td></tr>
+      <tr><td>S1–S6</td><td>States</td><td>Draft, Analysis, Monitoring, Closed seen live; In progress and Closure review not on HDPE-TRAIN; realized shown with a weak verdict</td><td>pass / ask → D14</td></tr>
+      <tr><td>R1–R5</td><td>Roles</td><td>checked live as admin, farid, reza, maryam, leila, omid, sara, shirin, neda; independence and verifier ≠ owner seen; gates unchanged</td><td>pass</td></tr>
+      <tr><td>I20 / K6</td><td>Nothing computed in the browser</td><td>Progress tiles → removed</td><td>ask → D7</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 16 RISKS ============ -->
+<section class="part" id="risks">
+  <h2>16 · Risks and build notes</h2>
+  <ul>
+    <li>Routes: <span class="mono">/links</span>, <span class="mono">#outcome</span>, <span class="mono">#rca-workflow</span>, <span class="mono">/actions#action-&lt;id&gt;</span> redirect with query and hash (My work, notifications, tasks, Recommended "Open investigation", lock chip, re-evaluate links).</li>
+    <li>The approvals inline decision (<span class="mono">approvals/inline/rca-closure-decision.tsx</span>) and Overview must share one composition.</li>
+    <li>Server changes to flag: D3 <span class="mono">unitId</span> on summary (additive), D11 create without priority, D12 evidence advice / blocker (policy-versioned). Everything else is UI only.</li>
+    <li>Definition drafts, the 20-draft limit, tool drafts, conflict alerts and the <span class="mono">/rca/new</span> unsaved guard must survive the step forms.</li>
+    <li>Not checkable on HDPE-TRAIN: Closure review and In progress cases, the closure approval flow, self-decided badge, re-evaluate notice, evidence items and requests, recommendations in a case, a non-writer owner with an open action, approved loss on a case, templates, loss-line follow-up error, Delete, logic tree / fishbone / fault tree / diagram content.</li>
+    <li>Observed, not UI: the FMEA row shows RPN 216 with "Priority low" and "Needs action" together (server action-priority method); Polymerization has no state mapping, so Reactor R1's effectiveness cannot be verified ("state data covers 0 %").</li>
+    <li>Specs asserting today's texts and tabs (<span class="mono">rca-flows</span>, <span class="mono">rca-ux-flows</span>, <span class="mono">rca-u3-*</span>, <span class="mono">rca-detail-workspace</span>, <span class="mono">rca-workflow-model</span>, <span class="mono">start-rca</span>, e2e <span class="mono">rca-integration-rca01-03</span>) are updated for the owner's removals only.</li>
+  </ul>
+</section>
+</main>
+</div>
+</body>
+</html>
