@@ -1,41 +1,42 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { RcaKnowledgeView } from '@/api/v2/types/rca-knowledge';
+import { ActionVerdictBadge } from '@/features/rca/actions/action-verdict-badge';
+import { Absent, FactRows, type Fact } from '@/features/rca/case/actions/fact-rows';
 import { statusLabel } from '@/features/rca/model/rca-labels';
-import { useFailureModeLabel } from '@/features/rca/use-failure-mode-label';
+import { NO_VERDICT } from '@/features/rca/model/action-verification';
 import { GLOSSARY } from '@/features/ux-kit/labels/glossary';
 import { useUserNames } from '@/features/ux-kit/labels/use-user-names';
 import { RCA_CASE_STATUS_TONES } from '@/features/ux-kit/labels/status-tones';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useKnowledgeDay } from '../use-knowledge-day';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
-import { cn } from '@/lib/utils';
 
-/** A named absence ("No asset named"): muted words, never a dash or a zero (rca-sme invariant 16). */
-function Absent({ children }: { children: ReactNode }) {
-  return <span className="text-muted-foreground">{children}</span>;
-}
-
-function Fact({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="grid min-w-0 grid-cols-[8.5rem_minmax(0,1fr)] gap-2 border-b py-2">
-      <dt className="text-muted-foreground">{term}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-x-1.5">{children}</dd>
-    </div>
-  );
-}
-
-/** The source investigation's own status (page 25 ruling 6), or that the entry is no longer linked (ruling 7). */
+/** The source investigation by its title, opening it, with its own status (rulings 6–7); or that it is no longer linked. */
 function InvestigationFact({ entry }: { entry: RcaKnowledgeView }) {
   if (!entry.rcaId) return <Absent>No longer linked to an investigation</Absent>;
   const tone = toneOf(RCA_CASE_STATUS_TONES, entry.caseStatus ?? 'Draft');
   return (
-    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="knowledge-case-status">
-      {statusLabel(entry.caseStatus)}
-    </StatusBadge>
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <Link to={`/rca/${entry.rcaId}`} className={LINK_CLASS} data-testid="knowledge-source">
+        {entry.caseTitle ?? entry.title}
+      </Link>
+      <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="knowledge-case-status">
+        {statusLabel(entry.caseStatus)}
+      </StatusBadge>
+    </span>
   );
+}
+
+/**
+ * The verdict frozen with the closure (CA2) as the server sends it: Effective, Not effective or Not enough evidence yet
+ * (D14: a word, never a figure); "Not verified yet" when the investigation closed without one.
+ */
+function EffectivenessFact({ entry }: { entry: RcaKnowledgeView }) {
+  if (!entry.caseEffectiveness) return <Absent>{NO_VERDICT}</Absent>;
+  return <ActionVerdictBadge verdict={entry.caseEffectiveness} testId="knowledge-verdict" />;
 }
 
 /** "18 Oct 2026 by Maryam"; "Written 17 Oct 2026" only when the entry was first written on another plant day (ruling 9). */
@@ -48,7 +49,7 @@ function ClosedFact({ entry }: { entry: RcaKnowledgeView }) {
     <>
       {closed}
       {entry.author ? ` by ${users.nameOf(entry.author)}` : ''}
-      {written !== closed && <span className="w-full text-muted-foreground">Written {written}</span>}
+      {written !== closed && <span className="block text-muted-foreground">Written {written}</span>}
     </>
   );
 }
@@ -60,7 +61,7 @@ function ActionsFact({ entry }: { entry: RcaKnowledgeView }) {
   if (!entry.rcaId) return <Absent>Not available without the investigation</Absent>;
   return (
     <>
-      <Link to={`/rca/${entry.rcaId}/actions`} className={cn(LINK_CLASS, 'font-medium')}>
+      <Link to={`/rca/${entry.rcaId}/actions`} className={LINK_CLASS}>
         {`${number(actions.done)} done of ${number(actions.actions - actions.cancelled)}`}
       </Link>
       {actions.cancelled > 0 ? ` (${number(actions.cancelled)} cancelled)` : ''}
@@ -69,26 +70,21 @@ function ActionsFact({ entry }: { entry: RcaKnowledgeView }) {
 }
 
 /**
- * The lesson's facts (page 25 rulings 5–9, 14, 18–19), two columns from 640 px: failure mode by the plant dictionary's
- * name, unit, asset, the investigation's status, the closing day and who closed it, and the actions done.
+ * The Investigation card (page 25 rulings 6–9, 14; owner 14 Dec bento facts): the source investigation and its status,
+ * the effectiveness verdict, unit, asset, the closing day and who closed it, and the actions done — label + value rows.
  */
-export function EntryFacts({ entry }: { entry: RcaKnowledgeView }) {
-  const modeLabel = useFailureModeLabel(Boolean(entry.failureMode));
-  const mode = modeLabel(entry.failureMode);
+export function InvestigationCard({ entry }: { entry: RcaKnowledgeView }) {
+  const facts: Fact[] = [
+    { label: 'Investigation', value: <InvestigationFact entry={entry} /> },
+    { label: 'Effectiveness', value: <EffectivenessFact entry={entry} /> },
+    { label: 'Unit', value: entry.unitName ?? (entry.unitId ? 'Unknown unit' : GLOSSARY.wholePlant) },
+    { label: 'Asset', value: entry.assetName ?? <Absent>No asset named</Absent> },
+    { label: 'Closed', value: <ClosedFact entry={entry} /> },
+    { label: 'Actions', value: <ActionsFact entry={entry} /> },
+  ];
   return (
-    <dl className="grid border-t text-sm sm:grid-cols-2 sm:gap-x-6" data-testid="knowledge-facts">
-      <Fact term="Failure mode">{mode ?? <Absent>No failure mode recorded</Absent>}</Fact>
-      <Fact term="Unit">{entry.unitName ?? (entry.unitId ? 'Unknown unit' : GLOSSARY.wholePlant)}</Fact>
-      <Fact term="Asset">{entry.assetName ?? <Absent>No asset named</Absent>}</Fact>
-      <Fact term="Investigation">
-        <InvestigationFact entry={entry} />
-      </Fact>
-      <Fact term="Closed">
-        <ClosedFact entry={entry} />
-      </Fact>
-      <Fact term="Actions">
-        <ActionsFact entry={entry} />
-      </Fact>
-    </dl>
+    <Section framed title="Investigation">
+      <FactRows facts={facts} testId="knowledge-facts" />
+    </Section>
   );
 }

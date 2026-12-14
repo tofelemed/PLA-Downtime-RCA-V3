@@ -1,69 +1,49 @@
-import { useSharedLessons } from '@/api/v2/queries/rca-knowledge';
+import { useMemo, useState } from 'react';
+import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import type { SharedLessonView } from '@/api/v2/types/rca-knowledge';
-import { Button } from '@/features/ux-kit/controls/button';
-import { DataState } from '@/features/ux-kit/data-state';
-import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { humanize } from '@/features/ux-kit/labels';
 import { useKnowledgeDay } from '../use-knowledge-day';
 import { LessonStatusBadge } from './lesson-status-badge';
+import { SharedLessonDialog } from './shared-lesson-dialog';
 
-/** "Plant B · Shared 10 Oct 2026 · Failure mode: Seal leak · <equipment category>" (the other plant's own words). */
-function sourceLine(lesson: SharedLessonView, day: (iso: string) => string): string {
+const absent = (text: string) => <span className="text-muted-foreground">{text}</span>;
+
+function columnsOf(day: (iso: string) => string): DataTableColumn<SharedLessonView>[] {
   return [
-    lesson.sourcePlant,
-    `Shared ${day(lesson.sharedAt)}`,
-    lesson.failureMode ? `Failure mode: ${humanize(lesson.failureMode)}` : null,
-    lesson.equipmentCategory,
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(' · ');
-}
-
-function Lesson({ lesson }: { lesson: SharedLessonView }) {
-  const day = useKnowledgeDay();
-  return (
-    <li className="space-y-1 py-3 text-sm first:pt-0 last:pb-0" data-testid="shared-lesson">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{lesson.title}</span>
-        <LessonStatusBadge status={lesson.lessonStatus} />
-      </div>
-      <p className="text-xs text-muted-foreground">{sourceLine(lesson, day)}</p>
-      {lesson.problemStatement && <p>Problem: {lesson.problemStatement}</p>}
-      {lesson.rootCause && <p>Root cause: {lesson.rootCause}</p>}
-      {lesson.recommendations.length > 0 && (
-        <ul className="list-disc pl-5">
-          {lesson.recommendations.map((title) => (
-            <li key={title}>{title}</li>
-          ))}
-        </ul>
-      )}
-    </li>
-  );
+    { id: 'title', header: 'Lesson', cell: (lesson) => lesson.title },
+    { id: 'status', header: 'Status', cell: (lesson) => <LessonStatusBadge status={lesson.lessonStatus} />, nowrap: true },
+    { id: 'plant', header: 'Plant', cell: (lesson) => lesson.sourcePlant, nowrap: true },
+    { id: 'mode', header: 'Failure mode', cell: (lesson) => (lesson.failureMode ? humanize(lesson.failureMode) : absent('Not recorded')) },
+    { id: 'category', header: 'Equipment', cell: (lesson) => lesson.equipmentCategory ?? absent('Not recorded') },
+    { id: 'shared', header: 'Shared', cell: (lesson) => day(lesson.sharedAt), nowrap: true },
+  ];
 }
 
 /**
- * SME CA9: read-only lessons of other plants of the organization, newest first, as one divided list inside its card
- * (page 24 ruling 15: no frame per lesson; the lesson badge from the shared tone map, a caution never red).
+ * SME CA9: read-only lessons of other plants of the organization, newest first, on the shared table (one value per cell);
+ * the whole row opens the lesson — problem, root cause and recommendations — in a dialog, as there is no page of another
+ * plant's entry to open. Server pages of 20.
  */
 export function SharedLessons() {
-  const lessons = useSharedLessons();
+  const day = useKnowledgeDay();
+  const paged = usePagedQuery<SharedLessonView>({ resource: 'rca-knowledge', path: '/rca-knowledge/shared', query: {}, key: { filters: { shared: true } } });
+  const [open, setOpen] = useState<SharedLessonView | null>(null);
+  const columns = useMemo(() => columnsOf(day), [day]);
   return (
-    <DataState
-      state={dataStateOf(lessons, { isEmpty: lessons.items.length === 0 })}
-      error={lessons.error}
-      onRetry={() => lessons.refetch()}
-      detail="No other plant of your organization has shared a lesson yet."
-    >
-      <ul className="divide-y">
-        {lessons.items.map((lesson) => (
-          <Lesson key={lesson.id} lesson={lesson} />
-        ))}
-      </ul>
-      {lessons.hasNextPage && (
-        <Button variant="outline" size="sm" className="mt-3" disabled={lessons.isFetchingNextPage} onClick={() => void lessons.fetchNextPage()}>
-          Show more
-        </Button>
-      )}
-    </DataState>
+    <>
+      <DataTable
+        caption="Lessons from other plants"
+        columns={columns}
+        rows={paged.rows}
+        getRowKey={(lesson) => lesson.id}
+        pager={paged.pager}
+        status={paged.status}
+        empty={{ text: 'No other plant of your organization has shared a lesson yet.' }}
+        onRowClick={(lesson) => setOpen(lesson)}
+        rowLabel={(lesson) => `Open lesson ${lesson.title}`}
+      />
+      {open && <SharedLessonDialog lesson={open} onClose={() => setOpen(null)} />}
+    </>
   );
 }

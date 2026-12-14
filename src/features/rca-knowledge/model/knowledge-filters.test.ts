@@ -8,6 +8,7 @@ import {
   KNOWLEDGE_VIEWS,
   paramsFromFilters,
   toKnowledgeQuery,
+  withHeaderUnit,
   withUnit,
   type KnowledgeFilterState,
 } from './knowledge-filters';
@@ -19,10 +20,11 @@ const NAMES = {
 };
 
 describe('page 24: knowledge filters', () => {
-  it('Ask A2: assetId round-trips URL ↔ state ↔ query, and "all" is left out', () => {
+  it('Ask A2: assetId round-trips URL ↔ state ↔ query, and "all" is left out; the URL holds no unit (the header does)', () => {
     const state = filtersFromParams(new URLSearchParams('assetId=a1&unitId=u1'));
     expect(state.assetId).toBe('a1');
-    expect(paramsFromFilters(state)).toEqual({ unitId: 'u1', assetId: 'a1' });
+    expect(state.unitId).toBe(ALL);
+    expect(paramsFromFilters({ ...state, unitId: 'u1' })).toEqual({ assetId: 'a1' });
     expect(toKnowledgeQuery(state, '').assetId).toBe('a1');
     expect(filtersFromParams(new URLSearchParams('assetId=all')).assetId).toBe(ALL);
     expect(toKnowledgeQuery(EMPTY_FILTERS, '').assetId).toBeUndefined();
@@ -55,6 +57,15 @@ describe('page 24: knowledge filters', () => {
     expect(withUnit({ ...EMPTY_FILTERS, assetId: 'a1' }, 'u1', unitOf)).toEqual(state);
     expect(withUnit(state, 'u2', unitOf)).toEqual({ ...EMPTY_FILTERS, unitId: 'u2' });
     expect(withUnit(state, ALL, unitOf)).toEqual({ ...state, unitId: ALL });
+  });
+
+  it('withHeaderUnit: lays the header unit on; drops an asset known to be of another unit, keeps one not known yet', () => {
+    const unitOf = (assetId: string) => ({ a1: 'u1', a2: 'u2' })[assetId];
+    const state = { ...EMPTY_FILTERS, assetId: 'a1' };
+    expect(withHeaderUnit(state, null, unitOf)).toEqual(state);
+    expect(withHeaderUnit(state, 'u1', unitOf)).toEqual({ ...state, unitId: 'u1' });
+    expect(withHeaderUnit(state, 'u2', unitOf)).toEqual({ ...EMPTY_FILTERS, unitId: 'u2' });
+    expect(withHeaderUnit({ ...EMPTY_FILTERS, assetId: 'a9' }, 'u2', unitOf)).toEqual({ ...EMPTY_FILTERS, unitId: 'u2', assetId: 'a9' });
   });
 
   it('ruling 2: two views, Entries first (no parameter), From other plants as view=shared', () => {

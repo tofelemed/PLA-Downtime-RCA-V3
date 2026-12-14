@@ -7,7 +7,8 @@ import type { RcaKnowledgeView } from '@/api/v2/types/rca-knowledge';
 import { CAUTION_ENTRY, DRAFT_ENTRY, entryWith, HDPE_ENTRY, HDPE_TITLE, jsonResponse, listOf, referenceReply, SHARED_LESSON, VERIFIED_ENTRY } from './knowledge-test-fixtures';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
-vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+const plant = vi.hoisted(() => ({ selection: null as { unit?: { id: string } } | null }));
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: plant.selection }) }));
 const downloads = vi.hoisted(() => [] as string[]);
 vi.mock('@/features/rca/model/case-export', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/rca/model/case-export')>()),
@@ -16,8 +17,8 @@ vi.mock('@/features/rca/model/case-export', async (importOriginal) => ({
 
 const { RcaKnowledgePage } = await import('./rca-knowledge-page');
 
-const ENTRIES_TEXT = 'Learning from closed investigations of this plant. Entries are written when an investigation closes; a reliability engineer or manager publishes them.';
-const SHARED_TEXT = 'Lessons other plants of your organization shared. Check the fit (process, operating envelope, design) and use your own change control before copying a change.';
+const ENTRIES_TEXT = 'An entry is written, unpublished, when an investigation of this plant closes';
+const SHARED_TEXT = 'Published entries a manager approver of another plant of your organization shared';
 const NO_ENTRY_YET = 'No knowledge entry yet: entries are written when an investigation closes.';
 const NO_MATCH = 'No entry matches these filters.';
 
@@ -73,6 +74,7 @@ function viewport(width: number) {
 }
 
 beforeEach(() => {
+  plant.selection = null;
   entries = [HDPE_ENTRY, VERIFIED_ENTRY, CAUTION_ENTRY, DRAFT_ENTRY];
   failList = false;
   exportPages = 0;
@@ -88,18 +90,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('page 24: header, views and band', () => {
-  it('header: one h1 "Knowledge base" after the eyebrow "Asset reliability"; Export CSV is not in the header', async () => {
+const entriesCard = () => screen.getByRole('region', { name: 'Knowledge entries' });
+
+describe('page 24: header, views and card head', () => {
+  it('header: one h1 "Knowledge base" after the eyebrow "Reliability"; the views top right; Export CSV is not in the header', async () => {
     renderAt();
     const h1 = screen.getByRole('heading', { level: 1 });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(h1.textContent).toBe('Knowledge base');
-    expect(h1.previousElementSibling?.textContent).toBe('Asset reliability');
-    expect(within(h1.closest('header') as HTMLElement).queryByRole('button', { name: 'Export CSV' })).toBeNull();
+    expect(h1.previousElementSibling?.textContent).toBe('Reliability');
+    const header = h1.closest('header') as HTMLElement;
+    expect(within(header).getByRole('navigation', { name: 'Knowledge base views' })).toBeInTheDocument();
+    expect(within(header).queryByRole('button', { name: 'Export CSV' })).toBeNull();
     expect(await screen.findByText(HDPE_TITLE)).toBeInTheDocument();
   });
 
-  it('views row: Entries is current, no foot strip; the shared view has no band and no foot strip', async () => {
+  it('views: Entries is current, no foot strip; the shared view has no filters', async () => {
     const view = renderAt();
     const nav = screen.getByRole('navigation', { name: 'Knowledge base views' });
     expect(within(nav).getByRole('link', { name: 'Entries' }).getAttribute('aria-current')).toBe('page');
@@ -108,49 +114,41 @@ describe('page 24: header, views and band', () => {
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     view.unmount();
     renderAt('?view=shared');
-    expect(await screen.findByTestId('shared-lesson')).toBeInTheDocument();
+    expect(await screen.findByText(SHARED_LESSON.title)).toBeInTheDocument();
     expect(screen.queryByTestId('knowledge-filters')).toBeNull();
-    expect(screen.queryByTestId('knowledge-foot-strip')).toBeNull();
   });
 
-  it('band: search, Unit, Asset, Reason code and State unlabelled on screen; Export CSV ends line 1; State shows its whole option', async () => {
+  it('card head: search first, then Asset, Reason code and State unlabelled on screen, no Unit field; Export CSV is the card\'s grey button', async () => {
     renderAt();
-    const band = screen.getByRole('group', { name: 'Knowledge base filters' });
-    expect(band.getAttribute('data-testid')).toBe('knowledge-filters');
-    expect(within(band).getByRole('searchbox', { name: 'Search knowledge entries' })).toBeInTheDocument();
-    for (const name of ['Unit', 'Asset', 'Reason code', 'State']) expect(within(band).getByRole('combobox', { name })).toBeInTheDocument();
-    for (const node of within(band).queryAllByText(/^(Unit|Asset|Reason code|State|Search)$/)) expect(node.className).toContain('sr-only');
-    const line1 = band.querySelector('[data-band-line="1"]') as HTMLElement;
-    const controls = within(line1).getAllByRole('button');
-    expect(controls[controls.length - 1].textContent).toContain('Export CSV');
-    const state = within(band).getByRole('combobox', { name: 'State' }) as HTMLSelectElement;
+    const filters = within(entriesCard()).getByRole('group', { name: 'Knowledge base filters' });
+    expect(filters.getAttribute('data-testid')).toBe('knowledge-filters');
+    const fields = [within(filters).getByRole('searchbox', { name: 'Search knowledge entries' }), ...['Asset', 'Reason code', 'State'].map((name) => within(filters).getByRole('combobox', { name }))];
+    fields.slice(1).forEach((field, i) => expect(fields[i].compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+    expect(within(filters).queryByRole('combobox', { name: 'Unit' })).toBeNull();
+    for (const node of within(filters).queryAllByText(/^(Asset|Reason code|State|Search)$/)) expect(node.className).toContain('sr-only');
+    const state = within(filters).getByRole('combobox', { name: 'State' }) as HTMLSelectElement;
     expect(state.selectedOptions[0].textContent).toBe('Published and unpublished');
-    expect(state.className).not.toMatch(/truncate|ellipsis/);
-    expect(state.className).toMatch(/sm:w-/);
+    const exportButton = within(entriesCard()).getByRole('button', { name: 'Export CSV' });
+    expect(exportButton.className).toContain('bg-surface-raised');
   });
 
-  it('phone band: one button reads the scope; its sheet holds the search, the selects and Export CSV', async () => {
-    viewport(390);
-    const view = renderAt();
-    expect(screen.getByTestId('band-summary').textContent).toContain('All units · Published and unpublished');
-    view.unmount();
-    renderAt('?q=gearbox&unitId=u1');
-    await waitFor(() => expect(screen.getByTestId('band-summary').textContent).toContain('HDPE Extruder 1 · Published and unpublished · “gearbox”'));
-    fireEvent.click(screen.getByTestId('band-summary'));
-    const sheet = await screen.findByTestId('knowledge-filters-sheet');
-    expect(within(sheet).getByRole('searchbox', { name: 'Search knowledge entries' })).toBeInTheDocument();
-    for (const name of ['Unit', 'Asset', 'Reason code', 'State']) expect(within(sheet).getByRole('combobox', { name })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Export CSV/ })).toBeInTheDocument();
+  it('owner P03 D3: the header unit is sent as unitId, its assets only are offered, and an asset of another unit is not applied', async () => {
+    plant.selection = { unit: { id: 'u2' } };
+    renderAt('?assetId=a1');
+    await waitFor(() => expect(listCalls().some((url) => url.searchParams.get('unitId') === 'u2')).toBe(true));
+    await screen.findByRole('option', { name: 'Reactor agitator' });
+    expect(screen.queryByRole('option', { name: 'Main drive and gearbox' })).toBeNull();
+    await waitFor(() => expect(listCalls().at(-1)?.searchParams.get('assetId')).toBeNull());
+    expect(location().getAttribute('data-search')).toBe('?assetId=a1');
   });
 
-  it('Ask A2: the asset filter sends and keeps assetId; another unit clears an asset of the first unit', async () => {
-    renderAt();
+  it('Ask A2: the asset filter sends and keeps assetId; an old ?unitId= is not read (the header holds the unit)', async () => {
+    renderAt('?unitId=u2');
     await screen.findByRole('option', { name: 'Main drive and gearbox' });
+    expect(listCalls().every((url) => !url.searchParams.has('unitId'))).toBe(true);
     fireEvent.change(screen.getByRole('combobox', { name: 'Asset' }), { target: { value: 'a1' } });
     await waitFor(() => expect(location().getAttribute('data-search')).toContain('assetId=a1'));
     await waitFor(() => expect(listCalls().some((url) => url.searchParams.get('assetId') === 'a1')).toBe(true));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Unit' }), { target: { value: 'u2' } });
-    await waitFor(() => expect(location().getAttribute('data-search')).toBe('?unitId=u2'));
   });
 
   it('filter race: an asset and the state chosen before the router shows the first (a transition) both reach the URL', async () => {
@@ -165,20 +163,10 @@ describe('page 24: header, views and band', () => {
     await waitFor(() => expect(location().getAttribute('data-search')).toContain(`published=${published}`));
     expect(location().getAttribute('data-search')).toContain('assetId=a1');
   });
-
-  it('filter race review: an asset and then another unit in one transition drop the asset of the first unit', async () => {
-    renderAt();
-    await screen.findByRole('option', { name: 'Main drive and gearbox' });
-    act(() => {
-      fireEvent.change(screen.getByRole('combobox', { name: 'Asset' }), { target: { value: 'a1' } });
-      fireEvent.change(screen.getByRole('combobox', { name: 'Unit' }), { target: { value: 'u2' } });
-    });
-    await waitFor(() => expect(location().getAttribute('data-search')).toBe('?unitId=u2'));
-  });
 });
 
 describe('page 24: cards and list', () => {
-  it('one help button per card, titled in the help with the old ⓘ texts word for word', async () => {
+  it('one "?" per card: the data basis and rules only', async () => {
     const view = renderAt();
     await screen.findByText(HDPE_TITLE);
     expect(screen.getAllByRole('button', { name: /^About this card: / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Knowledge entries']);
@@ -186,16 +174,22 @@ describe('page 24: cards and list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Knowledge entries' }));
     const dialog = await screen.findByRole('dialog', { name: 'About knowledge entries' });
     expect(dialog.textContent).toContain(ENTRIES_TEXT);
+    expect(dialog.textContent).not.toMatch(/Columns|Filters|When the list is empty/);
     view.unmount();
     renderAt('?view=shared');
     fireEvent.click(await screen.findByRole('button', { name: 'About this card: Lessons from other plants' }));
     expect((await screen.findByRole('dialog', { name: 'About lessons from other plants' })).textContent).toContain(SHARED_TEXT);
   });
 
-  it('columns: Entry, Lesson, Record quality, State, Unit, Asset, Helpful, Closed; lesson and state badges from the tone maps', async () => {
+  it('columns: one value per cell, the root cause its own column; lesson and state badges from the tone maps', async () => {
     renderAt();
     await screen.findByText(HDPE_TITLE);
-    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Entry', 'Lesson', 'Record quality', 'State', 'Unit', 'Asset', 'Helpful', 'Closed']);
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Entry', 'Root cause', 'Lesson', 'Record quality', 'State', 'Unit', 'Asset', 'Helpful', 'Closed']);
+    const firstRow = screen.getAllByRole('row')[1];
+    const entryCell = within(firstRow).getAllByRole('cell')[0].textContent ?? '';
+    expect(entryCell).toContain(HDPE_TITLE);
+    expect(entryCell).not.toContain(HDPE_ENTRY.rootCause ?? '-');
+    expect(within(firstRow).getAllByRole('cell')[1].textContent).toBe(HDPE_ENTRY.rootCause);
     const lessons = screen.getAllByTestId('knowledge-lesson-status').map((badge) => [badge.textContent, badge.getAttribute('data-tone')]);
     expect(lessons).toEqual([['Not verified', 'neutral'], ['Verified practice', 'success'], ['Caution: not effective', 'warning'], ['Not verified', 'neutral']]);
     const score = screen.getAllByTestId('quality-score')[0];
@@ -207,11 +201,13 @@ describe('page 24: cards and list', () => {
     expect(screen.getAllByText('18 Oct 2026').length).toBeGreaterThan(0);
   });
 
-  it('ruling 12: no Unit column while one unit is chosen; the Asset column stays under an asset filter', async () => {
-    const view = renderAt('?unitId=u1');
+  it('ruling 12: no Unit column while the header names one unit; the Asset column stays under an asset filter', async () => {
+    plant.selection = { unit: { id: 'u1' } };
+    const view = renderAt();
     await screen.findByText(HDPE_TITLE);
     expect(screen.queryByRole('columnheader', { name: 'Unit' })).toBeNull();
     view.unmount();
+    plant.selection = null;
     renderAt('?assetId=a1');
     await screen.findByText(HDPE_TITLE);
     expect(screen.getByRole('columnheader', { name: 'Asset' })).toBeInTheDocument();
@@ -274,22 +270,31 @@ describe('page 24: empty, errors, navigation and export', () => {
     expect(first).toContain('"Not verified"');
   });
 
-  it('ruling 5: a cut export says so inside the band', async () => {
+  it('ruling 5: a cut export says so in the card\'s one "!"', async () => {
     exportPages = 1;
     renderAt();
     await screen.findByText(HDPE_TITLE);
     fireEvent.click(screen.getByRole('button', { name: /Export CSV/ }));
-    const band = screen.getByRole('group', { name: 'Knowledge base filters' });
-    expect(await within(band).findByText('Exported the first 2,000 entries; narrow the filters for the rest.')).toBeInTheDocument();
+    const notice = await within(entriesCard()).findByTestId('knowledge-export-note');
+    expect(notice.getAttribute('aria-label')).toBe('Exported the first 2,000 entries; narrow the filters for the rest.');
   });
 
-  it('UI review 24.1: with no matching entry, Export CSV writes no file and says why inside the band', async () => {
+  it('UI review 24.1: with no matching entry, Export CSV writes no file and says why in the card\'s "!"', async () => {
     entries = [];
     renderAt();
     await screen.findByText(NO_ENTRY_YET);
     fireEvent.click(screen.getByRole('button', { name: /Export CSV/ }));
-    const band = screen.getByRole('group', { name: 'Knowledge base filters' });
-    expect(await within(band).findByText('No entry matches these filters, so there is nothing to export.')).toBeInTheDocument();
+    const notice = await within(entriesCard()).findByTestId('knowledge-export-note');
+    expect(notice.getAttribute('aria-label')).toBe('No entry matches these filters, so there is nothing to export.');
     expect(downloads).toHaveLength(0);
+  });
+
+  it('the shared view: one value per cell; the whole row opens the lesson in a dialog', async () => {
+    renderAt('?view=shared');
+    const title = await screen.findByText(SHARED_LESSON.title);
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Lesson', 'Status', 'Plant', 'Failure mode', 'Equipment', 'Shared']);
+    fireEvent.click(title);
+    const dialog = await screen.findByRole('dialog', { name: SHARED_LESSON.title });
+    for (const text of ['Plant B · Shared 10 Oct 2026', 'Seal leaks within a week', 'Wrong elastomer', 'Use FFKM', 'Caution: not effective']) expect(dialog.textContent).toContain(text);
   });
 });
