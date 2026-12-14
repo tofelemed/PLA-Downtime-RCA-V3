@@ -1,6 +1,6 @@
 import { usePolicyCurrent, usePolicyVersions } from '@/api/v2/queries/plant-policies';
 import type { PlantPolicyKind, PolicyVersionView } from '@/api/v2/types/plant-policies';
-import { PendingVersion } from './pending-version';
+import { PendingVersion, type PendingHeadingLevel } from './pending-version';
 import { usePolicyFacts } from './use-policy-facts';
 
 /**
@@ -9,7 +9,7 @@ import { usePolicyFacts } from './use-policy-facts';
  * shows, marked "Out of date". Reused on the stop-policy, RCA and uncertainty pages (6.2); the first two place it
  * directly under the page title (`headingLevel` 2).
  */
-export function PendingPolicyVersions({ kind, unitId, headingLevel }: { kind: PlantPolicyKind; unitId: string | null; headingLevel?: 2 | 3 }) {
+export function PendingPolicyVersions({ kind, unitId, headingLevel }: { kind: PlantPolicyKind; unitId: string | null; headingLevel?: PendingHeadingLevel }) {
   const current = usePolicyCurrent(kind, unitId);
   const proposed = usePolicyVersions(kind, { unitId, state: 'proposed' });
   const factsOf = usePolicyFacts(kind);

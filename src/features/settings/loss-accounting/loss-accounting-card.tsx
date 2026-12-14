@@ -1,19 +1,17 @@
 import { useState } from 'react';
 import { useLossAccountingInForce, useLossAccountingVersions } from '@/api/v2/queries/loss-accounting';
-import type { LossAccountingInForceView, LossAccountingPolicyView } from '@/api/v2/types/loss-accounting';
+import type { LossAccountingPolicyView, LossAccountingVersionView } from '@/api/v2/types/loss-accounting';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { isPolicyNotApproved } from '@/features/ux-kit/errors/policy-not-approved';
-import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
-import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
+import { useUserNames } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { CardEditButton } from '../card-edit-button';
-import { CardHeadEnd } from '../card-head-end';
-import { FactList } from '../fact-list';
+import { RuleVersionBadge } from '../rule-version-badge';
 import { lossAccountingHelp } from '../settings-help';
+import { useVersionDetails } from '../use-version-details';
 import { LossAccountingFacts } from './loss-accounting-facts';
 import { LossAccountingDialog } from './loss-accounting-form';
 import { LOSS_ACCOUNTING_SEED_DEFAULT } from './loss-accounting-model';
@@ -23,27 +21,6 @@ import { AllVersionsButton } from './all-versions-button';
 const TITLE = 'Loss accounting';
 const NOT_APPROVED = 'No approved version yet: approve the proposed version, or propose one.';
 const CANNOT_DRAFT = 'Only the plant or integration administrator or production accounting can propose a change.';
-
-/**
- * The version in force: its facts, then the row "Version | 2 · in force since 27 Oct 00:00 · All versions" in the same
- * list (page 62 ruling 7). The seeded default reads "1 · in force from the start", never its 1970 sentinel (62.2).
- */
-function InForce({ inForce, onVersions }: { inForce: LossAccountingInForceView; onVersions: () => void }) {
-  const { timezone } = usePlantTimezone();
-  const { shortDateTime } = useShortForms(timezone);
-  const since = isBuiltInDefaultStart(inForce.effectiveFrom) ? 'in force from the start' : `in force since ${shortDateTime(inForce.effectiveFrom)}`;
-  const version = (
-    <>
-      {`${inForce.version} · ${since}`}
-      <AllVersionsButton onClick={onVersions} />
-    </>
-  );
-  return (
-    <div data-testid="loss-in-force">
-      <LossAccountingFacts policy={inForce.policy} extra={[['Version', version]]} />
-    </div>
-  );
-}
 
 /** The versions waiting for approval, newest first, open under the facts with their decision link. */
 function Proposed() {
@@ -74,14 +51,40 @@ function useLossCardState() {
 
 type LossCardState = ReturnType<typeof useLossCardState>;
 
-/** The body: the version in force and the proposed ones, or with none approved the proposed ones and the history row. */
-function LossBody({ card, onVersions }: { card: LossCardState; onVersions: () => void }) {
+/** The in-force version's row of the versions list, when the first page holds it: its word and who approved it. */
+function inForceEntryFacts(entry: LossAccountingVersionView | undefined, nameOf: (id: string) => string) {
+  if (!entry) return { word: 'In force', approver: null, approvedAt: null, selfDecided: false };
+  const approver = entry.approvedBy ? nameOf(entry.approvedBy) : null;
+  return { word: approver ? 'Signed off' : 'Built-in default', approver, approvedAt: entry.approvedAt, selfDecided: entry.selfDecided };
+}
+
+/**
+ * The version badge in the card head (owner 14 Dec 2026): "v2 · Signed off" ("Built-in default" when no person approved
+ * it) with when it came into force, who approved it and the self-approval line on hover, read from the versions list;
+ * with none approved, the waiting version's number and "Awaiting approval"; else nothing.
+ */
+function LossVersionBadge({ card }: { card: LossCardState }) {
+  const users = useUserNames();
+  const detailsOf = useVersionDetails();
+  const items = card.versions.data?.items ?? [];
+  const inForce = card.inForce.data;
+  if (card.notApproved || !inForce) {
+    const waiting = card.notApproved ? items.find((version) => version.state === 'proposed') : undefined;
+    return waiting ? <RuleVersionBadge version={waiting.version} word="Awaiting approval" details={[]} testId="loss-version-badge" /> : null;
+  }
+  const { word, ...approval } = inForceEntryFacts(items.find((version) => version.id === inForce.policyId), users.nameOf);
+  return <RuleVersionBadge version={inForce.version} word={word} details={detailsOf({ effectiveFrom: inForce.effectiveFrom, ...approval })} testId="loss-version-badge" />;
+}
+
+/** The body: the rules in force and the proposed versions, or with none approved the proposed ones. */
+function LossBody({ card }: { card: LossCardState }) {
   const { inForce, versions } = card;
   if (card.notApproved) {
+    const none = (versions.data?.items ?? []).every((version) => version.state !== 'proposed');
     return (
       <DataState state={dataStateOf(versions)} error={versions.error} onRetry={() => void versions.refetch()}>
         <div className="space-y-3 text-sm">
-          <FactList facts={[['Version', <>None approved<AllVersionsButton onClick={onVersions} /></>]]} />
+          {none && <p className="text-muted-foreground">Not configured</p>}
           <Proposed />
         </div>
       </DataState>
@@ -91,7 +94,7 @@ function LossBody({ card, onVersions }: { card: LossCardState; onVersions: () =>
     <DataState state={dataStateOf(inForce)} error={inForce.error} onRetry={() => void inForce.refetch()}>
       {inForce.data?.policy && (
         <div className="space-y-3 text-sm">
-          <InForce inForce={inForce.data} onVersions={onVersions} />
+          <LossAccountingFacts policy={inForce.data.policy} testId="loss-in-force" />
           <Proposed />
         </div>
       )}
@@ -100,24 +103,41 @@ function LossBody({ card, onVersions }: { card: LossCardState; onVersions: () =>
 }
 
 /**
- * Loss accounting rules, "Loss accounting" (owner 14 Dec 2026): the version in force as label/value rows, a proposed
- * version open with "Review and decide ↗" for approvers, "Propose change" at the end of the head (closed with the reason
- * for a reader who may not draft) and "All versions" in the Version row. With no approved version yet (422
- * POLICY_NOT_APPROVED) the "!" says so and the proposed draft, the history and the proposal still show (B3). Every rule
- * (roles, separation of duties, which version is in force) is the server's.
+ * Loss accounting rules, "Loss accounting" (owner 14 Dec 2026): the rules in force as label/value rows and the version as
+ * one badge in the head; a proposed version open with "Review and decide ↗" for approvers; "All versions" and "Propose
+ * change" at the end of the head (the latter closed with the reason for a reader who may not draft). With no approved
+ * version yet (422 POLICY_NOT_APPROVED) the "!" says so and the proposed draft, the history and the proposal still show
+ * (B3). Every rule (roles, separation of duties, which version is in force) is the server's.
  */
-export function LossAccountingCard() {
+export function LossAccountingCard({ className }: { className?: string }) {
   const card = useLossCardState();
   const { canEditLossAccounting } = useCapabilities();
   const [changing, setChanging] = useState(false);
   const [listing, setListing] = useState(false);
   const notice = card.notApproved ? <WarnGlyph text={NOT_APPROVED} testId="loss-not-approved" /> : undefined;
-  const propose = card.base ? (
-    <CardEditButton text="Propose change" label="Propose change to loss accounting" blockedReason={canEditLossAccounting ? null : CANNOT_DRAFT} onClick={() => setChanging(true)} testId="loss-change" />
-  ) : undefined;
+  const actions = (
+    <>
+      <AllVersionsButton onClick={() => setListing(true)} />
+      {card.base && (
+        <CardEditButton text="Propose change" label="Propose change to loss accounting" blockedReason={canEditLossAccounting ? null : CANNOT_DRAFT} onClick={() => setChanging(true)} testId="loss-change" />
+      )}
+    </>
+  );
   return (
-    <Section framed id="loss-accounting" title={TITLE} actions={<CardHeadEnd title={TITLE} help={lossAccountingHelp()} notice={notice}>{propose}</CardHeadEnd>} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
-      <LossBody card={card} onVersions={() => setListing(true)} />
+    <Section
+      framed
+      id="loss-accounting"
+      title={TITLE}
+      headingLevel={3}
+      actionsBesideHelp
+      className={className}
+      titleAside={<LossVersionBadge card={card} />}
+      help={lossAccountingHelp()}
+      notices={notice}
+      actions={actions}
+      attributes={{ 'data-testid': 'plant-loss-accounting' }}
+    >
+      <LossBody card={card} />
       {listing && <LossAccountingVersionsDialog onClose={() => setListing(false)} />}
       {changing && card.base && <LossAccountingDialog base={card.base} onClose={() => setChanging(false)} />}
     </Section>

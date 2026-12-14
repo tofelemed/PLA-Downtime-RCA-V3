@@ -50,6 +50,7 @@ describe('a plant rule that is not configured (owner N4)', () => {
   it.each([
     ['loss_accounting', '/setup/loss-accounting#loss-accounting', 'Open Loss accounting rules'],
     ['valuation_basis', '/finance?tab=policies', 'Open Valuation'],
+    ['rca_policy', '/master-data/rca/triggers', 'Open RCA triggers'],
   ])('a %s rule links to the page that holds it', (kind, href, label) => {
     renderState(notConfigured(kind, 'The rule'));
     expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', href);

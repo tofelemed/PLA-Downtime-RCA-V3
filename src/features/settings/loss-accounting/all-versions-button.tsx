@@ -1,11 +1,10 @@
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
-import { cn } from '@/lib/utils';
+import { Button } from '@/features/ux-kit/controls/button';
 
-/** "All versions" after the Version value: opens the history dialog (owner 14 Dec 2026: no toggle row in the card). */
+/** "All versions" in the Loss accounting card head (owner 14 Dec 2026): a small grey button that opens the history dialog. */
 export function AllVersionsButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className={cn(LINK_CLASS, 'ms-3 text-sm font-medium')} onClick={onClick} data-testid="loss-versions-toggle">
+    <Button size="sm" variant="secondary" onClick={onClick} data-testid="loss-versions-toggle">
       All versions
-    </button>
+    </Button>
   );
 }

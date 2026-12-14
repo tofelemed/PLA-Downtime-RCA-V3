@@ -38,8 +38,9 @@ export interface SectionProps {
   /** opt-in: the title repeats what the page already names (a view row above the card): a heading for screen readers only */
   titleHidden?: boolean;
   /**
-   * opt-in (UI review 53.5), with `help`: the "?" and the actions stay on the title's line at every width and only the
-   * title wraps; for a head with one or two short actions, which would otherwise drop to a line of their own on a phone
+   * opt-in (UI review 53.5): the "?", the "!" and the actions stay on the title's line at every width and only the title
+   * and its badges wrap; for a head with one or two short actions, which would otherwise drop to a line of their own in a
+   * narrow card (with or without a "?", owner 14 Dec 2026)
    */
   actionsBesideHelp?: boolean;
 }
@@ -126,7 +127,7 @@ function TitleRow({ props, headingId, open }: SectionHeadProps) {
 /** The title row, then the description: the part of the head that shrinks and wraps. */
 function TitleGroup({ props, headingId, open }: SectionHeadProps) {
   return (
-    <div className={cn('min-w-0 space-y-1', props.actionsBesideHelp && props.help && 'flex-1')}>
+    <div className={cn('min-w-0 space-y-1', props.actionsBesideHelp && 'flex-1')}>
       <TitleRow props={props} headingId={headingId} open={open} />
       {props.description && <div className="text-sm text-muted-foreground">{props.description}</div>}
     </div>
@@ -137,7 +138,7 @@ function TitleGroup({ props, headingId, open }: SectionHeadProps) {
 function HeadEnd({ props }: { props: SectionProps }) {
   const { title, help, notices, actions, actionsBesideHelp } = props;
   if (!help && !notices && !actions) return null;
-  const keepLine = Boolean(actionsBesideHelp && help);
+  const keepLine = Boolean(actionsBesideHelp);
   return (
     <div className={cn('flex items-center gap-2', keepLine ? 'shrink-0' : 'ms-auto flex-wrap', hasCardHead(props) && 'min-h-8')} data-testid="section-head-end">
       {help && <CardHelp cardTitle={title} content={help} />}
@@ -157,7 +158,7 @@ function HeadEnd({ props }: { props: SectionProps }) {
  * title's line at every width (UI review 53.5): only the title wraps.
  */
 function SectionHead({ props, headingId, open }: SectionHeadProps) {
-  const keepLine = Boolean(props.actionsBesideHelp && props.help);
+  const keepLine = Boolean(props.actionsBesideHelp);
   return (
     <div
       className={keepLine ? 'flex items-start gap-x-3' : 'flex flex-wrap items-start justify-between gap-x-4 gap-y-2'}

@@ -52,6 +52,8 @@ describe('Plant settings: Loss accounting card', () => {
   let notApproved: boolean;
   /** review round 4: the versions read fails */
   let versionsFail: boolean;
+  /** the versions listed before the proposed draft (the version in force, owner 14 Dec 2026) */
+  let listed: LossAccountingVersionView[];
 
   const renderCard = () =>
     render(
@@ -68,6 +70,7 @@ describe('Plant settings: Loss accounting card', () => {
     tolerance = 0;
     notApproved = false;
     versionsFail = false;
+    listed = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
@@ -81,7 +84,7 @@ describe('Plant settings: Loss accounting card', () => {
         }
         if (call.url.pathname.endsWith('/loss-accounting')) return json(200, current);
         if (versionsFail && call.url.pathname.endsWith('/loss-accounting/versions')) return json(500, errorBody('INTERNAL', 'failed'));
-        return json(200, { items: [{ ...DRAFT, policy: { ...DRAFT.policy, identityTolerance: tolerance } }], nextCursor: null });
+        return json(200, { items: [{ ...DRAFT, policy: { ...DRAFT.policy, identityTolerance: tolerance } }, ...listed], nextCursor: null });
       }),
     );
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -106,6 +109,22 @@ describe('Plant settings: Loss accounting card', () => {
     for (const text of ['Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
     for (const text of ['Accounting period', 'Accounting unit', 'Daily accounting']) expect(facts).not.toHaveTextContent(text);
     expect(screen.getByTestId('loss-change')).toBeDisabled();
+  });
+
+  it('shows only the rules; the version is one badge in the head with when and who on hover, "All versions" a grey head button (owner 14 Dec 2026)', async () => {
+    current = { ...inForce(DECLARED), effectiveFrom: '2026-12-08T13:18:00.000Z' };
+    listed = [{ ...DRAFT, id: 'p1', version: 1, state: 'approved', inForce: true, approvedBy: 'user-1', approvedAt: '2026-12-08T13:18:00.000Z', selfDecided: true }];
+    actAs('SuperAdmin', 'user-1');
+    renderCard();
+    expect(await screen.findByTestId('loss-in-force')).not.toHaveTextContent('Version');
+    const badge = await screen.findByTestId('loss-version-badge');
+    await waitFor(() => expect(badge).toHaveTextContent('v1 · Signed off'));
+    screen.getByRole('button', { name: /^v1 · Signed off/ }).focus();
+    const lines = [...(await screen.findByRole('tooltip')).querySelectorAll('p')].map((line) => line.textContent?.replace(/\s/g, ' '));
+    expect(lines[0]).toBe('In force since 8 Dec 16:48');
+    expect(lines[1]).toMatch(/^Approved by .+ · 8 Dec 16:48$/);
+    expect(lines[2]).toBe('Self-approved by a SuperAdmin');
+    expect(screen.getByTestId('loss-versions-toggle')).toHaveTextContent('All versions');
   });
 
   it('names the accounting product in the summary once it is known', async () => {
@@ -250,6 +269,7 @@ describe('Plant settings: Loss accounting card', () => {
     expect(await screen.findByTestId('loss-not-approved')).toHaveAccessibleName(/No approved version yet/);
     const proposed = await screen.findByTestId('loss-proposed');
     expect(within(proposed).getByText('Version 2')).toBeInTheDocument();
+    expect(screen.getByTestId('loss-version-badge')).toHaveTextContent('v2 · Awaiting approval');
     // a super administrator may decide their own draft; the two-person rule applies to everyone else
     expect(within(proposed).getByRole('link', { name: /Review and decide/ })).toBeInTheDocument();
     expect(screen.getByTestId('loss-change')).toBeInTheDocument();
