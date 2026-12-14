@@ -1,10 +1,11 @@
 import { DICTIONARY_KIND_LABELS, type DictionaryKind } from '@/api/v2/types/failure-dictionary';
-import { Label } from '@/components/ui/label';
-import { FIELD_CLASS, SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
-import { LabelledSearch } from '../components/labelled-search';
+import { BandSelect } from '@/features/pla-analytics/components/band-select';
+import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import type { DictionaryFilterState } from './use-dictionary-filters';
 
-const KINDS = Object.keys(DICTIONARY_KIND_LABELS) as DictionaryKind[];
+const KINDS: readonly (DictionaryKind | '')[] = ['', ...(Object.keys(DICTIONARY_KIND_LABELS) as DictionaryKind[])];
+const kindLabel = (kind: DictionaryKind | '') => (kind ? DICTIONARY_KIND_LABELS[kind] : 'All lists');
+const classLabel = (code: string) => code || 'Every class';
 
 export interface DictionaryFiltersProps {
   state: DictionaryFilterState;
@@ -12,26 +13,17 @@ export interface DictionaryFiltersProps {
   classes: readonly string[];
 }
 
-/** The filter row of the dictionary table (labels above, h-9); every choice goes to the server query. */
+/**
+ * The dictionary card's head (owner 14 Dec 2026): the search, "All lists" and "Every class", named by their options,
+ * 32 px and sized to their content; every choice goes to the server query and the URL (`?q=&kind=&class=`).
+ */
 export function DictionaryFilters({ state, classes }: DictionaryFiltersProps) {
   const { filters } = state;
   return (
-    <div className="flex flex-wrap items-end gap-3" data-testid="dictionary-filters">
-      <LabelledSearch label="Search code or name" placeholder="Search code or name" value={filters.q} onChange={state.setQ} />
-      <div className={FIELD_CLASS}>
-        <Label htmlFor="dictionary-kind">List</Label>
-        <select id="dictionary-kind" className={`${SELECT_CLASS} w-48`} value={filters.kind} onChange={(e) => state.setKind(e.target.value)}>
-          <option value="">All lists</option>
-          {KINDS.map((k) => <option key={k} value={k}>{DICTIONARY_KIND_LABELS[k]}</option>)}
-        </select>
-      </div>
-      <div className={FIELD_CLASS}>
-        <Label htmlFor="dictionary-class">Equipment class</Label>
-        <select id="dictionary-class" className={`${SELECT_CLASS} w-44`} value={filters.equipmentClass} onChange={(e) => state.setEquipmentClass(e.target.value)}>
-          <option value="">Every class</option>
-          {classes.map((code) => <option key={code} value={code}>{code}</option>)}
-        </select>
-      </div>
+    <div className="flex flex-wrap items-center gap-2" data-testid="dictionary-filters">
+      <DebouncedSearchInput className="w-56 max-w-none" label="Search code or name" value={filters.q} onChange={state.setQ} />
+      <BandSelect<DictionaryKind | ''> id="dictionary-kind" label="List" value={filters.kind} options={KINDS} labelOf={kindLabel} onChange={state.setKind} widthClass="w-auto" />
+      <BandSelect<string> id="dictionary-class" label="Equipment class" value={filters.equipmentClass} options={['', ...classes]} labelOf={classLabel} onChange={state.setEquipmentClass} widthClass="w-auto" />
     </div>
   );
 }

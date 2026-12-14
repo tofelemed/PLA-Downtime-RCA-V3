@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom';
 import type { FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
-import { dictionaryHelp, DICTIONARY_INFO } from './dictionary-help';
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -34,7 +33,8 @@ const show = () =>
 
 const reply = (call: V2Call) => (call.url.pathname.endsWith('/failure-dictionary') ? jsonResponse(200, listPage(ENTRIES)) : undefined);
 
-// Page 50 (owner D24): the failure dictionary — header, band, card, rows, the gate of Ask 50.1, phone, entry dialog
+// Page 50 (owner D24) → owner 14 Dec 2026: the failure dictionary under Codes & failures — header with the tabs and
+// actions, filters in the card head, rows, the gate of Ask 50.1, phone, entry dialog
 describe('page 50 · failure dictionary', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -43,30 +43,33 @@ describe('page 50 · failure dictionary', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and "Failure dictionary", no header button', () => {
+  it('header: the eyebrow and "Codes & failures", the tabs (Failure dictionary current), New entry and Import top right', () => {
     show();
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('Configuration')).toBeInTheDocument();
-    expect(within(banner).getByRole('heading', { level: 1, name: 'Failure dictionary' })).toBeInTheDocument();
-    expect(within(banner).queryByRole('button')).toBeNull();
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Codes & failures' })).toBeInTheDocument();
+    const tabs = within(banner).getByRole('navigation', { name: 'Pages of this setup area' });
+    expect(within(tabs).getByRole('link', { current: 'page' })).toHaveTextContent('Failure dictionary');
+    expect(within(banner).getByTestId('dictionary-entry-new')).toHaveTextContent('New entry');
+    expect(within(banner).getByTestId('dictionary-import-open')).toHaveTextContent('Import');
   });
 
-  it('band: the search and "List" / "Equipment class" unlabelled', () => {
+  it('card head: the search and "List" / "Equipment class" unlabelled', () => {
     show();
-    const band = screen.getByRole('group', { name: 'Failure dictionary' });
-    expect(within(band).getByRole('searchbox', { name: 'Search code or name' })).toBeInTheDocument();
-    expect(within(band).getByRole('combobox', { name: 'List' })).toHaveDisplayValue('All lists');
-    expect(within(band).getByRole('combobox', { name: 'Equipment class' })).toHaveDisplayValue('Every class');
-    expect(within(band).queryAllByText('List', { selector: 'label:not(.sr-only)' })).toHaveLength(0);
+    const filters = within(screen.getByTestId('dictionary-card')).getByTestId('dictionary-filters');
+    expect(within(filters).getByRole('searchbox', { name: 'Search code or name' })).toBeInTheDocument();
+    expect(within(filters).getByRole('combobox', { name: 'List' })).toHaveDisplayValue('All lists');
+    expect(within(filters).getByRole('combobox', { name: 'Equipment class' })).toHaveDisplayValue('Every class');
+    expect(within(filters).queryAllByText('List', { selector: 'label:not(.sr-only)' })).toHaveLength(0);
   });
 
-  it('card: "Entries in force" with one help, "Add entry" primary and "Import CSV" for writers; a reliability engineer reads only', async () => {
+  it('card: "Entries in force" without help; New entry and Import for writers; a reliability engineer reads only', async () => {
     const admin = show();
     const card = screen.getByTestId('dictionary-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Entries in force' })).toBeInTheDocument();
-    expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
-    expect(within(card).getByTestId('dictionary-entry-new')).toBeInTheDocument();
-    expect(within(card).getByTestId('dictionary-import-open')).toBeInTheDocument();
+    expect(within(card).queryAllByRole('button', { name: /^About this card: / })).toHaveLength(0);
+    expect(screen.getByTestId('dictionary-entry-new')).toBeInTheDocument();
+    expect(screen.getByTestId('dictionary-import-open')).toBeInTheDocument();
     admin.unmount();
     actAs('reliability_engineer');
     show();
@@ -75,14 +78,16 @@ describe('page 50 · failure dictionary', () => {
     expect(screen.queryByTestId('dictionary-import-open')).toBeNull();
   });
 
-  it('rows: the code in mono, the description under the name, "Not applicable", "Not set", the short date, Retire named by the entry', async () => {
+  it('rows: List · Equipment class · Code · Name · Asset types, the code in mono, the description on hover, "Not applicable", "Not set", Retire named by the entry', async () => {
     show();
     const table = await screen.findByRole('table', { name: 'Failure dictionary entries' });
+    const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
+    expect(headers.slice(0, 5)).toEqual(['List', 'Equipment class', 'Code', 'Name', 'Asset types / category']);
     const gearbox = (await within(table).findByText('GEARBOX')).closest('tr') as HTMLElement;
     expect(within(gearbox).getByText('GEARBOX')).toHaveClass('font-mono');
-    expect(within(gearbox).getByText('Reduction gear between motor and screw')).toBeInTheDocument();
+    expect(within(gearbox).queryByText('Reduction gear between motor and screw')).toBeNull();
+    expect(within(gearbox).getByTitle('Reduction gear between motor and screw')).toBeInTheDocument();
     expect(within(gearbox).getByText('Not set')).toBeInTheDocument();
-    expect(within(gearbox).getByText('17 Oct')).toBeInTheDocument();
     expect(gearbox.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(within(gearbox).getByRole('button', { name: 'Retire Gearbox' })).toBeInTheDocument();
     const extruder = within(table).getByText('Extruders').closest('tr') as HTMLElement;
@@ -93,11 +98,11 @@ describe('page 50 · failure dictionary', () => {
     actAs('manager_approver');
     const manager = show();
     expect(screen.queryByText(/do not include Failure dictionary/)).toBeNull();
-    expect(within(screen.getByTestId('dictionary-card')).getByTestId('dictionary-entry-new')).toBeInTheDocument();
+    expect(screen.getByTestId('dictionary-entry-new')).toBeInTheDocument();
     manager.unmount();
     actAs('production_accountant');
     show();
-    expect(screen.getByText('Your roles in this plant do not include Failure dictionary.')).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include Codes & failures.')).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
   });
 
@@ -109,7 +114,7 @@ describe('page 50 · failure dictionary', () => {
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
     expect(within(table).getAllByTestId('dictionary-stacked')[0]).toHaveTextContent('Maintainable item');
     // UI review 50.3: without the column heading the phone line names the absent fact
-    expect(within(table).getAllByTestId('dictionary-stacked')[0]).toHaveTextContent('EXTRUDER · Asset types not set · since 17 Oct');
+    expect(within(table).getAllByTestId('dictionary-stacked')[0]).toHaveTextContent('EXTRUDER · Asset types not set');
     expect(within(table).queryByText('Not set')).toBeNull();
   });
 
@@ -126,12 +131,5 @@ describe('page 50 · failure dictionary', () => {
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Pumps' } });
     expect(add).toBeEnabled();
     expect(within(dialog).queryByText('Enter the name and the gateway code first.')).toBeNull();
-  });
-
-  it('help: today\'s sentence word for word and the writers; no code words', () => {
-    const text = JSON.stringify(dictionaryHelp());
-    expect(text).toContain(DICTIONARY_INFO);
-    expect(text).toContain('Master-data administrators and manager approvers');
-    expect(text).not.toMatch(/server|upsert|payload/i);
   });
 });

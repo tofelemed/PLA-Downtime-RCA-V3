@@ -78,16 +78,16 @@ describe('Codes & rules cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('the codes page has no description or timezone line; the library card holds "New code" and one help', async () => {
+  it('the codes page has no description or timezone line; the library card has no help, "New code" is top right', async () => {
     show(<CodesAdminPage />);
     expect(screen.queryByText(/Every change is kept as a version/)).toBeNull();
     expect(screen.queryByText(/Times in/)).toBeNull();
     expect(screen.queryByText(/Root causes for investigations/)).toBeNull();
     const card = await screen.findByTestId('code-library-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Reason codes' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About this card: Reason codes' })).toBeInTheDocument();
-    expect(within(card).getByTestId('code-new')).toBeInTheDocument();
-    expect(within(screen.getByRole('banner')).queryByTestId('code-new')).toBeNull();
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(within(card).queryByTestId('code-new')).toBeNull();
+    expect(within(screen.getByRole('banner')).getByTestId('code-new')).toBeInTheDocument();
   });
 
   it('the code filters are a band: the library unlabelled, the search, Show retired', () => {
@@ -99,22 +99,24 @@ describe('Codes & rules cleanup', () => {
     expect(within(filters).getByLabelText('Show retired')).toBeInTheDocument();
   });
 
-  it('the Rules tab is the "Rule list" card with the activation rule in its help and its own empty message', async () => {
+  it('the Rules tab is the "Rules" card, no help, the activation rule in its own empty message', async () => {
     show(<CodesAdminPage />, '/master-data/codes-rules?tab=rules');
     const card = screen.getByTestId('rules-card');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Rule list' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About this card: Rule list' })).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { level: 2, name: 'Rules' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(await within(card).findByText('Draft a rule with New rule; it applies after a second person activates it.')).toBeInTheDocument();
     expect(screen.queryByText(/Rules become active only when/)).toBeNull();
     expect(screen.getByRole('combobox', { name: 'State' })).toHaveClass('h-8');
     expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveClass('h-8');
   });
 
-  it('New rule keeps no description paragraph and no title ⓘ; the activation rule is in the card help', async () => {
+  it('New rule keeps no description paragraph and no ⓘ: a step form Rule → Conditions → Actions → Review', async () => {
     show(<RuleNewPage />, '/master-data/codes-rules/rules/new');
     expect(screen.queryByText(/A new rule is saved as a draft/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About new rules' })).toBeNull();
-    expect(await screen.findByRole('button', { name: 'About this card: Draft (not in force)' })).toBeInTheDocument();
+    const steps = await screen.findByTestId('step-indicator');
+    expect(steps).toHaveTextContent(/Rule.*Conditions.*Actions.*Review/);
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 });
 
@@ -125,18 +127,19 @@ describe('Codes & rules dialogs', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('New code: the warning as its description (no ⓘ), the Name field focused (the gateway code follows it), Cancel then Create, 40 px, Esc closes', async () => {
+  it('New code: the warning as one "!" (no ⓘ), the Name field focused (the gateway code follows it), Cancel then Next, 40 px, Esc closes', async () => {
     show(<CodesAdminPage />);
     fireEvent.click(screen.getByTestId('code-new'));
     const dialog = await screen.findByTestId('code-create-dialog');
     expect(within(dialog).getByRole('heading', { name: 'New reason code' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Codes are live as soon as they are created. Every later change is a new version.')).toBeInTheDocument();
+    expect(within(dialog).getAllByTestId('warn-glyph')).toHaveLength(1);
+    expect(within(dialog).getByLabelText('Codes are live as soon as they are created. Every later change is a new version.')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'About new codes' })).toBeNull();
     await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Parent' })).toHaveAttribute('placeholder', 'Top level'));
     await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toHaveFocus());
     const names = buttonNames(dialog);
-    expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));
-    expect(within(dialog).getByRole('button', { name: 'Create' })).toHaveClass('h-8');
+    expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Next'));
+    expect(within(dialog).getByRole('button', { name: 'Next' })).toHaveClass('h-8');
     expect(within(dialog).getByLabelText(/^Gateway code/)).toHaveClass('h-8');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('code-create-dialog')).toBeNull());
@@ -185,22 +188,23 @@ describe('Code details for readers', () => {
 
   it('a viewer reads the code as text, not as disabled inputs, and gets no Move control', () => {
     actAs('viewer');
-    show(<CodeDetailsCard library="reason-codes" code={MECH} />);
+    show(<CodeDetailsCard library="reason-codes" code={MECH} editing={false} onDone={vi.fn()} />);
     const facts = screen.getByTestId('code-facts');
     expect(within(facts).getByText('Mechanical')).toBeInTheDocument();
-    expect(within(facts).getByText('Default schedule class')).toBeInTheDocument();
+    expect(within(facts).getByText('Schedule class')).toBeInTheDocument();
     expect(within(facts).getByText('Top level')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByTestId('code-save')).toBeNull();
     expect(screen.queryByTestId('code-move')).toBeNull();
   });
 
-  it('a writer keeps the editor: "Save as version 2" then Cancel, "Retire code…" apart at the foot', () => {
+  it('a writer in edit mode gets the editor: Cancel then "Save as version 2" at the foot, Retire a page action', () => {
     actAs('SuperAdmin');
-    show(<CodeDetailsCard library="reason-codes" code={MECH} />);
+    show(<CodeDetailsCard library="reason-codes" code={MECH} editing onDone={vi.fn()} />);
     expect(screen.getByLabelText('Name')).toHaveValue('Mechanical');
-    const save = screen.getByTestId('code-save');
-    expect(save.compareDocumentPosition(screen.getByTestId('code-cancel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(screen.getByTestId('code-editor-foot')).getByTestId('code-retire')).toHaveTextContent('Retire code…');
+    const cancel = screen.getByTestId('code-cancel');
+    expect(cancel.compareDocumentPosition(screen.getByTestId('code-save')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('code-save')).toHaveTextContent('Save as version 2');
+    expect(within(screen.getByTestId('code-editor-foot')).queryByTestId('code-retire')).toBeNull();
   });
 });

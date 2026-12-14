@@ -62,7 +62,7 @@ function answer(call: V2Call): Response | undefined {
   return undefined;
 }
 
-// Page 50 (owner D24): the code page — header and band, views, titled parts, Move for writers only, who made a version
+// Page 50 (owner D24; owner 14 Dec 2026): the code page — header, views and actions top right, facts, Edit, Move for writers only, who made a version
 describe('page 50 · code page', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -71,35 +71,36 @@ describe('page 50 · code page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header and band: "Reason code" under the eyebrow; the code band with its status, version and the way back', async () => {
+  it('header: "Codes & failures › Electrical trip · ELEC-TRIP", the parent opening the library; the facts as label and value rows', async () => {
     show('/master-data/codes-rules/reason-codes/elec');
     const banner = screen.getByRole('banner');
-    expect(within(banner).getByText('Configuration')).toBeInTheDocument();
-    expect(within(banner).getByRole('heading', { level: 1, name: 'Reason code' })).toBeInTheDocument();
-    const band = await screen.findByTestId('code-band');
-    expect(within(band).getByRole('combobox', { name: 'Code' })).toHaveAttribute('placeholder', 'Electrical trip · ELEC-TRIP');
-    expect(within(band).getByText('Active')).toBeInTheDocument();
-    expect(within(band).getByText('Version 2')).toBeInTheDocument();
-    const back = within(band).getByRole('link', { name: 'Code libraries' });
-    expect(back).toHaveAttribute('href', '/master-data/codes-rules?library=reason-codes');
-    expect(back.querySelector('[data-exit-glyph]')).not.toBeNull();
+    const parent = within(banner).getByTestId('page-parent');
+    expect(parent).toHaveTextContent('Codes & failures');
+    expect(parent).toHaveAttribute('href', '/master-data/codes-rules?library=reason-codes');
+    expect(await within(banner).findByRole('heading', { level: 1, name: 'Electrical trip · ELEC-TRIP' })).toBeInTheDocument();
+    expect(screen.queryByTestId('code-band')).toBeNull();
+    const facts = await screen.findByTestId('code-part-code');
+    expect(facts).toHaveTextContent('Version2');
     await waitFor(() => expect(document.title).toMatch(/^ELEC-TRIP · Reason code/));
   });
 
-  it('views: Details · Default mappings · Versions; no foot strip (owner 9 Dec 2026)', async () => {
+  it('views top right: Details · Default mappings · Versions; no foot strip (owner 9 Dec 2026)', async () => {
     show('/master-data/codes-rules/reason-codes/elec');
-    const views = await screen.findByRole('navigation', { name: 'Views of this code' });
+    const views = await within(screen.getByRole('banner')).findByRole('navigation', { name: 'Views of this code' });
     expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual(['Details', 'Default mappings', 'Versions']);
     expect(screen.queryByTestId('code-foot')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
-  it('details: titled parts, the default-mapping line, "Not classified" and "No OEE impact", 40 px controls', async () => {
+  it('details read first: bento cards, the defaults rule on hover; "Edit" opens the editor with "Not classified" and "No OEE impact"', async () => {
     show('/master-data/codes-rules/reason-codes/elec');
+    const defaults = await screen.findByTestId('code-part-defaults');
+    expect(defaults.querySelector('dl')).toHaveAttribute('title', expect.stringMatching(/A default mapping in force replaces a value set here/));
+    expect(screen.queryByTestId('code-editor')).toBeNull();
+    fireEvent.click(within(screen.getByRole('banner')).getByTestId('code-edit'));
     const card = await screen.findByTestId('code-details');
     const legends = within(card).getAllByRole('group').map((group) => group.querySelector('legend')?.textContent);
     expect(legends).toEqual(expect.arrayContaining(['Code', 'Classification defaults', 'Position in the tree']));
-    expect(within(card).getByText(/A default mapping in force replaces a value set here/)).toBeInTheDocument();
     const schedule = within(card).getByTestId('code-schedule');
     expect(within(schedule).getByRole('option', { name: 'Not classified' })).toBeInTheDocument();
     expect(within(schedule).queryByRole('option', { name: 'Unknown' })).toBeNull();
@@ -108,14 +109,16 @@ describe('page 50 · code page', () => {
     expect(within(card).getByLabelText('Name')).toHaveClass('h-8');
   });
 
-  it('retire apart: "Retire code…" at the foot, not in the head; "Save as version 3" the one primary', async () => {
-    show('/master-data/codes-rules/reason-codes/elec');
-    const card = await screen.findByTestId('code-details');
-    const head = within(card).getByTestId('section-head');
-    expect(within(head).queryByTestId('code-retire')).toBeNull();
-    const foot = within(card).getByTestId('code-editor-foot');
-    expect(within(foot).getByTestId('code-retire')).toHaveTextContent('Retire code…');
+  it('actions top right: "New sub-code", "Retire code…" and "Edit"; the editor\'s foot is Cancel and "Save as version 3"', async () => {
+    show('/master-data/codes-rules/reason-codes/elec?edit=1');
+    const banner = screen.getByRole('banner');
+    expect(await within(banner).findByTestId('code-retire')).toHaveTextContent('Retire code…');
+    expect(within(banner).getByTestId('code-new-child')).toBeInTheDocument();
+    expect(within(banner).queryByTestId('code-edit')).toBeNull();
+    const foot = await screen.findByTestId('code-editor-foot');
+    expect(within(foot).queryByTestId('code-retire')).toBeNull();
     expect(within(foot).getByTestId('code-save')).toHaveTextContent('Save as version 3');
+    expect(within(foot).getByTestId('code-cancel')).toBeInTheDocument();
   });
 
   it('move for writers only: a reader reads "Under Electrical" with no Move control; a manager approver gets it', async () => {
@@ -126,16 +129,17 @@ describe('page 50 · code page', () => {
     expect(screen.queryByTestId('code-move-submit')).toBeNull();
     reader.unmount();
     actAs('manager_approver');
-    show('/master-data/codes-rules/reason-codes/elec');
+    show('/master-data/codes-rules/reason-codes/elec?edit=1');
     expect(await screen.findByTestId('code-move')).toBeInTheDocument();
     expect(screen.getByTestId('code-move-submit')).toBeInTheDocument();
   });
 
-  it('effect: an open card whose count opens the events of the last 30 days for this reason', async () => {
+  it('effect: an open card, the count as a fact, "Open events" in its head opening the events of the last 30 days', async () => {
     show('/master-data/codes-rules/reason-codes/elec?tab=mappings');
     const card = await screen.findByTestId('mapping-preview-card');
     expect(within(card).queryByRole('button', { name: 'Effect on the last 30 days' })).toBeNull();
-    const link = await within(card).findByRole('link', { name: 'Open these events' });
+    expect(await within(card).findByTestId('mapping-preview')).toHaveTextContent('Events coded with this reason34');
+    const link = within(card).getByRole('link', { name: 'Open events' });
     const url = new URL(link.getAttribute('href') ?? '', 'http://app');
     expect(url.pathname).toBe('/events');
     expect(url.searchParams.get('reasons')).toBe('elec');
@@ -162,13 +166,13 @@ describe('page 50 · code page', () => {
     const badge = await screen.findByTestId('valuation-link');
     expect(badge).toHaveTextContent('Not valued');
     expect(badge).toHaveAttribute('data-tone', 'warning');
-    expect(screen.getByTestId('valuation-rates-note')).toHaveTextContent('Cost per hour is a valuation rate of this cost code; each version applies once a second person approves it.');
+    expect(screen.getByTestId('valuation-rates-note')).toHaveAttribute('title', 'Cost per hour is a valuation rate of this cost code; each version applies once a second person approves it.');
     expect(screen.queryByRole('link', { name: 'Valuation rates' })).toBeNull();
     expect(screen.queryByLabelText(/Cost per hour/)).toBeNull();
     admin.unmount();
     actAs('operator');
     show('/master-data/codes-rules/impact-codes/imp');
-    await screen.findByTestId('code-details');
+    await screen.findByTestId('code-part-code');
     expect(screen.queryByTestId('code-part-valuation')).toBeNull();
   });
 

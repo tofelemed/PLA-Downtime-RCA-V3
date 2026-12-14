@@ -10,7 +10,6 @@ import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantDates } from '../hooks/use-plant-dates';
 import { useRuleValueText } from '../hooks/use-rule-value-text';
 import { diffDefinitions, type ValueText } from '../model/rule-describe';
-import { ruleVersionsHelp } from '../model/rules-help';
 import { RuleRollbackAction } from './rule-rollback-action';
 
 export interface RuleVersionsProps {
@@ -108,7 +107,7 @@ export function RuleVersions({ rule, schema }: RuleVersionsProps) {
     action: rule.state !== 'retired' && canApproveRules ? (entry) => (entry.current ? null : <RuleRollbackAction rule={rule} version={entry.version} />) : null,
   };
   return (
-    <Section framed title="Version history" help={ruleVersionsHelp()} attributes={{ 'data-testid': 'rule-versions' }}>
+    <Section framed title="Version history" attributes={{ 'data-testid': 'rule-versions' }}>
       <DataTable
         caption={`Versions of ${rule.name}`}
         columns={columnsOf(cells, wide)}

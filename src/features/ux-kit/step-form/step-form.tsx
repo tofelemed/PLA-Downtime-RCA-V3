@@ -23,6 +23,8 @@ export interface StepFormProps {
   /** set after the save: replaces the steps with the result */
   outcome?: StepOutcome | null;
   testId?: string;
+  /** default true: the form's own framed panel; false inside a dialog, whose body is the frame */
+  framed?: boolean;
 }
 
 interface FooterProps extends Pick<StepFormProps, 'state' | 'submitLabel' | 'onSubmit' | 'onCancel'> {
@@ -68,13 +70,13 @@ function StepFooter({ state, submitLabel, onSubmit, onCancel, last, blocked, sub
  * step indicator, one step's fields in one framed panel, Cancel at the start and Back / Next at the end, the last
  * step's primary button saving. A closed Next says why. After the save, the result takes the panel's place.
  */
-export function StepForm({ steps, state, submitLabel, onSubmit, submitting = false, onCancel, outcome, testId = 'step-form' }: StepFormProps) {
+export function StepForm({ steps, state, submitLabel, onSubmit, submitting = false, onCancel, outcome, testId = 'step-form', framed = true }: StepFormProps) {
   const step = steps[state.current];
   const last = state.current === steps.length - 1;
   const reasonId = `${testId}-blocked`;
   const blocked = step?.blockedReason ?? null;
   return (
-    <section className="space-y-4 rounded-xl border border-border-subtle bg-card p-5" data-testid={testId}>
+    <section className={framed ? 'space-y-4 rounded-xl border border-border-subtle bg-card p-5' : 'space-y-4'} data-testid={testId}>
       {outcome ? (
         <StepResult outcome={outcome} />
       ) : (

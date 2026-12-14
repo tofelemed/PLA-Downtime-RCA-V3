@@ -1,24 +1,29 @@
+import { useNavigate } from 'react-router-dom';
 import { useRulesSchema } from '@/api/v2/queries/rules';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useCurrentUserId } from '@/features/auth/use-current-user-id';
-import { MasterDataLayout } from '@/features/master-data/components/master-data-layout';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { RuleDefinitionCard } from './rule-definition-card';
+import { CodesSubLayout } from '../components/codes-layout';
+import { RULES_LIST_PATH } from '../model/codes-save-result';
+import { RuleStepForm } from './rule-step-form';
 
 /**
- * `/master-data/codes-rules/rules/new` (page 50 ruling 30): the title "New rule" and no band (nothing exists yet); the
- * builder card, its ⓘ sentence in the card help; saving ends in the result dialog, Cancel returns to the list.
+ * `/master-data/codes-rules/rules/new` (owner 14 Dec 2026): "Codes & failures › New rule", the parent opening the Rules
+ * tab; the rule as a step form for rule authors (Cancel and the success screen lead back).
  */
 export function RuleNewPage() {
-  const { canViewOperations } = useCapabilities();
+  const { canViewOperations, canAuthorRules } = useCapabilities();
   const schema = useRulesSchema();
-  const currentUserId = useCurrentUserId();
+  const navigate = useNavigate();
   return (
-    <MasterDataLayout title="New rule" eyebrow="Configuration" alsoAllowed={canViewOperations}>
-      <DataState state={dataStateOf(schema)} error={schema.error} onRetry={() => void schema.refetch()}>
-        {schema.data && <RuleDefinitionCard schema={schema.data} rule={null} currentUserId={currentUserId} />}
-      </DataState>
-    </MasterDataLayout>
+    <CodesSubLayout parentTo={RULES_LIST_PATH} title="New rule" alsoAllowed={canViewOperations}>
+      {canAuthorRules ? (
+        <DataState state={dataStateOf(schema)} error={schema.error} onRetry={() => void schema.refetch()}>
+          {schema.data && <RuleStepForm schema={schema.data} rule={null} onClose={() => navigate(RULES_LIST_PATH)} />}
+        </DataState>
+      ) : (
+        <DataState state="no-permission" detail="Master-data administrators and manager approvers write rules." />
+      )}
+    </CodesSubLayout>
   );
 }

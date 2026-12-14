@@ -48,12 +48,12 @@ function CodeTreeChildren({ code, depth, tree }: NodeProps) {
   );
 }
 
-/** One code of the tree: a disclosure for its sub-codes and a link to its page. */
+/** One code of the tree: a disclosure for its sub-codes, then the code and the name in their columns, opening its page. */
 export function CodeTreeNode({ code, depth, tree }: NodeProps) {
   const open = tree.isExpanded(code.id);
   return (
     <li data-testid="code-row" data-code={code.code} data-depth={depth} data-parent={code.parentId ?? ''} data-expanded={open}>
-      <div className="flex items-center gap-1 rounded px-1 py-0.5 text-sm hover:bg-muted/60" style={{ paddingLeft: `${depth * 1.5 + 0.25}rem` }}>
+      <div className="flex items-center gap-1 border-b border-border-subtle px-1 py-0.5 text-[13px] hover:bg-surface-hover" style={{ paddingLeft: `${depth * 1.5 + 0.25}rem` }}>
         <IconButton
           icon={open ? UiIcon.chevronDown : UiIcon.chevronRight}
           label={`${open ? 'Hide' : 'Show'} sub-codes of ${code.code}`}
@@ -65,13 +65,14 @@ export function CodeTreeNode({ code, depth, tree }: NodeProps) {
         />
         <Link
           to={`/master-data/codes-rules/${tree.library}/${code.id}`}
-          className="min-w-0 flex-1 truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-foreground no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="code-select"
           title={codeNameLabel(code)}
           onMouseEnter={() => tree.seed(code)}
           onFocus={() => tree.seed(code)}
         >
-          <span className="font-mono">{code.code}</span> <span className="text-muted-foreground">{code.name}</span>
+          <span className="w-40 shrink-0 truncate font-mono">{code.code}</span>
+          <span className="min-w-0 truncate">{code.name}</span>
         </Link>
         {/* "Retired" is the neutral status (page 50 ruling 10) */}
         {!code.active && <StatusBadge tone="neutral">Retired</StatusBadge>}

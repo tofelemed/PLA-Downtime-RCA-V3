@@ -1,38 +1,31 @@
-import { useLocation } from 'react-router-dom';
 import type { RulesSchemaView, RuleView } from '@/api/v2/types/rules';
-import { ViewRow } from '@/features/pla-analytics/components/view-row';
-import type { ViewMode } from '@/features/pla-analytics/model/view-modes';
-import { RuleBand } from './rule-band';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useEditMode } from '../hooks/use-edit-mode';
 import { RuleDefinitionCard } from './rule-definition-card';
+import { RuleStepForm } from './rule-step-form';
 import { RuleVersions } from './rule-versions';
 import { SimulationPanel } from './simulation-panel';
+
+export type RuleViewKey = 'builder' | 'simulation' | 'versions';
 
 export interface RuleDetailProps {
   rule: RuleView;
   schema: RulesSchemaView;
+  view: RuleViewKey;
   currentUserId: string | null;
 }
 
-/** Builder · Simulation · Versions (`?tab=`), in work order: define → try → history (page 50 ruling 26). */
-const VIEWS: readonly ViewMode[] = [
-  { value: 'builder', label: 'Builder' },
-  { value: 'simulation', label: 'Simulation' },
-  { value: 'versions', label: 'Versions' },
-];
-
 /**
- * One rule (page 50 rulings 25–29): the read-only rule band, the view row and the chosen view's cards. Activation
- * sits in the Builder card's head, retirement at its foot.
+ * One rule's chosen view (owner 14 Dec 2026): the Builder reads the rule and its definition until "Edit", which opens the
+ * draft as a step form; Simulation; Versions.
  */
-export function RuleDetail({ rule, schema, currentUserId }: RuleDetailProps) {
-  const { search } = useLocation();
-  const asked = new URLSearchParams(search).get('tab');
-  const view = VIEWS[Math.max(0, VIEWS.findIndex((mode) => mode.value === asked))].value;
+export function RuleDetail({ rule, schema, view, currentUserId }: RuleDetailProps) {
+  const { canAuthorRules } = useCapabilities();
+  const edit = useEditMode();
+  const editing = edit.editing && canAuthorRules && rule.state !== 'retired';
   return (
-    <div className="space-y-6" data-testid="rule-detail" data-state={rule.state} data-active-version={rule.activeVersion ?? ''} data-has-draft={Boolean(rule.draft)}>
-      <RuleBand rule={rule} currentUserId={currentUserId} />
-      <ViewRow param="tab" options={VIEWS} label="Views of this rule" />
-      {view === 'builder' && <RuleDefinitionCard schema={schema} rule={rule} currentUserId={currentUserId} />}
+    <div className="space-y-4" data-testid="rule-detail" data-state={rule.state} data-active-version={rule.activeVersion ?? ''} data-has-draft={Boolean(rule.draft)}>
+      {view === 'builder' && (editing ? <RuleStepForm key={rule.id} schema={schema} rule={rule} onClose={edit.stop} /> : <RuleDefinitionCard schema={schema} rule={rule} currentUserId={currentUserId} />)}
       {view === 'simulation' && <SimulationPanel key={`${rule.id}:${rule.rowVersion}`} rule={rule} schema={schema} />}
       {view === 'versions' && <RuleVersions rule={rule} schema={schema} />}
     </div>

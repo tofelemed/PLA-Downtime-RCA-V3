@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { RuleView } from '@/api/v2/types/rules';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
-import { RULE_KIND_EFFECT } from './model/rules-help';
 import { ruleListEmpty } from './model/rule-filters';
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -41,7 +40,7 @@ let reply: (call: V2Call) => Response | undefined;
 const setWidth = (wide: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 640px') ? wide : false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined, onchange: null, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }));
 
-// Page 50 (owner D24): the Rules tab — band, the "Rule list" card, one name per kind (P6 removed the unapplied kinds)
+// Page 50 (owner D24; owner 14 Dec 2026): the Rules tab — the card with its filters in the head, one name per kind
 describe('page 50 · Rules', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -51,9 +50,9 @@ describe('page 50 · Rules', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('band: "State" and "Kind" unlabelled, reading "All states" and "All kinds"', () => {
+  it('card head: "State" and "Kind" unlabelled, reading "All states" and "All kinds"', () => {
     show();
-    const band = screen.getByRole('group', { name: 'Rules' });
+    const band = within(screen.getByTestId('rules-card')).getByTestId('rule-filters');
     expect(within(band).getByRole('combobox', { name: 'State' })).toHaveDisplayValue('All states');
     expect(within(band).getByRole('combobox', { name: 'Kind' })).toHaveDisplayValue('All kinds');
     expect(within(band).getByRole('combobox', { name: 'Kind' }).querySelectorAll('option')).toHaveLength(3);
@@ -62,18 +61,18 @@ describe('page 50 · Rules', () => {
     expect(within(band).queryByRole('option', { name: 'Status label (display)' })).toBeNull();
   });
 
-  it('card: "Rule list" with one help; "New rule" for rule authors only', () => {
+  it('card: its title for screen readers, no "?"; "New rule" top right for rule authors', () => {
     show();
     const card = screen.getByTestId('rules-card');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Rule list' })).toBeInTheDocument();
-    expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
-    expect(within(card).getByTestId('rule-new')).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { level: 2, name: 'Rules' })).toHaveClass('sr-only');
+    expect(within(card).queryByRole('button', { name: /^About this card: / })).toBeNull();
+    expect(within(screen.getByRole('banner')).getByTestId('rule-new')).toBeInTheDocument();
   });
 
   it.each(['manager_approver', 'master_data_admin'])('%s gets "New rule"', (role) => {
     actAs(role);
     show();
-    expect(within(screen.getByTestId('rules-card')).getByTestId('rule-new')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByTestId('rule-new')).toBeInTheDocument();
   });
 
   it.each(['reliability_engineer', 'production_accountant'])('%s gets no "New rule"', (role) => {
@@ -120,10 +119,5 @@ describe('page 50 · rule list words', () => {
       'No rule matches these filters.',
     ]);
     for (const words of cases) expect(words.title).not.toBe(words.text);
-  });
-
-  it('no kind says "Not applied yet": the kinds nothing applied were removed (P6, C07)', () => {
-    const notApplied = Object.entries(RULE_KIND_EFFECT).filter(([, text]) => text.includes('Not applied yet')).map(([kind]) => kind);
-    expect(notApplied).toEqual([]);
   });
 });

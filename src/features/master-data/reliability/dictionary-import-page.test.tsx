@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -26,7 +26,11 @@ const show = () =>
 
 const csvBox = () => screen.getByLabelText('Or paste the rows') as HTMLTextAreaElement;
 
-describe('failure dictionary import page (SETUP_UX_FIXES Phase 4)', () => {
+const isDryRun = (call: V2Call) => call.body?.dryRun === true;
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+// owner 14 Dec 2026: "Codes & failures › Import failure dictionary" as a step form, file → check → confirm → result
+describe('failure dictionary import page (steps)', () => {
   let reply: (call: V2Call) => Response | undefined;
   let calls: V2Call[];
   beforeEach(() => {
@@ -37,52 +41,61 @@ describe('failure dictionary import page (SETUP_UX_FIXES Phase 4)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('has the eyebrow and the title, no back link (the tab row leads back), the expected columns and a template (page 50)', () => {
+  it('is titled under Codes & failures with the parent leading back; the steps, the expected columns and a template', () => {
     show();
     const banner = screen.getByRole('banner');
-    expect(within(banner).getByText('Configuration')).toBeInTheDocument();
-    expect(within(banner).getByRole('heading', { level: 1, name: 'Import failure dictionary' })).toBeInTheDocument();
-    expect(screen.queryByTestId('page-back')).toBeNull();
-    const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(links).toContain('/master-data/failure-dictionary');
+    expect(within(banner).getByRole('heading', { level: 1 })).toHaveTextContent('Import failure dictionary');
+    expect(within(banner).getByTestId('page-parent')).toHaveAttribute('href', '/master-data/failure-dictionary');
+    expect(screen.queryByRole('navigation', { name: 'Pages of this setup area' })).toBeNull();
+    expect(screen.getByTestId('step-indicator')).toHaveTextContent(/File.*Check.*Confirm/);
     expect(screen.getByText('kind,equipmentClass,code,name,description,category,assetTypes,isPending')).toBeInTheDocument();
     expect(screen.getByTestId('dictionary-template')).toBeInTheDocument();
   });
 
-  it('Check is the server dry run: counts inline, no dialog, the text kept', async () => {
+  it('Next on the file step is the server dry run: the counts on the check step, nothing stored, the text kept', async () => {
     reply = () => jsonResponse(200, { ...RESULT, dryRun: true });
     show();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     fireEvent.change(csvBox(), { target: { value: CSV } });
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect((await screen.findByRole('status')).textContent).toContain('Check: 3 rows');
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ csv: CSV, dryRun: true });
-    expect(screen.queryByTestId('save-result-dialog')).toBeNull();
+    next();
+    expect((await within(await screen.findByTestId('csv-check-step')).findByRole('status')).textContent).toContain('3 rows');
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ csv: CSV, dryRun: true }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(csvBox().value).toBe(CSV);
   });
 
-  it('a stored import ends in the result dialog with the counts; Import stays disabled for the same rows', async () => {
-    reply = () => jsonResponse(200, RESULT);
+  it('a stored import ends in the success step with the counts and the list; no toast', async () => {
+    reply = (call) => jsonResponse(200, isDryRun(call) ? { ...RESULT, dryRun: true } : RESULT);
     show();
     fireEvent.change(csvBox(), { target: { value: CSV } });
+    next();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    next();
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('Failure dictionary imported')).toBeInTheDocument();
-    expect(within(dialog).getByText(/3 rows: 2 new, 1 changed \(new version\), 0 unchanged/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Back to Failure dictionary' }).getAttribute('href')).toBe('/master-data/failure-dictionary');
-    expect(screen.getByRole('button', { name: 'Import', hidden: true })).toBeDisabled();
+    const result = await screen.findByTestId('step-result-success');
+    expect(within(result).getByText('Failure dictionary imported')).toBeInTheDocument();
+    expect(within(result).getByText(/3 rows: 2 new, 1 changed \(new version\), 0 unchanged/)).toBeInTheDocument();
+    expect(within(result).getByRole('link', { name: 'Failure dictionary' }).getAttribute('href')).toBe('/master-data/failure-dictionary');
+    expect(calls.filter((c) => c.method === 'POST' && !isDryRun(c))).toHaveLength(1);
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('a refused import is the red alert with the line problems, the text kept', async () => {
-    reply = () => jsonResponse(422, errorBody('DICTIONARY_IMPORT_INVALID', 'invalid', { errors: [{ line: 2, message: 'code and name are required' }] }));
+  it('a refused import is the failure step with the line problems; Back to the file keeps the text', async () => {
+    reply = (call) =>
+      isDryRun(call)
+        ? jsonResponse(200, { ...RESULT, dryRun: true })
+        : jsonResponse(422, errorBody('DICTIONARY_IMPORT_INVALID', 'invalid', { errors: [{ line: 2, message: 'code and name are required' }] }));
     show();
     fireEvent.change(csvBox(), { target: { value: CSV } });
+    next();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    next();
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    const alert = await screen.findByTestId('save-failure-alert');
-    expect(alert.textContent).toContain('The rows were refused; nothing was stored');
-    expect(screen.getByRole('list', { name: 'Row problems' }).textContent).toContain('Line 2: code and name are required');
+    const result = await screen.findByTestId('step-result-error');
+    expect(result.textContent).toContain('The rows were refused; nothing was stored');
+    expect(within(result).getByRole('list', { name: 'Row problems' }).textContent).toContain('Line 2: code and name are required');
+    fireEvent.click(within(result).getByRole('button', { name: 'Back to the file' }));
     expect(csvBox().value).toBe(CSV);
-    expect(screen.queryByTestId('save-result-dialog')).toBeNull();
   });
 
   it('a role that reads but does not write the dictionary gets no import form, with the writers named (Ask 50.1)', () => {

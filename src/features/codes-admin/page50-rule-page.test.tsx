@@ -74,7 +74,7 @@ function answer(rule: RuleView) {
   };
 }
 
-// Page 50 (owner D24): the rule page — band, the definition card, readers' text, Activate with "Why", Restore, versions
+// Page 50 (owner D24; owner 14 Dec 2026): the rule page — header, facts, the definition read first, Activate with "Why", Restore, versions
 describe('page 50 · rule page', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -83,16 +83,17 @@ describe('page 50 · rule page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('band: "Rule" under the eyebrow; the name, kind, state, version in force and the waiting draft with its author', async () => {
+  it('header: "Codes & failures › <rule>" with its state; the facts: kind, version in force and the waiting draft with its author', async () => {
     show();
-    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'Rule' })).toBeInTheDocument();
-    const band = await screen.findByTestId('rule-band');
-    expect(within(band).getByText('Trips recommend an RCA')).toBeInTheDocument();
-    expect(within(band).getByText('RCA trigger hint')).toBeInTheDocument();
-    expect(within(band).getByText('Active')).toBeInTheDocument();
-    expect(within(band).getByText('Version 2 in force')).toBeInTheDocument();
-    expect(within(band).getByTestId('draft-waiting')).toHaveTextContent(/^Draft waiting · Bahram, \d+ Nov \d\d:\d\d$/);
-    expect(within(band).getByRole('link', { name: 'Rules' }).querySelector('[data-exit-glyph]')).not.toBeNull();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByTestId('page-parent')).toHaveAttribute('href', '/master-data/codes-rules?tab=rules');
+    expect(await within(banner).findByRole('heading', { level: 1, name: 'Trips recommend an RCA' })).toBeInTheDocument();
+    expect(within(banner).getByTestId('rule-state')).toHaveTextContent('Active');
+    const facts = await screen.findByTestId('rule-facts');
+    expect(within(facts).getByText('RCA trigger hint')).toBeInTheDocument();
+    expect(within(facts).getByText('Version 2')).toBeInTheDocument();
+    expect(within(facts).getByTestId('draft-waiting')).toHaveTextContent(/^Bahram, \d+ Nov \d\d:\d\d$/);
+    expect(screen.queryByTestId('rule-band')).toBeNull();
   });
 
   it('definition title follows what the card shows', () => {
@@ -110,11 +111,10 @@ describe('page 50 · rule page', () => {
     expect(screen.queryByTestId('rule-editor')).toBeNull();
   });
 
-  it('activate: in the card head, outlined; the optional "Why" goes to the server as the reason (Ask 50.3)', async () => {
+  it('activate: top right, the primary; the optional "Why" goes to the server as the reason (Ask 50.3)', async () => {
     actAs('manager_approver', 'u2');
     show();
-    const card = await screen.findByTestId('rule-definition');
-    const activate = within(within(card).getByTestId('section-head')).getByTestId('rule-activate');
+    const activate = await within(screen.getByRole('banner')).findByTestId('rule-activate');
     fireEvent.click(activate);
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.change(within(dialog).getByLabelText('Why (optional)'), { target: { value: 'Approved after simulation on 7 days' } });
@@ -135,11 +135,16 @@ describe('page 50 · rule page', () => {
     expect(screen.queryByTestId('rule-activate')).toBeNull();
   });
 
-  it('retire: "Retire rule…" at the definition card\'s foot', async () => {
+  it('retire and edit: "Retire rule…" and "Edit" top right; "Edit" opens the draft as a step form', async () => {
     actAs('manager_approver', 'u2');
     show();
-    const foot = await screen.findByTestId('rule-editor-foot');
-    expect(within(foot).getByTestId('rule-retire')).toHaveTextContent('Retire rule…');
+    const banner = screen.getByRole('banner');
+    expect(await within(banner).findByTestId('rule-retire')).toHaveTextContent('Retire rule…');
+    expect(screen.queryByTestId('rule-editor')).toBeNull();
+    fireEvent.click(within(banner).getByTestId('rule-edit'));
+    expect(await screen.findByTestId('rule-editor')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
+    expect(within(banner).queryByTestId('rule-edit')).toBeNull();
   });
 
   it('retire: the same optional "Why" as Activate, kept with the rule and sent as the reason (owner D35)', async () => {
@@ -192,27 +197,29 @@ describe('page 50 · rule page', () => {
     await waitFor(() => expect(calls.find((call) => call.url.pathname.endsWith('/rollback'))?.body).toEqual({ toVersion: 1, reason: 'Version 2 flagged too much' }));
   });
 
-  it('simulation: a sample event start opens its event page', async () => {
+  it('simulation: the result card counts as facts, its caveat the one "!", a sample row opens its event', async () => {
     actAs('manager_approver', 'u2');
     show('/master-data/codes-rules/rules/rule-1?tab=simulation');
     fireEvent.click(await screen.findByTestId('sim-run'));
     const sample = await screen.findByTestId('sim-sample');
-    expect(sample).toHaveAttribute('href', '/events/ev-9');
-    expect(sample.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(screen.getAllByTestId('warn-glyph')).toHaveLength(1);
+    expect(screen.getByTestId('sim-result')).toHaveTextContent('Evaluated3');
+    expect(sample.closest('tr')?.textContent).toMatch(/Open the event of /);
   });
 
   it('asset values are picked by name: the asset reference offers "CODE — Name"', async () => {
     reply = (call) => (call.url.pathname.includes('assets') ? jsonResponse(200, listPage([{ id: 'a1', code: 'EXT1-Main', name: 'Main drive and gearbox', status: 'active' }])) : answer(RULE)(call));
     actAs('manager_approver', 'u2');
-    show();
+    show('/master-data/codes-rules/rules/rule-1?edit=1');
     await screen.findByTestId('rule-editor');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.queryByPlaceholderText('record id')).toBeNull();
   });
 
   it('words: "Checking…" never names the server; one sentence per condition list', async () => {
     expect(definitionSentences(DEFINITION, SCHEMA)).toEqual(['When all of: Kind is downtime', 'Then flag rca_recommended']);
     show();
-    await screen.findByTestId('rule-band');
+    await screen.findByTestId('rule-facts');
     expect(document.body.textContent ?? '').not.toMatch(/server/i);
   });
 });

@@ -89,13 +89,13 @@ describe('Failure dictionary card actions (SETUP_UX_FIXES Phase 4 → page 50 ru
     actAs('SuperAdmin');
   });
 
-  it('puts Import CSV and Add entry in the card head, not the header, without the old bottom sections', async () => {
+  it('puts Import (primary) and New entry top right in the header, without the old bottom sections (owner 14 Dec 2026)', async () => {
     showPage(replyWith(jsonResponse(200, PUMP)));
     await screen.findByRole('table', { name: 'Failure dictionary entries' });
-    const card = screen.getByTestId('dictionary-card');
-    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
-    expect(within(card).getByRole('link', { name: 'Import CSV' }).getAttribute('href')).toBe('/master-data/failure-dictionary/import');
-    expect(within(card).getByRole('button', { name: 'Add entry' })).toBeInTheDocument();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByRole('link', { name: 'Import' }).getAttribute('href')).toBe('/master-data/failure-dictionary/import');
+    expect(within(banner).getByRole('button', { name: 'New entry' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('dictionary-card')).queryByTestId('dictionary-entry-new')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Add an entry' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Import (CSV)' })).toBeNull();
     expect(screen.queryByTestId('dictionary-entry-form')).toBeNull();
@@ -176,18 +176,18 @@ describe('Failure dictionary cleanup', () => {
     actAs('SuperAdmin');
   });
 
-  it('drops the ISO description under the title; the card keeps it in its one help', async () => {
+  it('drops the ISO description and the card help ("?" only for formulas and hard rules)', async () => {
     showPage(replyWith(jsonResponse(200, PUMP)));
     const card = await screen.findByTestId('dictionary-card');
     expect(screen.queryByText(/ISO 14224-aligned failure codes/)).toBeNull();
     expect(within(card).getByRole('heading', { level: 2, name: 'Entries in force' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About this card: Entries in force' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(await within(card).findByRole('button', { name: 'Retire Pumps · PU' })).toBeInTheDocument();
   });
 
-  it('filters: the band, unlabelled and named by their options, h-9 band controls', async () => {
+  it('filters: in the card head, unlabelled and named by their options, 32 px controls', async () => {
     showPage(replyWith(jsonResponse(200, PUMP)));
-    const filters = await screen.findByTestId('dictionary-filters');
+    const filters = within(await screen.findByTestId('dictionary-card')).getByTestId('dictionary-filters');
     expect(within(filters).getByRole('searchbox', { name: 'Search code or name' })).toBeInTheDocument();
     expect(within(filters).getByRole('combobox', { name: 'List' })).toHaveDisplayValue('All lists');
     expect(within(filters).getByRole('combobox', { name: 'Equipment class' })).toHaveDisplayValue('Every class');
@@ -196,7 +196,7 @@ describe('Failure dictionary cleanup', () => {
 
   it('an empty dictionary says so in its own words, not the generic report empty', async () => {
     showPage(() => undefined);
-    expect(await screen.findByText(/No entries yet\. Failure fields stay free text/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Failure fields stay free text until the plant imports its codes\.$/)).toBeInTheDocument();
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 

@@ -12,7 +12,7 @@ import { CodeMoveForm } from './code-move-form';
 import { ValuationLink } from './valuation-link';
 import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
-/** Under the classification defaults (page 50 ruling 18): which default wins, said where the values are set. */
+/** Which default wins, on the classification defaults' hover (owner 14 Dec 2026: no hint text under fields). */
 export const DEFAULTS_NOTE = 'A default mapping in force replaces a value set here: see Default mappings.';
 
 const NOT_SET = 'Not set';
@@ -47,17 +47,19 @@ export function DefaultsPart({ form, set, idPrefix = 'code' }: PartProps) {
   const impacts = useCodeList('impact-codes', {});
   const impactOptions = impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: codeNameLabel(entry) }));
   return (
-    <FormPart title="Classification defaults" hint={DEFAULTS_NOTE} testId="code-part-defaults">
-      <Field id={`${idPrefix}-oee`} label="Default OEE component">
-        <NativeSelect size="form" id={`${idPrefix}-oee`} testId={`${idPrefix}-oee`} value={form.oeeComponent} onChange={set('oeeComponent')} placeholder={NOT_SET} options={OEE_OPTIONS} />
-      </Field>
-      <Field id={`${idPrefix}-schedule`} label="Default schedule class">
-        <NativeSelect size="form" id={`${idPrefix}-schedule`} testId={`${idPrefix}-schedule`} value={form.scheduleClass} onChange={set('scheduleClass')} placeholder={NOT_SET} options={SCHEDULE_OPTIONS} />
-      </Field>
-      <Field id={`${idPrefix}-impact`} label="Default cost code">
-        <NativeSelect size="form" id={`${idPrefix}-impact`} value={form.impactCodeId} onChange={set('impactCodeId')} placeholder={NOT_SET} options={impactOptions} disabled={impacts.isLoading} />
-      </Field>
-    </FormPart>
+    <div title={DEFAULTS_NOTE} className="min-w-0 border-t pt-4 first:border-t-0 first:pt-0">
+      <FormPart title="Classification defaults" testId="code-part-defaults">
+        <Field id={`${idPrefix}-oee`} label="Default OEE component">
+          <NativeSelect size="form" id={`${idPrefix}-oee`} testId={`${idPrefix}-oee`} value={form.oeeComponent} onChange={set('oeeComponent')} placeholder={NOT_SET} options={OEE_OPTIONS} />
+        </Field>
+        <Field id={`${idPrefix}-schedule`} label="Default schedule class">
+          <NativeSelect size="form" id={`${idPrefix}-schedule`} testId={`${idPrefix}-schedule`} value={form.scheduleClass} onChange={set('scheduleClass')} placeholder={NOT_SET} options={SCHEDULE_OPTIONS} />
+        </Field>
+        <Field id={`${idPrefix}-impact`} label="Default cost code">
+          <NativeSelect size="form" id={`${idPrefix}-impact`} value={form.impactCodeId} onChange={set('impactCodeId')} placeholder={NOT_SET} options={impactOptions} disabled={impacts.isLoading} />
+        </Field>
+      </FormPart>
+    </div>
   );
 }
 

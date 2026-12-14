@@ -11,17 +11,14 @@ export interface CodeHeaderActionsProps {
   code: CodeDetailView;
 }
 
-/**
- * The Details card head's action (page 50 rulings 18, W19): "New sub-code" for code writers on an active code of a
- * hierarchical library. Retire moved to the editor's foot and the valuation status into the Valuation part.
- */
+/** "New sub-code" (grey) at the top right of a code's page, for code writers on an active code of a hierarchical library. */
 export function CodeHeaderActions({ library, code }: CodeHeaderActionsProps) {
   const { canWriteCodes } = useCapabilities();
   const [creating, setCreating] = useState(false);
   if (!(canWriteCodes && code.active && LIBRARIES[library].hierarchical)) return null;
   return (
     <>
-      <Button variant="outline" onClick={() => setCreating(true)} data-testid="code-new-child">
+      <Button variant="secondary" onClick={() => setCreating(true)} data-testid="code-new-child">
         <ActionIcon.add aria-hidden="true" />
         New sub-code
       </Button>

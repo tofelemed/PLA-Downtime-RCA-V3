@@ -43,11 +43,11 @@ export function CostPerHourForm({ impactCodeId, onDone }: { impactCodeId: string
         />
       </div>
       <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={onDone}>
+          Cancel
+        </Button>
         <Button size="sm" onClick={() => void save()} disabled={create.isPending} data-testid="cost-per-hour-save">
           Send for approval
-        </Button>
-        <Button size="sm" variant="outline" onClick={onDone}>
-          Cancel
         </Button>
       </div>
     </div>

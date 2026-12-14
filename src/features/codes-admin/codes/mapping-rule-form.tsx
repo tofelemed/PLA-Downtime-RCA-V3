@@ -61,7 +61,7 @@ export function MappingRuleForm({ reasonId, onSaved, onCancel }: MappingRuleForm
       </Field>
       <div className="flex justify-end gap-2">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
         )}

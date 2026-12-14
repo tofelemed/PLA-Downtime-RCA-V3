@@ -5,12 +5,10 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { NewRuleButton } from '../codes-header-actions';
 import { useUrlParam } from '../hooks/use-url-param';
 import { RULE_FILTER_KINDS, RULE_FILTER_STATES, ruleListEmpty } from '../model/rule-filters';
-import { ruleListHelp } from '../model/rules-help';
 import { RuleKindText, RuleStateBadges } from './rule-kind-badges';
-import { RulesBand } from './rules-band';
+import { RuleListFilters } from './rule-list-filters';
 
 type Column = DataTableColumn<RuleView>;
 
@@ -45,7 +43,7 @@ const STACKED: Column[] = [
 
 /**
  * Declarative admin rules (plan 3.8, NFR02), 20 per page with state and kind filters in the URL; a row opens the rule's
- * page. Page 50: the band, then the framed "Rule list" card with "New rule" for rule authors and its one help.
+ * page. Owner 14 Dec 2026: one framed card, the filters in its head; "New rule" sits at the top right of the page.
  */
 export function RulesPanel() {
   const navigate = useNavigate();
@@ -55,9 +53,8 @@ export function RulesPanel() {
   const [kind] = useUrlParam<RuleKind | ''>('kind', RULE_FILTER_KINDS, '');
   const rules = useRules({ state: state || undefined, kind: kind || undefined });
   return (
-    <div className="space-y-4" data-testid="rules-panel">
-      <RulesBand />
-      <Section framed title="Rule list" help={ruleListHelp()} actions={canAuthorRules ? <NewRuleButton /> : undefined} attributes={{ 'data-testid': 'rules-card' }}>
+    <div data-testid="rules-panel">
+      <Section framed titleHidden title="Rules" actions={<RuleListFilters />} attributes={{ 'data-testid': 'rules-card' }}>
         <DataTable
           caption="Rules"
           columns={wide ? WIDE : STACKED}

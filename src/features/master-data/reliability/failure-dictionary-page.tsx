@@ -4,7 +4,7 @@ import { Button } from '@/features/ux-kit/controls/button';
 import { useDictionaryClasses, useFailureDictionaryPage, useRetireDictionaryEntry } from '@/api/v2/queries/failure-dictionary';
 import type { FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
+import { CodesLayout } from '@/features/codes-admin/components/codes-layout';
 import { AddDialog, useAddDialog } from '@/features/ux-kit/add-dialog';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DataTable } from '@/features/ux-kit/data-table';
@@ -12,12 +12,10 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
-import { MasterDataLayout } from '../components/master-data-layout';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
-import { DictionaryBand } from './dictionary-band';
 import { dictionaryColumns } from './dictionary-columns';
 import { DictionaryEntryForm } from './dictionary-entry-form';
-import { dictionaryHelp } from './dictionary-help';
+import { DictionaryFilters } from './dictionary-filters';
 import { useDictionaryFilters } from './use-dictionary-filters';
 import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
@@ -47,14 +45,14 @@ function RetireEntryDialog({ entry, onClose }: { entry: FailureDictionaryEntryVi
   );
 }
 
-/** The card head's actions (page 50 ruling 7): "Import CSV" opens the import sub-page, "Add entry" (primary) a dialog. */
-function CardActions({ onAdd }: { onAdd: () => void }) {
+/** Top right (owner 14 Dec 2026): "New entry" (grey) opens the dialog, "Import" (primary) the import page. */
+function HeaderActions({ onAdd }: { onAdd: () => void }) {
   return (
     <>
-      <Button asChild variant="outline" data-testid="dictionary-import-open">
-        <Link to="/master-data/failure-dictionary/import"><ActionIcon.import aria-hidden="true" />Import CSV</Link>
+      <Button variant="secondary" onClick={onAdd} data-testid="dictionary-entry-new"><ActionIcon.add aria-hidden="true" />New entry</Button>
+      <Button asChild data-testid="dictionary-import-open">
+        <Link to="/master-data/failure-dictionary/import"><ActionIcon.import aria-hidden="true" />Import</Link>
       </Button>
-      <Button onClick={onAdd} data-testid="dictionary-entry-new"><ActionIcon.add aria-hidden="true" />Add entry</Button>
     </>
   );
 }
@@ -62,8 +60,9 @@ function CardActions({ onAdd }: { onAdd: () => void }) {
 /**
  * `/master-data/failure-dictionary`: the plant's ISO 14224-aligned failure dictionary (SME D11) — equipment
  * classes, their maintainable items and failure modes, and the mechanism, cause and detection lists. Event
- * failure fields pick from it; without entries they stay free text. Page 50: master-data writers write it (manager
- * approvers included, Ask 50.1), reliability engineers read it; the band, then one framed card with its help.
+ * failure fields pick from it; without entries they stay free text. Master-data writers write it (manager approvers
+ * included, Ask 50.1), reliability engineers read it. Owner 14 Dec 2026: the third tab of Codes & failures, the
+ * filters in the card head.
  */
 export function FailureDictionaryPage() {
   const filterState = useDictionaryFilters();
@@ -73,17 +72,15 @@ export function FailureDictionaryPage() {
   const filtered = Boolean(filters.q || filters.kind || filters.equipmentClass);
   const canWrite = useMasterDataWriter();
   const { canValidateFailures, canWriteCodes } = useCapabilities();
-  const dates = usePlantDates();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const [retiring, setRetiring] = useState<FailureDictionaryEntryView | null>(null);
   const adding = useAddDialog();
   return (
-    <MasterDataLayout title="Failure dictionary" eyebrow="Configuration" alsoAllowed={canValidateFailures || canWriteCodes}>
-      <DictionaryBand state={filterState} classes={classes} />
-      <Section framed title="Entries in force" help={dictionaryHelp()} actions={canWrite ? <CardActions onAdd={adding.open} /> : undefined} attributes={{ 'data-testid': 'dictionary-card' }}>
+    <CodesLayout alsoAllowed={canValidateFailures || canWriteCodes} actions={canWrite ? <HeaderActions onAdd={adding.open} /> : undefined}>
+      <Section framed title="Entries in force" actions={<DictionaryFilters state={filterState} classes={classes} />} attributes={{ 'data-testid': 'dictionary-card' }}>
         <DataTable
           caption="Failure dictionary entries"
-          columns={dictionaryColumns({ canWrite, onRetire: setRetiring, shortDate: dates.shortDate }, wide)}
+          columns={dictionaryColumns({ canWrite, onRetire: setRetiring }, wide)}
           rows={entries.rows}
           getRowKey={(e) => e.id}
           pager={entries.pager}
@@ -91,14 +88,14 @@ export function FailureDictionaryPage() {
           empty={
             filtered
               ? { title: 'No matching entries', text: 'No entry in force matches the search and filters.' }
-              : { title: 'No dictionary yet', text: 'No entries yet. Failure fields stay free text until the plant imports its codes.' }
+              : { title: 'No dictionary yet', text: 'Failure fields stay free text until the plant imports its codes.' }
           }
         />
       </Section>
       <RetireEntryDialog entry={retiring} onClose={() => setRetiring(null)} />
-      <AddDialog open={adding.isOpen} onOpenChange={adding.setOpen} title="Add dictionary entry" wide testId="dictionary-entry-dialog">
+      <AddDialog open={adding.isOpen} onOpenChange={adding.setOpen} title="New dictionary entry" wide testId="dictionary-entry-dialog">
         <DictionaryEntryForm classes={classes} onAdded={adding.close} onCancel={adding.close} />
       </AddDialog>
-    </MasterDataLayout>
+    </CodesLayout>
   );
 }

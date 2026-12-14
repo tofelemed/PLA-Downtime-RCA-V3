@@ -41,6 +41,8 @@ function show(library: 'reason-codes' | 'impact-codes') {
 }
 
 const fill = (dialog: HTMLElement, label: RegExp, value: string) => fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+/** owner 14 Dec 2026: the dialog is a step form, Code → Details */
+const next = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
 
 beforeEach(() => actAs('SuperAdmin'));
 afterEach(() => vi.unstubAllGlobals());
@@ -51,13 +53,14 @@ describe('new code: every classification field at create', () => {
     const dialog = show('reason-codes');
     fill(dialog, /^Name/, 'Electrical');
     fill(dialog, /^Gateway code/, 'ELEC');
+    next(dialog);
     fill(dialog, /^Description/, 'Electrical faults');
     fill(dialog, /^Category/, 'reason');
     fill(dialog, /^Default OEE component/, 'availability');
     fill(dialog, /^Default schedule class/, 'unplanned');
     await waitFor(() => expect(within(dialog).getByRole('option', { name: /Maintenance/ })).toBeInTheDocument());
     fill(dialog, /^Default cost code/, 'i1');
-    fireEvent.click(within(dialog).getByTestId('code-create-submit'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(posted()).toBeDefined());
     expect(posted()).toEqual({
       code: 'ELEC', name: 'Electrical', parentId: null, description: 'Electrical faults', category: 'reason',
@@ -67,11 +70,12 @@ describe('new code: every classification field at create', () => {
 
   it('a cost code: description and category, no classification defaults (the library refuses them)', async () => {
     const dialog = show('impact-codes');
-    expect(within(dialog).queryByLabelText(/^Default OEE component/)).toBeNull();
     fill(dialog, /^Name/, 'Maintenance');
     fill(dialog, /^Gateway code/, 'MAINT');
+    next(dialog);
+    expect(within(dialog).queryByLabelText(/^Default OEE component/)).toBeNull();
     fill(dialog, /^Description/, 'Planned maintenance');
-    fireEvent.click(within(dialog).getByTestId('code-create-submit'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(posted()).toBeDefined());
     expect(posted()).toEqual({ code: 'MAINT', name: 'Maintenance', description: 'Planned maintenance', category: null });
   });

@@ -40,10 +40,16 @@ describe('Codes & failures tab row', () => {
     expect(screen.getByTestId('codes-admin')).toHaveAttribute('data-tab', 'rules');
   });
 
-  it('the new-rule page keeps the row (Rules highlighted); the tab row and Cancel lead back, no back link (page 50)', () => {
+  it('the tab row sits top right in the header', () => {
+    show(<CodesAdminPage />, '/master-data/codes-rules', '/master-data/codes-rules');
+    expect(within(screen.getByRole('banner')).getByRole('navigation', { name: 'Pages of this setup area' })).toBeInTheDocument();
+  });
+
+  it('the new-rule page has no tab row: "Codes & failures › New rule", the parent leading back to Rules (owner 14 Dec 2026)', () => {
     show(<RuleNewPage />, '/master-data/codes-rules/rules/new', '/master-data/codes-rules/rules/new');
-    expect(within(row()).getByRole('link', { current: 'page' })).toHaveTextContent('Rules');
-    expect(screen.queryByTestId('page-back')).toBeNull();
-    expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Pages of this setup area' })).toBeNull();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByTestId('page-parent')).toHaveAttribute('href', '/master-data/codes-rules?tab=rules');
+    expect(within(banner).getByRole('heading', { level: 1 })).toHaveTextContent('New rule');
   });
 });

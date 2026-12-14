@@ -58,14 +58,15 @@ describe('failure dictionary entry form (Setup UX Phase 2)', () => {
     fireEvent.change(code, { target: { value: 'SL' } });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Seal leak, outer' } });
     expect(code.value).toBe('SL');
-    expect(screen.getByText('Proposed from the name; change it to the code the gateway sends. Unique in this list.')).toBeInTheDocument();
+    // owner 14 Dec 2026: no hint text under fields; the hint is on hover
+    expect(code).toHaveAttribute('title', 'Proposed from the name; change it to the code the gateway sends. Unique in this list.');
   });
 
   it('a name with no Latin letter or digit proposes no code, and the field asks for one (review round 4)', () => {
     show();
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'نشتی آب‌بند' } });
     expect(screen.getByLabelText('Gateway code')).toHaveValue('');
-    expect(screen.getByText('Type a gateway code (Latin letters and digits)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Gateway code')).toHaveAttribute('title', 'Type a gateway code (Latin letters and digits)');
   });
 
   it('confirms an added entry with a toast and empties code and name', async () => {
