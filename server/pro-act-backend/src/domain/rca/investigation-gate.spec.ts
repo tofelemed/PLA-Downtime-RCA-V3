@@ -1,5 +1,5 @@
 import { investigationGate, InvestigationFacts } from './investigation-gate';
-import { RCA_RULES_DEFAULT } from './rca-policy-rules';
+import { CONSEQUENCE_CLASSES, RCA_RULES_DEFAULT } from './rca-policy-rules';
 
 const RULES = {
   investigation: RCA_RULES_DEFAULT.investigation,
@@ -136,5 +136,107 @@ describe('investigationGate (SME CA1 / CA5 / CA6 / CA7)', () => {
       'FMEA_INCOMPLETE',
       'ACTIONS_MISSING',
     ]);
+  });
+});
+
+describe('investigationGate: root cause not supported by evidence (P03 D12)', () => {
+  const unsupported = {
+    unsupportedCauseIds: ['c1'],
+    writtenRootCauseUnsupported: false,
+  };
+  const supported = {
+    unsupportedCauseIds: [],
+    writtenRootCauseUnsupported: false,
+  };
+  const gate = (
+    consequenceClass: InvestigationFacts['consequenceClass'],
+    rootCauseEvidence: InvestigationFacts['rootCauseEvidence'] = unsupported,
+    rules = RULES as Parameters<typeof investigationGate>[1],
+  ) =>
+    investigationGate({ ...BELT, consequenceClass, rootCauseEvidence }, rules);
+  const codesOf = (issues: ReadonlyArray<{ code: string }>) =>
+    issues.map((issue) => issue.code);
+
+  it('is advice, never a blocker, for a minor case and an unclassified one', () => {
+    for (const consequenceClass of ['minor', null] as const) {
+      const result = gate(consequenceClass);
+      expect(codesOf(result.blockers)).not.toContain('ROOT_CAUSE_UNSUPPORTED');
+      expect(codesOf(result.advice)).toContain('ROOT_CAUSE_UNSUPPORTED');
+    }
+  });
+
+  it.each(['significant', 'major', 'critical'] as const)(
+    'blocks accepting a %s case (default policy), and is not repeated as advice',
+    (consequenceClass) => {
+      const result = gate(consequenceClass);
+      const issue = result.blockers.find(
+        (blocker) => blocker.code === 'ROOT_CAUSE_UNSUPPORTED',
+      );
+      expect(issue).toMatchObject({
+        field: 'causes',
+        causeIds: ['c1'],
+        message:
+          'root cause not supported by evidence: link the evidence item that supports it',
+      });
+      expect(codesOf(result.advice)).not.toContain('ROOT_CAUSE_UNSUPPORTED');
+    },
+  );
+
+  it('names every unsupported root cause; nothing when all are supported', () => {
+    const two = gate('minor', {
+      unsupportedCauseIds: ['c1', 'c2'],
+      writtenRootCauseUnsupported: false,
+    });
+    expect(two.advice.at(-1)).toMatchObject({
+      causeIds: ['c1', 'c2'],
+      message:
+        '2 root causes not supported by evidence: link the evidence items that support them',
+    });
+    for (const consequenceClass of ['minor', 'major'] as const) {
+      const result = gate(consequenceClass, supported);
+      expect(codesOf([...result.blockers, ...result.advice])).not.toContain(
+        'ROOT_CAUSE_UNSUPPORTED',
+      );
+    }
+  });
+
+  it('a written root cause with no typed root cause and no evidence item counts as unsupported', () => {
+    const result = gate('significant', {
+      unsupportedCauseIds: [],
+      writtenRootCauseUnsupported: true,
+    });
+    const issue = result.blockers.find(
+      (blocker) => blocker.code === 'ROOT_CAUSE_UNSUPPORTED',
+    );
+    expect(issue?.causeIds).toBeUndefined();
+  });
+
+  it('follows the policy class: blockFrom major leaves a significant case with advice; null is advice for every class', () => {
+    const fromMajor = {
+      ...RULES,
+      rootCauseEvidence: { blockFrom: 'major' as const },
+    };
+    expect(
+      codesOf(gate('significant', unsupported, fromMajor).advice),
+    ).toContain('ROOT_CAUSE_UNSUPPORTED');
+    expect(codesOf(gate('major', unsupported, fromMajor).blockers)).toContain(
+      'ROOT_CAUSE_UNSUPPORTED',
+    );
+    const adviceOnly = { ...RULES, rootCauseEvidence: { blockFrom: null } };
+    for (const consequenceClass of CONSEQUENCE_CLASSES) {
+      const result = gate(consequenceClass, unsupported, adviceOnly);
+      expect(codesOf(result.blockers)).not.toContain('ROOT_CAUSE_UNSUPPORTED');
+      expect(codesOf(result.advice)).toContain('ROOT_CAUSE_UNSUPPORTED');
+    }
+  });
+
+  it('is not evaluated when the facts carry no root-cause evidence', () => {
+    const result = investigationGate(
+      { ...BELT, consequenceClass: 'major' },
+      RULES,
+    );
+    expect(codesOf([...result.blockers, ...result.advice])).not.toContain(
+      'ROOT_CAUSE_UNSUPPORTED',
+    );
   });
 });

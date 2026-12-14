@@ -477,6 +477,29 @@
             }
           },
           "description": "CA7: required methods and team size per consequence class (tier 1/2/3; critical, D-T4, optional: versions without it use the proposed critical tier). The D-T4 depth matrix (methods, team charter, coded causes) applies on top of these tiers."
+        },
+        "rootCauseEvidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "blockFrom"
+          ],
+          "properties": {
+            "blockFrom": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "minor",
+                "significant",
+                "major",
+                "critical",
+                null
+              ]
+            }
+          },
+          "description": "P03 D12 (owner, 14 Dec 2026): a root cause without supporting evidence (no evidence item of the case linked to it) is advice on the investigation gate, and blocks accepting the investigation from this consequence class up; null = advice only. Versions without it block from significant."
         }
       }
     }

@@ -123,7 +123,9 @@ describe('parseRcaPolicy (D13 + SME D17 / CA2–CA8)', () => {
 
 describe('isCriticalAsset (10 Dec 2026: the asset form offers Critical)', () => {
   it('an asset marked Critical matches the seeded policy, which names critical', () => {
-    expect(RCA_POLICY_DEFAULT.criticalAssets.criticalities).toEqual(['critical']);
+    expect(RCA_POLICY_DEFAULT.criticalAssets.criticalities).toEqual([
+      'critical',
+    ]);
     for (const value of ['Critical', 'critical', ' CRITICAL ']) {
       expect(isCriticalAsset(RCA_POLICY_DEFAULT, value)).toBe(true);
     }
@@ -134,10 +136,35 @@ describe('isCriticalAsset (10 Dec 2026: the asset form offers Critical)', () => 
   it('a policy that names Critical in any case matches an asset in any case', () => {
     const policy = parseRcaPolicy({
       ...RCA_POLICY_DEFAULT,
-      criticalAssets: { criticalities: ['Critical', 'HIGH'], thresholdFactor: 0.5 },
+      criticalAssets: {
+        criticalities: ['Critical', 'HIGH'],
+        thresholdFactor: 0.5,
+      },
     });
     expect(isCriticalAsset(policy, 'critical')).toBe(true);
     expect(isCriticalAsset(policy, 'High')).toBe(true);
     expect(isCriticalAsset(policy, 'Medium')).toBe(false);
+  });
+});
+
+describe('parseRcaPolicy: rootCauseEvidence (P03 D12)', () => {
+  it('a version without the section blocks from significant; the class or null is kept', () => {
+    expect(parseRcaPolicy(LEGACY).rootCauseEvidence).toEqual({
+      blockFrom: 'significant',
+    });
+    expect(
+      parseRcaPolicy({ ...LEGACY, rootCauseEvidence: { blockFrom: 'major' } })
+        .rootCauseEvidence,
+    ).toEqual({ blockFrom: 'major' });
+    expect(
+      parseRcaPolicy({ ...LEGACY, rootCauseEvidence: { blockFrom: null } })
+        .rootCauseEvidence,
+    ).toEqual({ blockFrom: null });
+  });
+
+  it('an unknown class is an error', () => {
+    expect(() =>
+      parseRcaPolicy({ ...LEGACY, rootCauseEvidence: { blockFrom: 'severe' } }),
+    ).toThrow(RcaPolicyError);
   });
 });

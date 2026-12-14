@@ -88,6 +88,15 @@ export interface FiveWhyRules {
   unsupportedRootCauses: string[];
 }
 
+/**
+ * P03 D12 (owner, 14 Dec 2026): a root cause is a hypothesis until evidence supports it. A root cause without
+ * supporting evidence is advice on the investigation gate, and blocks accepting the investigation from the
+ * consequence class `blockFrom` up (null: advice only, for every class).
+ */
+export interface RootCauseEvidenceRules {
+  blockFrom: ConsequenceClass | null;
+}
+
 /** CA7: per class, groups of methods — each group needs at least one of its methods — and team size. */
 export interface InvestigationTier {
   methodGroups: AnalysisMethod[][];
@@ -101,6 +110,7 @@ export interface RcaRules {
   fmea: FmeaRules;
   fiveWhy: FiveWhyRules;
   investigation: InvestigationRules;
+  rootCauseEvidence: RootCauseEvidenceRules;
 }
 
 /**
@@ -175,7 +185,34 @@ export const RCA_RULES_DEFAULT: RcaRules = {
       minTeamMembers: 3,
     },
   },
+  rootCauseEvidence: { blockFrom: 'significant' },
 };
+
+/** True when a root cause without supporting evidence blocks a case of this class (D12). */
+export function rootCauseEvidenceBlocks(
+  rules: RootCauseEvidenceRules,
+  consequenceClass: ConsequenceClass | null,
+): boolean {
+  if (!rules.blockFrom || !consequenceClass) return false;
+  return (
+    CONSEQUENCE_CLASSES.indexOf(consequenceClass) >=
+    CONSEQUENCE_CLASSES.indexOf(rules.blockFrom)
+  );
+}
+
+/** A version written before D12 carries no section: the default (block from significant) applies. */
+export function parseRootCauseEvidence(raw: Raw): RootCauseEvidenceRules {
+  return {
+    blockFrom:
+      raw.blockFrom === null
+        ? null
+        : oneOf(
+            raw.blockFrom,
+            CONSEQUENCE_CLASSES,
+            'rootCauseEvidence.blockFrom',
+          ),
+  };
+}
 
 /**
  * CA2 high consequence: any repeat after the action is not effective for a listed class. A critical case
