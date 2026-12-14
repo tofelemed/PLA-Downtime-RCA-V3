@@ -77,11 +77,14 @@ export class RcaCaseV2CreateDto {
 
   @ApiPropertyOptional({
     enum: RCA_PRIORITIES,
-    description: 'Medium when omitted',
+    nullable: true,
+    description:
+      'Medium when omitted; null = not set yet (owner P03 D11: absence is not a value)',
   })
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsIn(RCA_PRIORITIES)
-  priority?: string;
+  priority?: string | null;
 
   @ApiPropertyOptional({
     nullable: true,
@@ -196,6 +199,17 @@ export class RcaCaseTransitionV2Dto {
 }
 
 export { START_STATUSES };
+
+/** `GET /v2/rcas/summary`: the counts of one unit of the caller's scope (owner P03 D3: the header unit). */
+export class RcaCaseSummaryQueryDto {
+  @ApiPropertyOptional({
+    description:
+      'Count only the cases of this unit (and their actions); absent = every unit of your scope',
+  })
+  @IsOptional()
+  @IsUUID()
+  unitId?: string;
+}
 
 export class RcaCaseV2ListQueryDto extends ListQueryDto {
   @ApiPropertyOptional({ enum: RCA_STATUSES })

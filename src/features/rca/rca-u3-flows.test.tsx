@@ -18,7 +18,7 @@ const { MyRcaActionsList } = await import('./actions/my-rca-actions-list');
 const { OwnerActionsScreen } = await import('./actions/owner-actions-screen');
 const { ActionCancelInfo } = await import('./actions/action-cancel-info');
 const { CaseTable } = await import('./pages/case-table');
-const { CaseSummary } = await import('./pages/case-summary');
+const { CaseKpis } = await import('./pages/case-kpis');
 const { RecommendationQueue } = await import('./recommendations/recommendation-queue');
 const { EvidenceDetailPage } = await import('./case/evidence/evidence-detail-page');
 const { EvidenceTaskFields } = await import('./case/evidence/evidence-fields');
@@ -119,10 +119,10 @@ describe('RCA U3 flows', () => {
     routes['/rcas'] = list([{ ...CASE, trigger: { eventId: 'e1', startTime: '2026-10-09T06:00:00Z', unitId: 'u-1' }, actions: { total: 5, done: 3, overdue: 1 } }]);
     wrap(<CaseTable filters={{ ...EMPTY_CASE_FILTERS, priority: 'Critical', open: 'true' }} empty={{ text: 'none' }} />);
     expect(await screen.findByTestId('case-trigger')).toHaveAttribute('href', '/events/e1');
-    // page 18 ruling 12, Ask 4: the progress opens the actions; the overdue count is a warning badge with its glyph
-    expect(within(screen.getByTestId('case-actions')).getByRole('link', { name: '3/5 done' })).toHaveAttribute('href', '/rca/c1/actions#rca-actions');
-    expect(within(screen.getByTestId('case-actions')).getByText('1 overdue')).toHaveAttribute('data-tone', 'warning');
-    expect(screen.getByTestId('case-actions')).not.toHaveClass('text-warning');
+    // owner P03 §10 item 1: one value per cell; the overdue count is a warning badge with its glyph
+    expect(screen.getByTestId('case-actions-done')).toHaveTextContent('3 of 5');
+    expect(screen.getByTestId('case-actions-overdue')).toHaveTextContent('1');
+    expect(screen.getByTestId('case-actions-overdue')).toHaveAttribute('data-tone', 'warning');
     const params = requestTo('/rcas')?.searchParams;
     expect(params?.get('open')).toBe('true');
     expect(params?.get('priority')).toBe('Critical');
@@ -130,8 +130,10 @@ describe('RCA U3 flows', () => {
 
   it('"Open critical" has no caveat tooltip any more', async () => {
     routes['/rcas/summary'] = { total: 3, open: 2, overdue: 0, critical: 1, overdueActions: 0, effectivenessPending: 0, byStatus: [], asOf: 'x' };
-    wrap(<CaseSummary filters={EMPTY_CASE_FILTERS} onPick={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'Open critical: 1' })).not.toHaveAttribute('title');
+    wrap(<CaseKpis unitId={null} />);
+    await waitFor(() => expect(within(screen.getByTestId('case-kpi-critical')).getByTestId('kpi-card-value')).toHaveTextContent('1'));
+    expect(screen.getByTestId('case-kpi-critical')).not.toHaveAttribute('title');
+    expect(requestTo('/rcas/summary')?.searchParams.has('unitId')).toBe(false);
   });
 
   it('F-9: shows why, by whom and when an action was cancelled', async () => {

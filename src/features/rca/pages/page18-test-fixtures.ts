@@ -32,7 +32,7 @@ export const CASES = [
 
 export const SUMMARY = {
   total: 2, open: 1, overdue: 0, critical: 0, overdueActions: 0, effectivenessPending: 0,
-  byStatus: [{ status: 'Closed', count: 1 }, { status: 'Draft', count: 1 }], asOf: NOW,
+  byStatus: [{ status: 'Closed', count: 1 }, { status: 'Draft', count: 1 }, { status: 'Closure Review', count: 1 }], asOf: NOW,
 };
 
 const REVIEW_CASE = { id: REVIEW_ID, title: 'Screen changer pressure spikes', status: 'Closure Review', unitId: 'u1' };
