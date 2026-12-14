@@ -23,6 +23,12 @@ describe('dashboard scope', () => {
     expect(dashboardScope('30d', {}, NOW).windowLabel).toBe('30 days');
   });
 
+  it('1 year covers whole plant months: from the day start of 1 Jan to now (owner 14 Dec 2026)', () => {
+    const clock = { timeZone: 'Asia/Tehran', dayStart: '06:00', calendarSystem: 'gregorian' as const };
+    const scope = dashboardScope('1y', {}, NOW, clock);
+    expect([scope.from, scope.to, scope.trendBy]).toEqual(['2025-11-01T02:30:00.000Z', '2026-10-18T08:00:00.000Z', 'month']);
+  });
+
   it('falls back to 30 days for an unknown key', () => {
     expect(presetKeyOf('90d')).toBe('30d');
     expect(presetKeyOf(null)).toBe('30d');

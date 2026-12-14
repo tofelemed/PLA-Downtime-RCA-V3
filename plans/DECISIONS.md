@@ -2186,3 +2186,11 @@ The owner reviewed `docs/theme/cpa-reshape/P02-period-accounting.html` (analysis
 - D12 The register shows its title "Period accounting".
 - D13 Loss-line decisions inline in the table; adjust / replace / reject / add in small dialogs.
 - D14 One period name everywhere: "11 Nov" for a whole-day period, "8 Nov · Day shift" / "8 Nov · Night shift" for shifts.
+
+## 2026-12-14 — Month windows cover whole months (owner)
+Context: a rolling 8760 h "1 year" touches 13 calendar months, so a monthly chart showed 13 partial-edged slots; the owner wants 12. Lead ruling after looking into it, owner approved (Downtime decisions, item 4).
+- The header's month presets — 3 months, 6 months, 1 year — cover whole calendar months on the plant clock: from the production-day start of the 1st of the month N − 1 months before the current plant month, to now (month to date). On 14 Dec 2026, plant day start 06:00: 1 year = 1 Jan 2026 06:00 plant time → now (12 month slots), 6 months = 1 Jul → now, 3 months = 1 Oct → now. KPIs, bars and trends cover exactly that span.
+- The current plant month is the month of the production day "now" falls in (before 06:00 on the 1st it is still the month before). The month calendar is the plant's (`calendarSystem` of the plant clock, the one reports and month close use): on a Persian-calendar plant the months are Jalali months (1 year on 14 Dec 2026 = 1 Dey 1404 06:00 → now).
+- 24 h, 7 days and 30 days stay rolling (minute-stable). The header's Custom range and a page's own dates are unchanged. Reports still cut the window to whole production days that ended by now (DECISIONS 2026-10-19).
+- One shared function turns the header window into dates: `presetBounds` in `src/features/ux-kit/global-window/window-bounds.ts`, with the plant clock from `usePlantMonthClock()`; every reader of the header window uses it (Downtime, Event Hub, Reports and PLA analytics, the Overview dashboard, Period accounting). Until the plant clock answers, a month preset is its rolling length.
+- Monthly trend axes (`trendSpan`, Downtime trends and the dashboard's plan trend) take the months of the window's production days, so a 1-year window gives exactly 12 slots.

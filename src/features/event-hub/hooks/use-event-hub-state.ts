@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { BulkTarget, ProductionEventView } from '@/api/v2/types/events';
-import { useGlobalWindow, windowSignature } from '@/features/ux-kit/global-window';
+import { useGlobalWindow, usePlantMonthClock, windowSignature } from '@/features/ux-kit/global-window';
 import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import type { EventFilterState } from '../model/event-filters';
@@ -41,12 +41,13 @@ function useHubFilters() {
   const { key, offset, custom } = useGlobalWindow();
   const [now, refreshWindow] = useWindowClock(!hasAbsoluteWindow(params));
   const timeZone = usePlantClock().clock?.timeZone;
+  const monthClock = usePlantMonthClock();
   const days = useProductionDayParams(params); // date-only bounds: whole production days (1.9 review fix 11)
   const pageWindow = hasPageWindow(params);
   const filters = useMemo(() => {
     const parsed = parseEventFilters(days, now, undefined, timeZone);
-    return pageWindow ? parsed : withHeaderWindow(parsed, { key, offset, custom }, now);
-  }, [days, now, timeZone, pageWindow, key, offset, custom]);
+    return pageWindow ? parsed : withHeaderWindow(parsed, { key, offset, custom }, now, monthClock);
+  }, [days, now, timeZone, pageWindow, key, offset, custom, monthClock]);
   useHeaderChangeDropsPageWindow(windowSignature({ key, offset, custom }), setParams);
   return { filters, pageWindow, setParams, refreshWindow };
 }

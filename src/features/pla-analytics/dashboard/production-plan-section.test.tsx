@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({ canViewOperations: true, totals: [] as unknown
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewOperations: state.canViewOperations }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
+vi.mock('@/api/v2/queries/plant-clock', () => ({ usePlantClock: () => ({ clock: { dayStart: '06:00' }, loading: false, error: null, refetch: () => undefined }) }));
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, anyDeclared: state.anyDeclared, isLoading: false }) }));
 vi.mock('../charts/oee-loss-chart', () => ({ OeeLossChart: () => <div data-testid="oee-loss" /> }));
 vi.mock('../charts/plan-trend-bars', () => ({

@@ -3,7 +3,7 @@ import { usePlan } from '@/api/v2/queries/period-overview';
 import type { PlanView } from '@/api/v2/types/plans';
 import { useHeaderUnitSync } from '@/features/pla-analytics/hooks/use-header-unit-sync';
 import { headerWindowBounds } from '@/features/pla-analytics/reports/report-window';
-import { useGlobalWindow, windowEnd, windowSignature, type GlobalWindow } from '@/features/ux-kit/global-window';
+import { useGlobalWindow, usePlantMonthClock, windowSignature, type GlobalWindow, type PlantMonthClock } from '@/features/ux-kit/global-window';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { parseRegisterParams, withHeaderUnits, withRegisterParam, type RegisterParamKey, type RegisterParams } from './model/register-params';
 
@@ -21,10 +21,10 @@ export interface RegisterScope {
   search: string;
 }
 
-/** The header window's bounds: its custom range, else the rolling preset ending `end` (the PLA pages' own rule). */
-function headerBounds(header: GlobalWindow, openedAt: number): { from: string; to: string } {
+/** The header window's bounds: its custom range, else the preset ending `openedAt` (the PLA pages' own rule: month presets whole plant months). */
+function headerBounds(header: GlobalWindow, openedAt: number, clock: PlantMonthClock | null): { from: string; to: string } {
   if (header.custom) return { from: header.custom.from, to: header.custom.to };
-  return headerWindowBounds(header.key, windowEnd(header.key, header.offset, openedAt), undefined);
+  return headerWindowBounds(header, openedAt, { clock });
 }
 
 /** A header window change (preset or custom range) drops the plan chip: the reader asked for the header's dates. */
@@ -64,7 +64,8 @@ export function useRegisterScope(): RegisterScope {
   const dropPlan = useCallback(() => setSearch((current) => (current.has('plan') ? withRegisterParam(current, 'plan', '') : current), { replace: true }), [setSearch]);
   useHeaderUnitSync(params.units.length > 0 || Boolean(params.planId), onUnits);
   useHeaderChangeDropsPlan(windowSignature({ key, offset, custom }), dropPlan);
-  const headerWindow = useMemo(() => headerBounds({ key, offset, custom }, openedAt), [key, offset, custom, openedAt]);
+  const clock = usePlantMonthClock();
+  const headerWindow = useMemo(() => headerBounds({ key, offset, custom }, openedAt, clock), [key, offset, custom, openedAt, clock]);
   const query = search.toString();
   return {
     params,

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { MINUTE_MS } from '@/api/v2/queries/time-window';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { useWindowClock } from '@/features/event-hub/hooks/use-window-clock';
-import { customRangeText, useGlobalWindow, windowEnd, windowPresetOf } from '@/features/ux-kit/global-window';
+import { customRangeText, useGlobalWindow, usePlantMonthClock, windowEnd, windowPresetOf } from '@/features/ux-kit/global-window';
 import { useCalendarPreference } from '@/lib/dates';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { customDashboardScope, dashboardScope, type DashboardNode, type DashboardPresetKey } from '../model/dashboard-scope';
@@ -30,7 +30,8 @@ export function useDashboardScope(): DashboardScopeState {
   const unitId = selection?.unit?.id;
   const assetId = selection?.asset?.id;
   const node = useMemo<DashboardNode>(() => ({ ...(unitId ? { unitId } : {}), ...(assetId ? { assetId } : {}) }), [unitId, assetId]);
-  const scope = useMemo(() => (custom ? customDashboardScope(custom, node) : dashboardScope(key, node, windowEnd(key, offset, now))), [custom, key, offset, node, now]);
+  const clock = usePlantMonthClock();
+  const scope = useMemo(() => (custom ? customDashboardScope(custom, node) : dashboardScope(key, node, windowEnd(key, offset, now), clock)), [custom, key, offset, node, now, clock]);
   const label = custom ? customRangeText(custom, pref) : windowPresetOf(key).label;
   return { key, label, scope, node, orgOnly: Boolean(selection?.organization) && !selection?.tenant };
 }

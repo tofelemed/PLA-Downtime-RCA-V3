@@ -270,6 +270,46 @@ describe('page 17: several units as the global table', () => {
   });
 });
 
+describe('page 17: the "By asset" table (owner 14 Dec 2026)', () => {
+  const assetTable = () => screen.getByRole('table', { name: 'Reliability by asset' });
+
+  it('no asset row from the server: the card says so, never a table of zeros', async () => {
+    open();
+    await loaded();
+    const card = await screen.findByTestId('reliability-assets', {}, LONG);
+    expect(card).toHaveTextContent('No asset figures for these dates');
+    expect(screen.queryByRole('table', { name: 'Reliability by asset' })).toBeNull();
+  });
+
+  it('the server rows under the unit figures: asset, unit, failures, MTBF, MTTR, exposure; "—" with the reason on hover', async () => {
+    world.assets = true;
+    open();
+    await screen.findAllByTestId('reliability-asset-row', {}, LONG);
+    const headers = within(assetTable()).getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-label') ?? cell.textContent);
+    expect(headers).toEqual(['Asset', 'Unit', 'Failures', 'MTBF', 'Mean active repair time (MTTR)', 'Exposure']);
+    const cells = (index: number) => [...((screen.getAllByTestId('reliability-asset-row')[index].closest('tr') as HTMLElement).querySelectorAll('td'))].map((cell) => cell.textContent);
+    expect(screen.getAllByTestId('reliability-asset-row').map((cell) => cell.textContent)).toEqual(['Main motor', 'Gearbox']);
+    expect(cells(0).slice(1)).toEqual(['HDPE Extruder 1', '1', '22 h 30 min', '30 min', '22 h 30 min']);
+    expect(cells(1).slice(1)).toEqual(['HDPE Extruder 1', '0', '—', '—', '22 h 30 min']);
+    expect(within(assetTable()).getAllByTitle('No failures in the window')).toHaveLength(1);
+    expect(assetTable().querySelector('tfoot')).toBeNull();
+    expect(order([screen.getByTestId('reliability-cards'), assetTable()])).toBe(true);
+  });
+
+  it('the whole row opens that asset’s stops in the Event Hub with the same units and window', async () => {
+    world.assets = true;
+    open();
+    await screen.findAllByTestId('reliability-asset-row', {}, LONG);
+    const row = screen.getAllByTestId('reliability-asset-row')[1].closest('tr') as HTMLElement;
+    expect(row).toHaveClass('cursor-pointer');
+    fireEvent.click(row);
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/events\?/), LONG);
+    const where = new URL(screen.getByTestId('where').textContent ?? '', 'http://x');
+    expect([where.searchParams.get('kinds'), where.searchParams.get('assets')]).toEqual(['downtime', 'a-gear']);
+    expect(where.searchParams.get('from')).toBe(FROM);
+  });
+});
+
 describe('page 17: states, foot strip, roles and the request (rulings 11, 15, 21, 23, 24)', () => {
   it('nothing calculated', async () => {
     Object.assign(world, { ratio: 0, noRows: true });

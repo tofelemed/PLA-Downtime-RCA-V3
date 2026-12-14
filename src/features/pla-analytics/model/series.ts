@@ -1,7 +1,7 @@
 import type { ReconciliationTrendView, TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { OeeReportView } from '@/api/v2/types/reports';
 import type { CalendarDisplayOptions } from '@/lib/dates';
-import { axisSlots } from './time-axis';
+import { axisSlots, type AxisSpan } from './time-axis';
 
 export interface SeriesRowModel {
   label: string;
@@ -37,11 +37,12 @@ export function residualRows(view: ReconciliationTrendView | undefined, uom: str
 /**
  * Rows labelled with their server bucket keys (`oeeRows(report)`, `residualRows`) on a time axis (UI review 39.5, D16):
  * the plant short date as label and tick, and an empty row for each bucket missing between two of them, so the axis is
- * a time scale and a line breaks there. Server rows keep their order and values.
+ * a time scale and a line breaks there. Server rows keep their order and values. With a `span` the axis also runs from the
+ * window's first step to its last (a 1-year month trend: its 12 months, empty slots where no bucket came).
  */
-export function seriesOnTimeAxis(rows: readonly SeriesRowModel[], groupBy: TrendGroup, pref: CalendarDisplayOptions): SeriesRowModel[] {
+export function seriesOnTimeAxis(rows: readonly SeriesRowModel[], groupBy: TrendGroup, pref: CalendarDisplayOptions, span?: AxisSpan): SeriesRowModel[] {
   const byKey = new Map(rows.map((row) => [row.label, row]));
-  const slots = axisSlots(rows.map((row) => row.label), groupBy, pref).map((slot) => ({
+  const slots = axisSlots(rows.map((row) => row.label), groupBy, pref, span).map((slot) => ({
     values: (slot.gap ? undefined : byKey.get(slot.key ?? ''))?.values ?? {},
     label: slot.label,
     tick: slot.tick,

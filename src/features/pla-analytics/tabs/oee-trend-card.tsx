@@ -17,6 +17,7 @@ import { oeeSeriesColour } from '../model/oee-colours';
 import { oeeColumnOrder } from '../model/oee-column-order';
 import { oeeTrendHelp } from '../model/oee-trend-help';
 import { oeeRows, seriesOnTimeAxis } from '../model/series';
+import { useMonthSpan } from '../hooks/use-month-span';
 import { shiftRowsOnTimeAxis, shiftSeriesOf } from '../model/shift-series';
 import { seriesDrills } from '../model/trend-drills';
 import { TREND_POLICY_LABELS } from '../model/view-modes';
@@ -44,10 +45,11 @@ interface TrendBodyProps {
  */
 function OeeTrendBody({ report, scope, metric }: TrendBodyProps) {
   const pref = useCalendarPreference();
+  const span = useMonthSpan(scope);
   const series = oeeSeries(report.total.map((entry) => entry.metric));
   const drills = <ChartDrills lead="Show what is behind a line:" items={seriesDrills(scope, series.map((entry) => entry.key))} testId="trend-drills" itemTestId="trend-drill" />;
   const byShift = scope.trendBy === 'shift';
-  const rows = byShift ? shiftRowsOnTimeAxis(report, oeeMetricOf(scope.policy, metric), pref) : seriesOnTimeAxis(oeeRows(report), scope.trendBy, pref);
+  const rows = byShift ? shiftRowsOnTimeAxis(report, oeeMetricOf(scope.policy, metric), pref) : seriesOnTimeAxis(oeeRows(report), scope.trendBy, pref, span);
   return (
     <div data-testid="oee-trend" data-group-by={report.groupBy} data-policy={report.policy}>
       <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
