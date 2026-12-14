@@ -209,7 +209,7 @@ describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
     await outcome();
     const realized = screen.getByTestId('outcome-realized');
     const [recurrence, downtime] = within(realized).getAllByRole('listitem');
-    expect(recurrence).toHaveTextContent('Preventive: revise gearbox contamination detection: 0.01 fewer recurrences than expected (expected 0.01, observed 0.00)');
+    expect(recurrence).toHaveTextContent('Preventive: revise gearbox contamination detection: 0.01 fewer recurrences than expected (expected 0.01, observed 0)');
     expect(recurrence.textContent).not.toMatch(/-\s?0/);
     expect(within(recurrence).getByText('Not enough evidence yet').closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
     expect(downtime).toHaveTextContent('Corrective: replace the oil cooler: 1 h 05 min less downtime than expected (expected 2 h, observed 55 min)');

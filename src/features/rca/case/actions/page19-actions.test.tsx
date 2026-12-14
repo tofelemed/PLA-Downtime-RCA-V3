@@ -164,7 +164,7 @@ describe('page 19 phase E: actions (rulings 10, 34–36; Ask 4)', () => {
     fireEvent.click(within(details).getByText('Evidence & effectiveness'));
     expect(within(details).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Completion', 'Baseline', 'Verdict', 'Realized']);
     const realized = within(details).getByTestId('realized');
-    expect(realized).toHaveTextContent('0.01 fewer recurrences than expected (expected 0.01, observed 0.00)');
+    expect(realized).toHaveTextContent('0.01 fewer recurrences than expected (expected 0.01, observed 0)');
     expect(realized.textContent).not.toMatch(/-\s?0/);
     expect(within(details).getByTestId('verdict-badge')).toHaveAttribute('data-tone', 'warning');
     expect(within(details).getByTestId('exposure-coverage')).toHaveTextContent('86 d 4 h without data');

@@ -1,16 +1,15 @@
 import type { RcaOutcomeView } from '@/api/v2/types/rca';
 import { DurationText } from '@/features/ux-kit/duration-text';
-import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { EXPECTED_FROM_CORRECTION } from '../model/baseline-in-force';
-import { RealizedFigure } from './realized-figure';
+import { RECURRENCE_DIGITS, RealizedFigure } from './realized-figure';
 import { VerdictBadge } from './verdict-badge';
 
 type RealizedRow = RcaOutcomeView['realized'][number];
 
 /** An expected or observed figure as sent: downtime as a duration (never seconds), a count with two decimals. */
 function MetricValue({ metric, value }: { metric: string; value: string }) {
-  return metric === 'downtime_seconds' ? <DurationText seconds={value} /> : <NumberText value={value} fractionDigits={QUANTITY_DIGITS} />;
+  return metric === 'downtime_seconds' ? <DurationText seconds={value} /> : <NumberText value={value} fractionDigits={RECURRENCE_DIGITS} />;
 }
 
 function RealizedItem({ row }: { row: RealizedRow }) {

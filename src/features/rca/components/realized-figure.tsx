@@ -7,7 +7,7 @@ import { AS_EXPECTED, realizedDirection, realizedWords } from '../model/realized
  * expected" (a duration, never seconds), or "As expected" at exactly zero. No minus: the word carries the direction.
  */
 /** Recurrence differences are averages of counts: two decimals, so 0.0111 reads 0.01, never 0. */
-const RECURRENCE_DIGITS = 2;
+export const RECURRENCE_DIGITS = 2;
 
 export function RealizedFigure({ metric, difference }: { metric: string; difference: string }) {
   const { direction, magnitude } = realizedDirection(difference);

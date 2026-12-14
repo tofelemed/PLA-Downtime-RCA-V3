@@ -150,8 +150,8 @@ describe('Overview dashboard: KPI cards (owner 12 Dec: label, icon and value onl
   it('every card opens the rows behind it, approved only', () => {
     renderAt();
     const href = (id: string) => cardOf(id).getAttribute('href') ?? '';
-    expect(href('actual')).toMatch(/^\/pla-analytics\/statement\?.*approved=1/);
-    expect(href('shortfall')).toMatch(/^\/pla-analytics\/statement\?.*approved=1/);
+    expect(href('actual')).toMatch(/^\/pla-analytics\/statement\/days\?.*approved=1/);
+    expect(href('shortfall')).toMatch(/^\/pla-analytics\/statement\/days\?.*approved=1/);
     expect(href('unexplained')).toMatch(/^\/pla-analytics\/reconciliation\?.*periods=unaccounted/);
     expect(href('oee')).toMatch(/^\/pla-analytics\/oee\?.*approved=1/);
     expect(href('unplanned')).toMatch(/^\/downtime\/stops/);

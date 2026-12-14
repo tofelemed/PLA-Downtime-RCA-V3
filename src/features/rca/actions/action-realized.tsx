@@ -1,12 +1,11 @@
 import type { RealizedView } from '@/api/v2/types/rca';
 import { DurationText } from '@/features/ux-kit/duration-text';
-import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { NumberText } from '@/features/ux-kit/number-text';
-import { RealizedFigure } from '../components/realized-figure';
+import { RECURRENCE_DIGITS, RealizedFigure } from '../components/realized-figure';
 
 /** Expected or observed as sent: a duration for downtime, else a count with two decimals. */
 function Amount({ metric, value }: { metric: string; value: string }) {
-  return metric === 'downtime_seconds' ? <DurationText seconds={value} /> : <NumberText value={value} fractionDigits={QUANTITY_DIGITS} />;
+  return metric === 'downtime_seconds' ? <DurationText seconds={value} /> : <NumberText value={value} fractionDigits={RECURRENCE_DIGITS} />;
 }
 
 /**
