@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -17,7 +17,7 @@ const { CaseLabels } = await import('./case-labels');
 const { CaseLockChip } = await import('./closed-case-notice');
 const { OverviewPage } = await import('./overview/overview-page');
 const { DefinitionPage } = await import('./definition/definition-page');
-const { LinksPage } = await import('./links/links-page');
+const { EvidenceListPage } = await import('./evidence/evidence-list-page');
 const { OutcomePanel } = await import('../outcome-panel');
 const { HistoryPage } = await import('./history/history-page');
 
@@ -161,11 +161,10 @@ describe('RCA case shell redesign', () => {
   });
 
   it('linked records: links in a compact table; the work-order note behind ⓘ; the outcome is on Overview now', async () => {
-    renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
-    const row = await screen.findByTestId('link-row');
-    expect(row.tagName).toBe('TR');
-    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Link', 'Linked', 'Source', 'Reason', 'Evidence package']);
-    expect(screen.getByTestId('links-closed')).toHaveTextContent('reopen it to add a link');
+    renderInCase(<EvidenceListPage />, CLOSED, '/rca/c1/evidence');
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row').length).toBeGreaterThan(1));
+    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Record', 'Linked', 'By', 'Reason']);
+    expect(screen.getByTestId('link-record')).toHaveAccessibleDescription('Reopen the investigation to link a record.');
     expect(screen.queryByText(/Work orders are referenced by their number/)).toBeNull();
     expect(screen.queryByTestId('outcome-panel')).toBeNull();
   });
@@ -185,8 +184,9 @@ describe('RCA case shell redesign', () => {
       const path = new URL(url).pathname;
       return json(path.endsWith('/links') ? [{ ...LINK, reason: '' }] : reply(path));
     }));
-    renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
-    const row = await screen.findByTestId('link-row');
+    renderInCase(<EvidenceListPage />, CLOSED, '/rca/c1/evidence');
+    await waitFor(() => expect(within(screen.getByTestId('links-tab')).getAllByRole('row')).toHaveLength(2));
+    const row = within(screen.getByTestId('links-tab')).getAllByRole('row')[1];
     expect(within(row).getAllByRole('cell')[3]).toHaveTextContent(/^—$/);
   });
 

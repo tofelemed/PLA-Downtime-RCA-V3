@@ -83,29 +83,31 @@ function LastSaved({ at }: { at: string | null }) {
   return at ? <p className="text-sm text-muted-foreground">Last saved {shortDateTime(at)}.</p> : null;
 }
 
-/** Why saving is not possible yet, beside the disabled button. */
+/** Why saving is not possible yet, on hover of the disabled button. */
 const reasonOf = (disabled: boolean | undefined, hint: string | undefined) => (disabled && hint ? hint : null);
 
 /**
- * Save button with its disabled reason and the friendly error. The saved / unsaved state and the last-saved time go
- * to the card head when the tool page has one (page 19 ruling 24); otherwise they stay next to the button.
+ * The tool's save: the button with its disabled reason, and the friendly error. On a tool page (P03 D16) the button,
+ * the saved / unsaved state and the last-saved time go to the sub page's head and only the error stays here; a tool
+ * rendered on its own keeps them beside the button.
  */
 export function SaveBar({ onSave, disabled, hint, label = 'Save', updatedAt, dirty }: SaveBarProps) {
   const { readOnly } = useCaseWorkspace();
   const save = useSaveRun(onSave);
-  const view = { dirty: useUnsaved(dirty), justSaved: save.saved, updatedAt: updatedAt ?? null };
-  const headed = useReportToHead(view);
   const reason = reasonOf(disabled, hint);
+  const action = readOnly ? null : { label: save.busy ? 'Saving…' : label, disabled: Boolean(disabled) || save.busy, reason, busy: save.busy, run: () => void save.run() };
+  const view = { dirty: useUnsaved(dirty), justSaved: save.saved, updatedAt: updatedAt ?? null, action };
+  const headed = useReportToHead(view);
   if (readOnly) return headed ? null : <LastSaved at={view.updatedAt} />;
+  if (headed) return save.error ? <FriendlyErrorAlert error={save.error} /> : null;
   return (
     <div className="space-y-2">
       {save.error ? <FriendlyErrorAlert error={save.error} /> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" disabled={disabled || save.busy} onClick={() => void save.run()} data-testid="save-tool">
+        <Button type="button" disabled={disabled || save.busy} title={reason ?? undefined} onClick={() => void save.run()} data-testid="save-tool">
           {save.busy ? 'Saving…' : label}
         </Button>
-        {!headed && <BarSaveState {...view} />}
-        {reason && <span className="text-sm text-muted-foreground">{reason}</span>}
+        <BarSaveState {...view} />
       </div>
     </div>
   );

@@ -61,7 +61,7 @@ async function toolFacts(manager: EntityManager, rca: RCA, policy: RcaPolicy) {
     five_why: Boolean(five?.whyLevels.some((level) => answered(level.answer))),
     fishbone: Boolean(
       fishbone &&
-        fishboneView(fishbone).categories.some((c) => c.causes.length > 0),
+      fishboneView(fishbone).categories.some((c) => c.causes.length > 0),
     ),
     fmea: Boolean(scored && scored.causes.length > 0),
     fault_tree: Boolean(faultTree && faultTreeView(faultTree).nodes.length > 0),
@@ -89,6 +89,8 @@ export async function investigationFacts(
     actionCount: number;
     /** root causes with a cause code (item 7 count) */
     codedRootCauses: number;
+    /** D12: root causes without supporting evidence */
+    rootCauseEvidence: InvestigationFacts['rootCauseEvidence'];
   },
 ): Promise<InvestigationFacts> {
   const { rca } = input;
@@ -111,6 +113,7 @@ export async function investigationFacts(
         : null,
     fmea: used.fmea && scored ? { complete: scored.complete } : null,
     actionCount: input.actionCount,
+    rootCauseEvidence: input.rootCauseEvidence,
   };
 }
 

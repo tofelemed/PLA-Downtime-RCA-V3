@@ -83,6 +83,8 @@ describe('RCA investigation depth by consequence class (D-T4)', () => {
         major: empty,
         critical: empty,
       },
+      // P03 D12 (a root cause without supporting evidence) is its own rule: off here, so only the D-T4 depth blocks
+      rootCauseEvidence: { blockFrom: null },
     });
   });
   afterAll(() => env.stop());

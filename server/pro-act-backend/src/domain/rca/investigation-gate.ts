@@ -3,7 +3,11 @@ import {
   ConsequenceClass,
   FiveWhyRules,
   InvestigationRules,
+  RCA_RULES_DEFAULT,
+  rootCauseEvidenceBlocks,
+  RootCauseEvidenceRules,
 } from './rca-policy-rules';
+import { RootCauseEvidenceFacts } from './root-cause-evidence';
 import { plural } from '../../common/helpers/plural';
 import {
   coveredByDepth,
@@ -17,6 +21,8 @@ export interface GateIssue {
   message: string;
   /** `METHOD_REQUIRED`: the methods any one of which meets the requirement (D-T4) */
   methods?: AnalysisMethod[];
+  /** `ROOT_CAUSE_UNSUPPORTED`: the typed root causes without supporting evidence (D12) */
+  causeIds?: string[];
 }
 
 export interface FiveWhyFacts {
@@ -39,11 +45,15 @@ export interface InvestigationFacts {
   fiveWhy: FiveWhyFacts | null;
   fmea: { complete: boolean } | null;
   actionCount: number;
+  /** D12; absent = not evaluated */
+  rootCauseEvidence?: RootCauseEvidenceFacts;
 }
 
 export interface InvestigationRulesInput {
   investigation: InvestigationRules;
   fiveWhy: FiveWhyRules;
+  /** D12; absent = the default (blocks from significant) */
+  rootCauseEvidence?: RootCauseEvidenceRules;
 }
 
 export interface GateResult {
@@ -110,6 +120,41 @@ function fiveWhyIssues(fiveWhy: FiveWhyFacts, rules: FiveWhyRules): GateResult {
   return { blockers, advice };
 }
 
+/** D12: one issue naming the root causes without supporting evidence; null when every root cause is supported. */
+export function rootCauseEvidenceIssue(
+  facts: RootCauseEvidenceFacts | undefined,
+): GateIssue | null {
+  if (!facts) return null;
+  const count = facts.unsupportedCauseIds.length;
+  if (count === 0 && !facts.writtenRootCauseUnsupported) return null;
+  return {
+    code: 'ROOT_CAUSE_UNSUPPORTED',
+    field: 'causes',
+    message:
+      count > 1
+        ? `${count} root causes not supported by evidence: link the evidence items that support them`
+        : 'root cause not supported by evidence: link the evidence item that supports it',
+    ...(count > 0 ? { causeIds: [...facts.unsupportedCauseIds] } : {}),
+  };
+}
+
+/** D12: the unsupported root cause as a blocker from the policy's class up, as advice below it. */
+function withRootCauseEvidence(
+  result: GateResult,
+  facts: InvestigationFacts,
+  rules: InvestigationRulesInput,
+): GateResult {
+  const issue = rootCauseEvidenceIssue(facts.rootCauseEvidence);
+  if (!issue) return result;
+  const blocks = rootCauseEvidenceBlocks(
+    rules.rootCauseEvidence ?? RCA_RULES_DEFAULT.rootCauseEvidence,
+    facts.consequenceClass,
+  );
+  return blocks
+    ? { blockers: [...result.blockers, issue], advice: result.advice }
+    : { blockers: result.blockers, advice: [...result.advice, issue] };
+}
+
 function tierIssues(
   facts: InvestigationFacts,
   rules: InvestigationRules,
@@ -149,7 +194,9 @@ function tierIssues(
  * CA1 "investigation accepted" gate (Analysis → Monitoring), on the server: the consequence class, its
  * method tier (CA7, plant policy) and its D-T4 depth (methods, team charter, coded causes), a written system-level root cause, the 5-Why content checks when a 5-Why was
  * used (CA6: evidence and causal sufficiency, not a level count), a complete FMEA when one was used
- * (CA5: missing ratings block approval), and at least one corrective action.
+ * (CA5: missing ratings block approval), and at least one corrective action. A root cause without
+ * supporting evidence (D12) is advice below the policy's `rootCauseEvidence.blockFrom` class (and for an
+ * unclassified case) and a blocker from it up.
  */
 export function investigationGate(
   facts: InvestigationFacts,
@@ -186,5 +233,9 @@ export function investigationGate(
       message: 'plan at least one corrective action',
     });
   }
-  return { blockers, advice: fiveWhy.advice };
+  return withRootCauseEvidence(
+    { blockers, advice: fiveWhy.advice },
+    facts,
+    rules,
+  );
 }

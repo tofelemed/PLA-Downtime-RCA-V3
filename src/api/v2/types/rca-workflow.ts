@@ -21,6 +21,8 @@ export interface RcaGateIssue {
   message: string;
   /** `METHOD_REQUIRED` (D-T4): the analysis methods any one of which meets the requirement */
   methods?: string[];
+  /** `ROOT_CAUSE_UNSUPPORTED` (P03 D12): the typed root causes without supporting evidence */
+  causeIds?: string[];
 }
 
 /** D-T4 investigation depth of the case's consequence class (server matrix, versioned). */
@@ -52,6 +54,8 @@ export interface RcaCaseReadinessView {
   approver: { canApprove: boolean; reason: string | null };
   /** same-problem events linked to this case by the triggers since it opened */
   linkedRecurrences: number;
+  /** P03: the analysis methods the investigation gate counts as having content (absent from older servers) */
+  methodsWithContent?: string[];
   rules: {
     fiveWhyGuidelineLevels: number;
     /** CA6: root-cause phrases the investigation gate refuses on their own (policy, e.g. "operator error") */
@@ -59,6 +63,10 @@ export interface RcaCaseReadinessView {
     consequenceClass: string | null;
     /** D-T4 requirement of the class; null while unclassified (absent from older servers) */
     investigationDepth?: RcaInvestigationDepth | null;
+    /** P03: the plant RCA policy's method groups for the class (CA7); null while unclassified */
+    methodGroups?: string[][] | null;
+    /** P03 D12: the class from which a root cause without supporting evidence blocks acceptance (null: advice only) */
+    rootCauseEvidenceBlockFrom?: string | null;
   };
 }
 

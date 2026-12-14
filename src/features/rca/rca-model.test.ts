@@ -122,7 +122,7 @@ describe('action body and labels', () => {
       recurrence: { windowDays: 90, sameAsset: 2, sameReason: null },
       approvedImpact: { lines: 0, quantities: [], values: [], basis: 'b' },
     });
-    expect(summary).toMatchObject({ revisions: 2, reason: 'BRG Bearing', recurrence: { sameAsset: 2, sameReason: null }, trendWindow: null });
+    expect(summary).toMatchObject({ revisions: 2, reason: 'Bearing', recurrence: { sameAsset: 2, sameReason: null }, trendWindow: null });
     expect(summarizeEvidence(null).approvedImpact).toBeNull();
   });
 });

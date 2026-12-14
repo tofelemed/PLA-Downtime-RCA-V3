@@ -166,18 +166,18 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
       return json(200, USERS);
     };
     wrap(<CausesPanel />);
-    const root = await screen.findByTestId('causes-root');
-    expect(within(root).getByText('Seal worn beyond limit')).toBeInTheDocument();
-    expect(within(root).getByTestId('cause-code-retired').textContent).toBe('Retired');
-    expect(within(root).getByTestId('cause-evidence-links')).toHaveTextContent('Evidence: Vibration trend');
+    const row = (await screen.findByText('Seal worn beyond limit')).closest('tr') as HTMLElement;
+    expect(within(row).getByTestId('cause-code').textContent).toBe('Worn sealRetired');
+    expect(within(row).getByTestId('cause-code-retired').textContent).toBe('Retired');
+    expect(within(row).getByTestId('cause-evidence-links')).toHaveTextContent('Vibration trend');
     fireEvent.click(screen.getByTestId('add-cause'));
-    const editor = screen.getByTestId('cause-editor');
+    const editor = await screen.findByTestId('cause-editor');
     fireEvent.change(within(editor).getByLabelText('Kind'), { target: { value: 'direct' } });
-    await within(editor).findByRole('option', { name: 'Misalignment · MEC-02' });
+    await within(editor).findByRole('option', { name: 'Misalignment' });
     fireEvent.change(within(editor).getByLabelText('Cause code'), { target: { value: 'code-1' } });
     fireEvent.change(within(editor).getByLabelText(/^Statement/), { target: { value: ' Coupling misaligned ' } });
     fireEvent.click(within(editor).getByLabelText('Seal leak'));
-    fireEvent.click(within(editor).getByTestId('save-cause'));
+    fireEvent.click(screen.getByTestId('save-cause'));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       kind: 'direct', causeCodeId: 'code-1', statement: 'Coupling misaligned', evidenceIds: [], nodeIds: ['n1'],
     }));
@@ -187,10 +187,10 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
   it('item 7: causes are read-only once closure is requested (a "Locked" badge says why); a CAUSES_LOCKED refusal reads in words', async () => {
     reply = (call) => (call.url.pathname.endsWith('/rcas/c1/causes') ? json(200, [CAUSE]) : json(200, USERS));
     const view = wrap(<CausesPanel />, { ...CASE, status: 'Closure Review' } as RcaCaseView);
-    await screen.findByTestId('cause-item');
+    await screen.findByText('Seal worn beyond limit');
     expect(screen.getByTestId('causes-locked')).toHaveAccessibleDescription(/Causes are locked once closure is requested/);
     expect(screen.queryByTestId('add-cause')).toBeNull();
-    expect(screen.queryByTestId('edit-cause')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Edit cause / })).toBeNull();
     view.unmount();
     reply = (call) => {
       if (call.method === 'POST') return json(422, { code: 'CAUSES_LOCKED', message: 'causes are locked once closure is requested', correlationId: 'x', retryable: false });
@@ -198,7 +198,7 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
     };
     wrap(<CausesPanel />);
     fireEvent.click(await screen.findByTestId('add-cause'));
-    fireEvent.change(screen.getByLabelText(/^Statement/), { target: { value: 'Late lubrication' } });
+    fireEvent.change(await screen.findByLabelText(/^Statement/), { target: { value: 'Late lubrication' } });
     fireEvent.click(screen.getByTestId('save-cause'));
     expect((await screen.findByTestId('rca-refusal')).textContent).toContain('Causes are locked once closure is requested');
   });

@@ -18,6 +18,7 @@ import {
   parseFiveWhy,
   parseFmea,
   parseInvestigation,
+  parseRootCauseEvidence,
   RCA_RULES_DEFAULT,
   RcaRules,
 } from './rca-policy-rules';
@@ -215,6 +216,12 @@ export function parseRcaPolicy(body: unknown): RcaPolicy {
       'investigation',
       RCA_RULES_DEFAULT.investigation,
       parseInvestigation,
+    ),
+    rootCauseEvidence: section(
+      raw,
+      'rootCauseEvidence',
+      RCA_RULES_DEFAULT.rootCauseEvidence,
+      parseRootCauseEvidence,
     ),
   };
 }

@@ -72,33 +72,30 @@ afterEach(() => {
 });
 
 describe('evidence list (RCA detail redesign)', () => {
-  it('sits in a card without a count (page 19 ruling 18), a search named by its placeholder and type counts that do not wrap', async () => {
+  it('sits in a framed card without a count, with a search named by its placeholder in the head', async () => {
     render(app('/rca/c1/evidence'));
-    const card = await screen.findByTestId('evidence-card');
-    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Evidence' })).toBeInTheDocument();
+    const card = await screen.findByTestId('evidence-card', {}, { timeout: 15000 });
+    expect(within(card).getByRole('heading', { level: 2, name: 'Evidence items' })).toBeInTheDocument();
     expect(within(card).queryByTestId('card-count')).toBeNull();
     expect(within(card).getByRole('searchbox', { name: 'Search evidence' })).toBeInTheDocument();
-    const byType = within(card).getByLabelText('Evidence by type');
-    expect(within(byType).getByText(/Document/)).toHaveClass('whitespace-nowrap');
     expect(within(card).getByTestId('evidence-list')).toHaveTextContent('Vibration trend');
   });
 
-  it('keeps its own empty message with the add action when nothing is collected', async () => {
+  it('keeps its own empty message, the add action in the card head, when nothing is collected', async () => {
     query.rca = { ...structuredClone(CASE), evidence: [] };
     render(app('/rca/c1/evidence'));
-    const empty = await screen.findByTestId('own-empty');
+    const empty = await within(await screen.findByTestId('evidence-card', {}, { timeout: 15000 })).findByTestId('own-empty');
     expect(empty).toHaveTextContent('Nothing collected yet.');
-    expect(within(empty).getByRole('link', { name: /Add evidence/ })).toHaveAttribute('href', '/rca/c1/evidence/new');
+    expect(screen.getByTestId('add-evidence')).toHaveAttribute('href', '/rca/c1/evidence/new');
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
   it('offers to clear a search that finds nothing', async () => {
     render(app('/rca/c1/evidence'));
     fireEvent.change(await screen.findByLabelText('Search evidence'), { target: { value: 'zzz' } });
-    const empty = await screen.findByTestId('own-empty');
-    expect(empty).toHaveTextContent('No evidence matches the search.');
-    fireEvent.click(within(empty).getByRole('button', { name: 'Clear search' }));
+    const empty = await within(screen.getByTestId('evidence-card')).findByTestId('own-empty');
+    expect(empty).toHaveTextContent('No evidence matches these filters.');
+    fireEvent.click(within(empty).getByRole('button', { name: 'Clear filters' }));
     await waitFor(() => expect(screen.getByTestId('evidence-list')).toHaveTextContent('Vibration trend'));
   });
 });
@@ -115,12 +112,12 @@ describe('evidence detail (RCA detail redesign)', () => {
     expect(within(request).getByRole('heading', { level: 2, name: 'Evidence request' })).toBeInTheDocument();
     expect(within(request).getByText('Export the trend')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.getByRole('link', { name: /All evidence/ })).toHaveAttribute('href', '/rca/c1/evidence');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/rca/c1/evidence');
   });
 
   it('delete confirm: title, buttons, Esc closes without deleting', async () => {
     render(app('/rca/c1/evidence/ev-1'));
-    fireEvent.click(await within(await screen.findByTestId('evidence-detail-card')).findByRole('button', { name: 'Delete' }));
+    fireEvent.click(await screen.findByTestId('delete-evidence'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Delete this evidence?' })).toBeInTheDocument();
     const buttons = within(dialog).getAllByRole('button').map((button) => button.textContent);
@@ -132,7 +129,7 @@ describe('evidence detail (RCA detail redesign)', () => {
 
   it('delete confirm removes the item and returns to the list', async () => {
     render(app('/rca/c1/evidence/ev-1'));
-    fireEvent.click(await within(await screen.findByTestId('evidence-detail-card')).findByRole('button', { name: 'Delete' }));
+    fireEvent.click(await screen.findByTestId('delete-evidence'));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete evidence' }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/rca/c1/evidence'));
     expect(query.rca?.evidence).toHaveLength(0);
@@ -142,7 +139,7 @@ describe('evidence detail (RCA detail redesign)', () => {
     actAs('viewer');
     render(app('/rca/c1/evidence/ev-1'));
     await screen.findByTestId('evidence-detail');
-    expect(within(screen.getByTestId('evidence-detail-card')).queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Edit/ })).toBeNull();
   });
 });
@@ -170,17 +167,16 @@ describe('closed investigation (evidence pages)', () => {
 });
 
 describe('evidence form (RCA detail redesign)', () => {
-  it('labels above aligned 40 px controls (h-10) and a footer with Cancel left of the primary', async () => {
+  it('labels above aligned controls and a footer with Cancel at the start and Next at the end', async () => {
     render(app('/rca/c1/evidence/new'));
     const form = await screen.findByTestId('evidence-form');
     expect(within(form).getByLabelText(/^Title/)).toHaveClass('h-8');
     expect(within(form).getByLabelText(/^Source/)).toHaveClass('h-8');
     expect(within(form).getByLabelText('Description')).toHaveAttribute('rows', '3');
-    const footer = within(form).getByTestId('form-footer');
-    expect(within(footer).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Add evidence']);
+    expect(within(form).getAllByRole('button').filter((b) => ['Cancel', 'Next'].includes(b.textContent ?? '')).map((b) => b.textContent)).toEqual(['Cancel', 'Next']);
   });
 
-  it('date and time fields are 40 px (h-10), as every other control, in the evidence form and the historian query', async () => {
+  it('date and time fields are the size of every other control, in the evidence form and the historian query', async () => {
     const series = { streams: 'P101.VIB', mode: 'summary', start: '2026-10-01T06:00:00.000Z', end: '2026-10-01T08:00:00.000Z', interval: null, intervals: 12, summaryTypes: 'max' };
     query.rca = { ...structuredClone(CASE), evidence: [{ ...ITEM, type: 'Time Series', timeSeries: series } as unknown as RcaEvidenceItem] };
     render(app('/rca/c1/evidence/ev-1/edit'));
@@ -198,20 +194,25 @@ describe('evidence form (RCA detail redesign)', () => {
     fireEvent.blur(title);
     expect(screen.getByTestId('field-error-ev-title')).toHaveTextContent('Enter a title.');
     expect(title).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByTestId('save-evidence')).toBeDisabled();
+    expect(screen.getByTestId('evidence-form-next')).toBeDisabled();
   });
 
-  it('saves a new item and opens it', async () => {
+  it('saves a new item from the Review step (empty classification sent as null) and offers to open it', async () => {
     render(app('/rca/c1/evidence/new'));
     fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: 'Seal photo' } });
-    fireEvent.click(screen.getByTestId('save-evidence'));
+    for (let step = 0; step < 4; step += 1) fireEvent.click(screen.getByTestId('evidence-form-next'));
+    fireEvent.click(screen.getByTestId('evidence-form-submit'));
     await waitFor(() => expect(query.rca?.evidence).toHaveLength(2));
+    const added = query.rca!.evidence[1];
+    expect(added).toMatchObject({ title: 'Seal photo', type: null, fiveP: null, severity: null, taskStatus: null });
+    expect(await screen.findByText('Evidence added')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Open the evidence item' }));
     await waitFor(() => expect(screen.getByTestId('location').textContent).toMatch(/^\/rca\/c1\/evidence\/ev-/));
   });
 });
 
 describe('evidence form leave confirm (app unsaved-changes dialog)', () => {
-  it('asks before a tab link drops typed input: title, buttons, Esc stays on the form', async () => {
+  it('asks before the parent link drops typed input: title, buttons, Esc stays on the form', async () => {
     const { UnsavedChangesDialogHost } = await import('@/features/ux-kit/unsaved-changes-dialog-host');
     render(
       <>
@@ -220,7 +221,8 @@ describe('evidence form leave confirm (app unsaved-changes dialog)', () => {
       </>,
     );
     fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: 'Half typed' } });
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Investigation sections' })).getByRole('link', { name: /Overview/ }));
+    // a sub page (owner P03 D16): no tab row; the investigation's parent link leaves the form
+    fireEvent.click(screen.getByTestId('page-parent'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Leave this page?' })).toBeInTheDocument();
     expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Stay on this page', 'Leave and discard']);

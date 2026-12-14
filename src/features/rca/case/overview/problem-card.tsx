@@ -11,12 +11,12 @@ import { CaseFact, CaseFacts } from '../components/case-facts';
 
 /**
  * Owner P03 D12: the server flags a written root cause that no evidence supports (advice, or a blocker from Significant
- * up). Any readiness issue on the root cause other than "missing" is that flag; the browser does not judge it.
+ * up) with `ROOT_CAUSE_UNSUPPORTED` in its readiness; the browser does not judge it.
  */
 export function rootCauseUnsupported(readiness: RcaCaseReadinessView | undefined): boolean {
   if (!readiness) return false;
   const issues = [...readiness.investigation.blockers, ...readiness.investigation.advice, ...readiness.closure.blockers];
-  return issues.some((issue) => issue.field === 'rootCause' && issue.code !== 'ROOT_CAUSE_MISSING');
+  return issues.some((issue) => issue.code === 'ROOT_CAUSE_UNSUPPORTED');
 }
 
 function RootCause({ text }: { text: string }) {

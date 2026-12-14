@@ -33,7 +33,7 @@ import {
   investigationFacts,
 } from './case-gate-facts';
 import { casePolicy } from './case-policy';
-import { codedRootCauses } from './cause-rules';
+import { codedRootCauses, rootCauseEvidence } from './cause-rules';
 import { caseAudit, recordRcaAudit } from './rca-audit';
 import {
   assertIndependentApprover,
@@ -46,7 +46,7 @@ import {
 } from './case-transition-rules';
 import { moveEventRcaState } from './event-rca-pointer';
 import { RcaCaseV2View } from './rca-case.view';
-import { depthOf, RcaCaseReadinessV2View } from './rca-case-readiness.view';
+import { RcaCaseReadinessV2View, rulesOf } from './rca-case-readiness.view';
 import { RcaCasesService } from './rca-cases.service';
 import { upsertKnowledgeEntry } from './rca-knowledge';
 import { recommendationsAtClosure } from './recommendation-actions';
@@ -58,6 +58,8 @@ export type { RcaCaseReadinessV2View } from './rca-case-readiness.view';
 interface Gates {
   /** the case's class as the gate read it (null when unclassified or not a known class) */
   consequenceClass: InvestigationFacts['consequenceClass'];
+  /** analysis methods with content, as the investigation gate counts them */
+  methods: InvestigationFacts['methods'];
   investigation: GateResult;
   closure: CloseReadiness;
   rootCauseRule: RootCauseRule;
@@ -122,12 +124,8 @@ export class RcaCaseWorkflowService {
       },
       approver: this.approverOf(context, rca),
       linkedRecurrences: await this.linkedRecurrences(manager, scope, rca.id),
-      rules: {
-        fiveWhyGuidelineLevels: policy.fiveWhy.guidelineLevels,
-        fiveWhyUnsupportedRootCauses: [...policy.fiveWhy.unsupportedRootCauses],
-        consequenceClass: rca.consequenceClass ?? null,
-        investigationDepth: depthOf(gates.consequenceClass),
-      },
+      methodsWithContent: [...gates.methods],
+      rules: rulesOf(policy, gates.consequenceClass, rca.consequenceClass),
     };
   }
 
@@ -195,9 +193,11 @@ export class RcaCaseWorkflowService {
       policy,
       actionCount: actions.length,
       codedRootCauses: rootCauseRule.codedRootCauses,
+      rootCauseEvidence: await rootCauseEvidence(manager, rca),
     });
     return {
       consequenceClass: facts.consequenceClass,
+      methods: facts.methods,
       investigation: investigationGate(facts, policy),
       closure: closeReadiness({
         rootCause: rca.rootCause ?? null,

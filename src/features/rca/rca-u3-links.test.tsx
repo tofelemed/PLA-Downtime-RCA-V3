@@ -90,7 +90,7 @@ describe('RCA U3 links and diagram', () => {
     };
     wrap(<AddLinkForm rcaId="c1" />);
     expect(await screen.findByText('Linked')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'occurrence' } });
+    fireEvent.change(screen.getByLabelText('Record type'), { target: { value: 'occurrence' } });
     const pick = await screen.findByRole('button', { name: /^Link occurrence from/ });
     const params = lastGet('/occurrences')?.url.searchParams;
     expect(new Date(params?.get('from') ?? '').toISOString()).toBe('2026-09-15T00:00:00.000Z');
@@ -109,7 +109,7 @@ describe('RCA U3 links and diagram', () => {
       return linkReply(call);
     };
     wrap(<AddLinkForm rcaId="c1" />);
-    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'loss_line' } });
+    fireEvent.change(screen.getByLabelText('Record type'), { target: { value: 'loss_line' } });
     fireEvent.click(await screen.findByRole('button', { name: /^Link loss line of/ }));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ linkType: 'loss_line', targetId: 'll-1' }));
     expect(lastGet('/loss-lines')?.url.searchParams.get('sort')).toBe('-periodStart');
@@ -131,7 +131,7 @@ describe('RCA U3 links and diagram', () => {
       return null;
     };
     const first = wrap(<AddLinkForm rcaId="c1" />);
-    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'loss_line' } });
+    fireEvent.change(screen.getByLabelText('Record type'), { target: { value: 'loss_line' } });
     const picker = await screen.findByTestId('loss-line-picker');
     expect(await within(picker).findByText('Linked')).toBeInTheDocument();
     expect(within(picker).queryByRole('button', { name: /^Link loss line of/ })).toBeNull();

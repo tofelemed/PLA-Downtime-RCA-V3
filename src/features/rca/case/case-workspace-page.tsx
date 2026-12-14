@@ -23,7 +23,7 @@ import { workspaceOf } from './workspace-of';
 const named = <T,>(load: () => Promise<T>, name: keyof T) =>
   lazy(async () => ({ default: (await load())[name] as unknown as ComponentType }));
 
-const EvidenceTab = named(() => import('./case-evidence-tab'), 'CaseEvidenceTab');
+const EvidenceListPage = named(() => import('./evidence/evidence-list-page'), 'EvidenceListPage');
 const EvidenceDetailPage = named(() => import('./evidence/evidence-detail-page'), 'EvidenceDetailPage');
 const EvidenceFormPage = named(() => import('./evidence/evidence-form-page'), 'EvidenceFormPage');
 const AnalysisIndexPage = named(() => import('./analysis/analysis-index-page'), 'AnalysisIndexPage');
@@ -52,7 +52,7 @@ function CaseRoutes() {
       <Routes>
         <Route index element={<OverviewPage />} />
         <Route path="definition" element={<DefinitionPage />} />
-        <Route path="evidence" element={<EvidenceTab />} />
+        <Route path="evidence" element={<EvidenceListPage />} />
         <Route path="evidence/new" element={<EvidenceFormPage />} />
         <Route path="evidence/:evidenceId" element={<EvidenceDetailPage />} />
         <Route path="evidence/:evidenceId/edit" element={<EvidenceFormPage />} />

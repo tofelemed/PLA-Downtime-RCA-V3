@@ -1,7 +1,6 @@
 import type { RcaEvidenceItem } from '@/api/v2/types/rca';
 import { StackedCell } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { evidenceTypeText } from '../../model/absence-words';
 import { RequestStatus } from './request-status';
 import { TaskOverdueBadge } from './task-overdue-badge';
@@ -23,11 +22,6 @@ export function DueDay({ item, shortDay }: { item: RcaEvidenceItem; shortDay: Sh
       <TaskOverdueBadge item={item} />
     </span>
   );
-}
-
-/** A classification badge such as the 5P category: neutral, no glyph (ruling 10). */
-export function ClassBadge({ value }: { value: string }) {
-  return <StatusBadge tone="neutral">{value}</StatusBadge>;
 }
 
 export interface EvidenceStackedProps {

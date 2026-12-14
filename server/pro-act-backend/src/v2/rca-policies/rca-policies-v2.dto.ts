@@ -265,6 +265,17 @@ export class RcaPolicyCreateDto {
   @IsObject()
   investigation?: Record<string, unknown>;
 
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'P03 D12 root-cause evidence rule: blockFrom (minor / significant / major / critical, or null for advice only; default significant) — ' +
+      'a root cause without supporting evidence blocks accepting the investigation from this class up',
+  })
+  @IsOptional()
+  @IsObject()
+  rootCauseEvidence?: Record<string, unknown>;
+
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()

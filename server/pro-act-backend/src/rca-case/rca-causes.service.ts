@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { assertRevision } from '../common/concurrency/revision';
 import { RequestContext } from '../common/context/request-context';
+import { supportedByEvidence } from '../domain/rca/root-cause-evidence';
 import { RcaCause, RcaCauseKind } from '../rca/entities/rca-cause.entity';
 import { RCA } from '../rca/rca.entity';
 import {
@@ -15,6 +16,7 @@ import {
   assertCausesOpen,
   causeColumns,
 } from './cause-rules';
+import { readEvidence } from './rca-case-json';
 import { childAudit, recordRcaAudit } from './rca-audit';
 import { findCase, notFound, RcaScope, scopeOf } from './rca-scope';
 import { assertCaseNotClosed } from './case-closed';
@@ -28,6 +30,8 @@ export interface RcaCaseCauseV2View {
   causeCode: { code: string; name: string; active: boolean } | null;
   statement: string;
   evidenceIds: string[];
+  /** P03 D12: an evidence item of the case is linked to the cause (a stale id does not count) */
+  supportedByEvidence: boolean;
   nodeIds: string[];
   createdBy: string | null;
   createdAt: string;
@@ -40,7 +44,11 @@ type CodeNames = ReadonlyMap<
   { code: string; name: string; active: boolean }
 >;
 
-function toCauseView(cause: RcaCause, codes: CodeNames): RcaCaseCauseV2View {
+function toCauseView(
+  cause: RcaCause,
+  codes: CodeNames,
+  caseEvidenceIds: ReadonlySet<string>,
+): RcaCaseCauseV2View {
   return {
     id: cause.id,
     rcaId: cause.rcaId,
@@ -51,6 +59,10 @@ function toCauseView(cause: RcaCause, codes: CodeNames): RcaCaseCauseV2View {
       : null,
     statement: cause.statement,
     evidenceIds: cause.evidenceIds ?? [],
+    supportedByEvidence: supportedByEvidence(
+      cause.evidenceIds,
+      caseEvidenceIds,
+    ),
     nodeIds: cause.nodeIds ?? [],
     createdBy: cause.createdBy,
     createdAt: cause.createdAt.toISOString(),
@@ -77,13 +89,13 @@ export class RcaCausesService {
   ): Promise<RcaCaseCauseV2View[]> {
     const scope = scopeOf(context);
     const manager = this.dataSource.manager;
-    await findCase(manager, scope, rcaId);
+    const rca = await findCase(manager, scope, rcaId);
     const rows = await manager.getRepository(RcaCause).find({
       where: { tenantId: scope.tenantId, rcaId },
       order: { createdAt: 'ASC', id: 'ASC' },
       take: 200,
     });
-    return this.views(manager, rows);
+    return this.views(manager, rows, rca);
   }
 
   create(
@@ -113,7 +125,7 @@ export class RcaCausesService {
       await recordRcaAudit(manager, scope, [
         childAudit('rca_cause', 'created', { before: null, after: saved }),
       ]);
-      return (await this.views(manager, [saved]))[0];
+      return (await this.views(manager, [saved], rca))[0];
     });
   }
 
@@ -133,7 +145,7 @@ export class RcaCausesService {
       await recordRcaAudit(manager, scope, [
         childAudit('rca_cause', 'updated', { before: cause, after: saved }),
       ]);
-      return (await this.views(manager, [saved]))[0];
+      return (await this.views(manager, [saved], rca))[0];
     });
   }
 
@@ -194,6 +206,7 @@ export class RcaCausesService {
   private async views(
     manager: EntityManager,
     rows: readonly RcaCause[],
+    rca: RCA,
   ): Promise<RcaCaseCauseV2View[]> {
     const ids = [
       ...new Set(
@@ -218,6 +231,7 @@ export class RcaCausesService {
         { code: c.code, name: c.name, active: c.is_active },
       ]),
     );
-    return rows.map((row) => toCauseView(row, names));
+    const evidence = new Set(readEvidence(rca.evidence).map((item) => item.id));
+    return rows.map((row) => toCauseView(row, names, evidence));
   }
 }

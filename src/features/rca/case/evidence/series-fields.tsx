@@ -7,14 +7,13 @@ import { ChoiceField, TextField } from '../components/form-controls';
 
 /**
  * Part "Time series (PI historian)" of a "Time Series" item: PI streams, mode and window (stored with the evidence).
- * The note is the part's hint (ruling 9).
  */
 export function SeriesFields({ value, onChange }: { value: SeriesForm; onChange: (next: SeriesForm) => void }) {
   const { timezone } = useRcaFormat();
   const set = (patch: Partial<SeriesForm>) => onChange({ ...value, ...patch });
   const modes = SERIES_MODES.map((mode) => ({ value: mode, label: RCA_SERIES_MODE_LABELS[mode] }));
   return (
-    <FormPart title="Time series (PI historian)" hint="Record which streams and window support this evidence.">
+    <FormPart title="Time series (PI historian)">
       <div className="min-w-0 sm:col-span-2">
         <TextField id="ts-streams" label="Streams or tags" value={value.streams} maxLength={2000} placeholder="e.g. P101.VIB, P101.TEMP" onChange={(streams) => set({ streams })} />
       </div>

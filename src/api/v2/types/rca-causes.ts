@@ -21,6 +21,8 @@ export interface RcaCaseCauseView {
   statement: string;
   /** evidence items of the case supporting the cause */
   evidenceIds: string[];
+  /** P03 D12: an evidence item of the case is linked to the cause (server; absent from older servers) */
+  supportedByEvidence?: boolean;
   /** logic-tree nodes of the case behind the cause */
   nodeIds: string[];
   createdBy: string | null;

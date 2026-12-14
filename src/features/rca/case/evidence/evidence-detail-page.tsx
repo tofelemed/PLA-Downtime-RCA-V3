@@ -1,17 +1,16 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { RcaCaseView, RcaEvidenceItem } from '@/api/v2/types/rca';
 import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { useAssetNames, useUserNames } from '@/features/ux-kit/labels';
-import { ActionIcon, UiIcon } from '@/lib/icons';
 import { EVIDENCE_REQUEST_LABELS as REQ } from '../../model/evidence-request-labels';
 import { useCaseWorkspace } from '../case-context';
 import { useCasePatch } from '../use-case-patch';
 import { AttachmentList } from './attachment-list';
 import { CaseCard } from '../components/case-card';
 import { EvidenceMainFacts, EvidenceRecordFacts, EvidenceRequestFacts, SeriesFacts } from './evidence-facts';
-import { EVIDENCE_ITEM_HELP } from './evidence-help';
+import { SubPageHead } from '../analysis/sub-page-head';
 
 const peopleOf = (item: RcaEvidenceItem | undefined) => (item ? [item.collectedBy, item.verifiedBy, item.taskAssigneeId] : []);
 
@@ -21,19 +20,14 @@ function supportedNames(item: RcaEvidenceItem, rca: RcaCaseView): string {
   return item.nodeIds.map((id) => labels.get(id)).filter(Boolean).join(', ');
 }
 
+/** Edit (primary) and Delete (grey, confirmed) in the sub page's head. */
 function DetailActions({ item, editPath, onDelete, error }: { item: RcaEvidenceItem; editPath: string; onDelete: () => Promise<void>; error: unknown }) {
+  const { search, state } = useLocation();
   return (
     <>
-      <Button asChild size="sm" variant="outline">
-        <Link to={editPath} aria-label={`Edit evidence ${item.title}`}>
-          <ActionIcon.edit aria-hidden="true" className="mr-1 h-4 w-4" />
-          Edit
-        </Link>
-      </Button>
       <ConfirmDialog
         trigger={
-          <Button size="sm" variant="outline" className="text-destructive hover:text-destructive">
-            <ActionIcon.delete aria-hidden="true" className="mr-1 h-4 w-4" />
+          <Button variant="secondary" data-testid="delete-evidence">
             Delete
           </Button>
         }
@@ -45,13 +39,18 @@ function DetailActions({ item, editPath, onDelete, error }: { item: RcaEvidenceI
       >
         {error ? <FriendlyErrorAlert error={error} /> : null}
       </ConfirmDialog>
+      <Button asChild>
+        <Link to={{ pathname: editPath, search }} state={state} aria-label={`Edit evidence ${item.title}`} data-testid="edit-evidence">
+          Edit
+        </Link>
+      </Button>
     </>
   );
 }
 
 /**
- * `/rca/:caseId/evidence/:evidenceId` (page 19 ruling 21): one evidence item with its files, query and links (values as
- * text). The item card carries the one help; Files, Time series, Evidence request and Record explain themselves.
+ * `/rca/:caseId/evidence/:evidenceId` (P03 D16): "<investigation> › <item>" with Edit and Delete in the head, then the
+ * item's facts as bento cards — Details, Files, Time series (a historian item), Evidence request, Record. No "?".
  */
 export function EvidenceDetailPage() {
   const { rca, readOnly, basePath } = useCaseWorkspace();
@@ -69,18 +68,10 @@ export function EvidenceDetailPage() {
   const editPath = `${basePath}/evidence/${encodeURIComponent(item.id)}/edit`;
   return (
     <div className="space-y-3">
-      <Link className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline" to={`${basePath}/evidence`}>
-        <UiIcon.previous aria-hidden="true" className="h-4 w-4" />
-        All evidence
-      </Link>
+      <SubPageHead title={item.title} parentPath="/evidence" actions={readOnly ? undefined : <DetailActions item={item} editPath={editPath} onDelete={remove} error={patch.error} />} />
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="min-w-0 space-y-4 xl:col-span-2">
-          <CaseCard
-            title={item.title}
-            help={EVIDENCE_ITEM_HELP}
-            actions={readOnly ? null : <DetailActions item={item} editPath={editPath} onDelete={remove} error={patch.error} />}
-            testId="evidence-detail-card"
-          >
+          <CaseCard title="Details" testId="evidence-detail-card">
             <EvidenceMainFacts item={item} assetName={assets.nameOf} supports={supportedNames(item, rca)} />
           </CaseCard>
           <CaseCard title="Files">
