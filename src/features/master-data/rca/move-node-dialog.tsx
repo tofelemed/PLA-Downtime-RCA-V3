@@ -1,11 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { focusFirstField } from '@/features/ux-kit/focus-first-field';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors/friendly-error-alert';
+import { ChoiceSelectField } from '../plant-equipment/form-fields';
 
 const TOP = '__top__';
 
@@ -22,19 +20,18 @@ export interface MoveNodeDialogProps {
   currentParentId: string | null;
   onMove: (parentId: string | null) => void | Promise<unknown>;
   onClose: () => void;
-  /** the field's hint: what moves with the item ("Its sub-causes move with it." / "Its sub-nodes move with it.") */
+  /** what moves with the item, on the field's hover ("Its sub-causes move with it." / "Its sub-nodes move with it.") */
   hint?: string;
 }
 
 /**
- * "Move under…": a new parent (or the top level) for a node and its subtree; keyboard instead of drag.
- * A refused move stays open and says why (in plain language) so the user can pick another parent.
+ * "Move under…" (owner 14 Dec 2026, the shared dialog): a new parent (or the top level) for a node and its subtree;
+ * keyboard instead of drag. A refused move stays open and says why, so another parent can be picked.
  */
 export function MoveNodeDialog({ name, targets, currentParentId, onMove, onClose, hint = 'Its sub-items move with it.' }: MoveNodeDialogProps) {
   const [parent, setParent] = useState(currentParentId ?? TOP);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const body = useRef<HTMLDivElement>(null);
   const unchanged = parent === (currentParentId ?? TOP);
   const move = async () => {
     setBusy(true);
@@ -47,42 +44,22 @@ export function MoveNodeDialog({ name, targets, currentParentId, onMove, onClose
       setBusy(false);
     }
   };
+  const footer = (
+    <>
+      <DisabledReason id="move-reason" reason={unchanged ? 'Choose another place first.' : null} />
+      <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+      <Button type="button" disabled={busy || unchanged} aria-describedby={unchanged ? 'move-reason' : undefined} onClick={() => void move()}>
+        Move
+      </Button>
+    </>
+  );
+  const options = [{ value: TOP, label: 'Top level' }, ...targets.map((target) => ({ value: target.id, label: target.label }))];
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(event) => focusFirstField(body.current, event)}>
-        <DialogHeader>
-          <DialogTitle>Move {name}</DialogTitle>
-        </DialogHeader>
-        <div ref={body} className="space-y-1.5">
-          <Label htmlFor="move-parent">Move under</Label>
-          <Select value={parent} onValueChange={setParent}>
-            <SelectTrigger id="move-parent" aria-describedby="move-parent-hint">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TOP}>Top level</SelectItem>
-              {targets.map((target) => (
-                <SelectItem key={target.id} value={target.id}>
-                  {target.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p id="move-parent-hint" className="text-xs text-muted-foreground">
-            {hint}
-          </p>
-        </div>
+    <DialogShell open onOpenChange={(open) => !open && onClose()} title={`Move ${name}`} footer={footer} testId="move-node-dialog">
+      <div className="space-y-3">
+        <ChoiceSelectField id="move-parent" label="Move under" value={parent} onChange={setParent} options={options} hint={hint} widthClass="w-80" />
         {error !== null && <FriendlyErrorAlert error={error} title={`Could not move ${name}`} />}
-        <DisabledReason id="move-reason" reason={unchanged ? 'Choose another place first.' : null} />
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button disabled={busy || unchanged} aria-describedby={unchanged ? 'move-reason' : undefined} onClick={() => void move()}>
-            Move
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </DialogShell>
   );
 }

@@ -108,14 +108,16 @@ describe('Event Hub round-3 QA fixes', () => {
     expect(within(unplanned).queryByTestId('impacted-period-workflow')).toBeNull();
   });
 
-  it('L7: the RCA trigger page shows no "New version" to a role that cannot change it', async () => {
+  it('L7: the RCA trigger page shows no way to a new version to a role that cannot change it (Propose closed, with its reason)', async () => {
     actAs('Operator');
     const reply = (url: string) => (url.includes('/rca-policies/current') ? HDPE_V2 : body);
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(reply(String(url))), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     wrap(<RcaPolicyPage />, '/master-data/rca/triggers');
-    await waitFor(() => expect(screen.getByTestId('rca-policy-read-only')).toBeInTheDocument());
-    expect(screen.queryByRole('heading', { name: 'New version' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'New version' })).toBeNull();
+    const propose = await screen.findByRole('button', { name: 'Propose a change to Triggers' });
+    expect(propose).toBeDisabled();
+    expect(propose).toHaveAccessibleDescription('Manager approvers change the RCA triggers.');
+    expect(screen.queryByRole('link', { name: /^Propose a change/ })).toBeNull();
+    expect(screen.queryByTestId('rca-policy-form')).toBeNull();
     expect(document.body.textContent).not.toContain('Recommend an RCA');
   });
 

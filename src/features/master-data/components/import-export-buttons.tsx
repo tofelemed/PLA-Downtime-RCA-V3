@@ -14,7 +14,7 @@ export interface ImportExportButtonsProps {
   skipReason?: string;
 }
 
-/** Export to / import from a JSON file, with a toast that says what happened. */
+/** Export to / import from a JSON file, with a toast that says what happened; small grey buttons in the list card's head. */
 export function ImportExportButtons({ what, onExport, onImport, skipReason = 'invalid or already used code' }: ImportExportButtonsProps) {
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
@@ -39,14 +39,14 @@ export function ImportExportButtons({ what, onExport, onImport, skipReason = 'in
   };
   return (
     <>
-      <Button variant="outline" disabled={busy} onClick={() => void run(async () => (await onExport(), `${what} exported`))}>
-        <ActionIcon.export aria-hidden="true" className="mr-2 h-4 w-4" />
+      <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(async () => (await onExport(), `${what} exported`))}>
+        <ActionIcon.export aria-hidden="true" />
         Export
       </Button>
       {onImport && (
         <>
-          <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
-            <ActionIcon.import aria-hidden="true" className="mr-2 h-4 w-4" />
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
+            <ActionIcon.import aria-hidden="true" />
             Import
           </Button>
           <input

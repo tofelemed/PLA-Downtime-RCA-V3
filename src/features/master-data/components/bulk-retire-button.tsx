@@ -37,7 +37,7 @@ export function BulkRetireButton({ source, ids, what, onDone }: BulkRetireButton
   };
   return (
     <ConfirmDialog
-      trigger={<Button variant="outline">Retire selected ({number(ids.length)})</Button>}
+      trigger={<Button size="sm" variant="secondary">Retire selected ({number(ids.length)})</Button>}
       title={`Retire ${number(ids.length)} ${what}?`}
       description="Retired records stay in history and can be restored one by one."
       confirmLabel={`Retire ${what}`}

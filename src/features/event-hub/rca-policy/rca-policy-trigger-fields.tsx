@@ -2,6 +2,7 @@ import { Input } from '@/features/ux-kit/controls/input';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
+import { cn } from '@/lib/utils';
 import type { DraftErrors, RcaPolicyDraft } from './rca-policy-draft';
 import { REPEAT_MATCH_LABELS } from './rca-policy-text';
 
@@ -24,10 +25,11 @@ interface TextFieldProps {
   numeric?: boolean;
 }
 
+/** A labelled field sized to its content; what it sets on hover (owner 14 Dec 2026: no hint text under fields). */
 function TextField({ id, label, hint, value, onChange, error, numeric = true }: TextFieldProps) {
   return (
-    <FormField id={id} label={label} hint={hint} error={error}>
-      <Input id={id} inputMode={numeric ? 'decimal' : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
+    <FormField id={id} label={label} error={error}>
+      <Input id={id} title={hint} inputMode={numeric ? 'decimal' : undefined} className={numeric ? 'w-32' : 'w-64 max-w-full'} value={value} onChange={(e) => onChange(e.target.value)} />
     </FormField>
   );
 }
@@ -49,7 +51,7 @@ function Choice<T extends string>({ id, label, value, options, onChange, error }
   };
   return (
     <FormField id={id} label={label} error={error}>
-      <select id={id} className={FORM_SELECT_CLASS} value={value} onChange={(e) => pick(e.target.value)}>
+      <select id={id} className={cn(FORM_SELECT_CLASS, 'w-auto max-w-full')} value={value} onChange={(e) => pick(e.target.value)}>
         {options.map(([key, text]) => (
           <option key={key} value={key}>
             {text}

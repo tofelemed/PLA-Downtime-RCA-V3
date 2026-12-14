@@ -19,22 +19,18 @@ export interface CauseSearchProps {
 }
 
 const codeOf = (cause: RcaCauseView) => <span className="font-mono">{cause.code}</span>;
-/** The name with the description read-only under it (UI review 54.3, owner D28). */
-const nameOf = (cause: RcaCauseView) => (
-  <>
-    {cause.name}
-    <CauseDescription cause={cause} />
-  </>
-);
+/** The description in its own column (owner 14 Dec 2026: one value per cell; read-only for every reader, owner D28). */
+const descriptionOf = (cause: RcaCauseView) => <CauseDescription cause={cause} />;
 // the category is a classification: one neutral badge (page 54 ruling 9)
 const categoryOf = (cause: RcaCauseView) => (cause.category ? <StatusBadge tone="neutral">{cause.category}</StatusBadge> : 'Not set');
 
-/** Code · Name · Category · Status only for "Active and retired" (ruling 7) · actions for writers. */
+/** Code · Name · Category · Description · Status only for "Active and retired" (ruling 7) · actions for writers. */
 function wideColumns({ filters, canWrite, onAction }: CauseSearchProps): Column[] {
   return [
     { id: 'code', header: 'Code', cell: codeOf, nowrap: true },
-    { id: 'name', header: 'Name', cell: nameOf },
+    { id: 'name', header: 'Name', cell: (cause) => cause.name },
     { id: 'category', header: 'Category', cell: categoryOf },
+    { id: 'description', header: 'Description', cell: descriptionOf },
     ...(filters.status === 'all' ? [{ id: 'status', header: 'Status', cell: (cause: RcaCauseView) => <RecordStatusBadge retired={!cause.isActive} /> }] : []),
     ...(canWrite ? [{ id: 'actions', header: '', headerLabel: 'Actions', align: 'right' as const, cell: (cause: RcaCauseView) => <CauseActions cause={cause} onAction={onAction} /> }] : []),
   ];
@@ -49,7 +45,7 @@ function stackedColumn({ filters, canWrite, onAction }: CauseSearchProps): Colum
       <StackedCell
         testId="cause-stacked"
         lines={[
-          { parts: [cause.name], tone: 'strong' },
+          { parts: [cause.name] },
           { parts: [codeOf(cause), categoryOf(cause)], badge: filters.status === 'all' ? <RecordStatusBadge retired={!cause.isActive} /> : undefined },
           ...(cause.description ? [{ parts: [<CauseDescription key="description" cause={cause} />] }] : []),
         ]}

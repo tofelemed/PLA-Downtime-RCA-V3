@@ -67,7 +67,7 @@ function WideNodeLine({ node, toggle, actions }: NodeLineProps) {
   return (
     <div className="flex min-h-9 items-center gap-2" data-testid="logic-node-row">
       {toggle}
-      <span className="min-w-0 truncate text-sm font-medium" title={node.name}>
+      <span className="min-w-0 truncate text-[13px]" title={node.name}>
         {node.name}
       </span>
       {codeOf(node)}
@@ -83,7 +83,7 @@ function PhoneNodeLines({ node, toggle, actions }: NodeLineProps) {
     <>
       <div className="flex min-h-9 items-center gap-2" data-testid="logic-node-row">
         {toggle}
-        <span className="min-w-0 flex-1 py-1 text-sm font-medium">{node.name}</span>
+        <span className="min-w-0 flex-1 py-1 text-[13px]">{node.name}</span>
         {actions}
       </div>
       <div className={cn('flex flex-wrap items-center gap-2 pb-1', UNDER_NAME_CLASS)} data-testid="logic-node-meta">

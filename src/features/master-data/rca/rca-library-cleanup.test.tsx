@@ -55,31 +55,33 @@ describe('RCA library lists', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('RCA templates: no description, the band (unlabelled, h-9), the Templates card with its help, actions and own empty text', async () => {
+  it('RCA templates (owner 14 Dec): the card head holds the title, the filters on the left and the table actions on the right; no help', async () => {
     stubV2Fetch(() => undefined);
     show(<RcaTemplatesPage />, '/master-data/rca/templates');
     expect(screen.queryByText('Logic trees and verification checklists an RCA can start from.')).toBeNull();
-    expect(screen.queryByText('Search', { selector: 'label' })).toBeNull();
-    expect(screen.getByRole('searchbox', { name: 'Search templates' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Status')).toHaveClass('h-8');
-    expect(screen.getByLabelText('Sort')).toHaveClass('h-8');
+    expect(screen.getByRole('heading', { level: 1, name: 'RCA library' })).toBeInTheDocument();
     const card = screen.getByTestId('rca-templates');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Templates' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About this card: Templates' })).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { level: 2, name: 'RCA templates' })).toBeInTheDocument();
+    const filters = within(card).getByRole('group', { name: 'Templates filters' });
+    expect(within(filters).getByRole('searchbox', { name: 'Search templates' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(await within(card).findByText('No active template yet.')).toBeInTheDocument();
-    for (const name of ['Export', 'Import', 'Add template']) expect(within(card).getByRole(name === 'Add template' ? 'link' : 'button', { name })).toBeInTheDocument();
+    for (const name of ['Export', 'Import']) expect(within(card).getByRole('button', { name })).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'New template' })).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).queryByRole('button', { name: 'Export' })).toBeNull();
   });
 
-  it('Cause library and Verification checklists: no descriptions; framed cards with one help and own empty messages', async () => {
+  it('Cause library and Verification checklists: no descriptions; framed cards with their own titles and empty messages', async () => {
     const causes = show(<RcaCausesPage />, '/master-data/rca/causes');
     expect(screen.queryByText('Causes RCAs pick from, by category and as a tree.')).toBeNull();
-    expect(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'About this card: Causes' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('rca-causes')).getByRole('heading', { level: 2, name: 'Cause library' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'Add cause' })).toBeInTheDocument();
     expect(await screen.findByText('No active cause yet.')).toBeInTheDocument();
     causes.unmount();
     show(<ChecklistsPage />, '/master-data/rca/checklists');
     expect(screen.queryByText(/Checks that confirm an RCA's fix worked/)).toBeNull();
-    expect(within(screen.getByTestId('rca-checklists')).getByRole('heading', { level: 2, name: 'Checklists' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('rca-checklists')).getByRole('heading', { level: 2, name: 'Verification checklists' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('rca-checklists')).getByRole('link', { name: 'New checklist' })).toBeInTheDocument();
   });
 });
 
@@ -90,15 +92,15 @@ describe('RCA library details that cannot be changed (retired records)', () => {
     actAs('SuperAdmin');
   });
 
-  it('a retired template reads as text with the lock line; the logic tree explanation is in its card help', async () => {
+  it('a retired template reads as text, with Restore and no Edit', async () => {
     show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
     const facts = await screen.findByTestId('template-facts');
     expect(within(facts).getByText('Equipment failure')).toBeInTheDocument();
     expect(await within(facts).findByText('Bearing checks')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText('Possible causes, from the failure down to root causes.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Logic tree' })).toBeInTheDocument();
-    expect(screen.getByText('Retired templates cannot be changed; restore it to change it.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Restore template' })).toBeInTheDocument();
     expect(within(facts).queryByText('Name')).toBeNull();
   });
 
@@ -106,7 +108,7 @@ describe('RCA library details that cannot be changed (retired records)', () => {
     show(<ChecklistDetailPage />, '/master-data/rca/checklists/c1', '/master-data/rca/checklists/:checklistId');
     const facts = await screen.findByTestId('checklist-facts');
     expect(within(facts).getByText('VC-BRG')).toBeInTheDocument();
-    expect(within(facts).getByText(/Temperature normal/)).toBeInTheDocument();
+    expect(within(screen.getByTestId('checklist-items')).getByText(/Temperature normal/)).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 });
@@ -124,18 +126,16 @@ describe('RCA library dialogs', () => {
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 
-  it('Add cause: no ⓘ, the Code hint, Name focused, the code proposed from the name (S7), 40 px fields, Cancel then Create, Esc closes (page 54)', async () => {
+  it('Add cause: no ⓘ, the Code hint on hover, Name focused, the code proposed from the name (S7), Cancel then Create, Esc closes (page 54)', async () => {
     show(<RcaCausesPage />, '/master-data/rca/causes');
     fireEvent.click(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'Add cause' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add cause' });
     expect(within(dialog).queryByRole('button', { name: 'About causes' })).toBeNull();
-    expect(within(dialog).getByText('Proposed from the name; you can change it. Unique in the cause library.')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Proposed from the name; you can change it. Unique in the cause library.')).toBeNull();
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveAttribute('title', 'Proposed from the name; you can change it. Unique in the cause library.');
     await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toHaveFocus());
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Seal wear' } });
     expect(within(dialog).getByLabelText(/^Code/)).toHaveValue('SEAL-WEAR');
-    expect(dialog.querySelector('form')?.className).not.toContain('h-9');
-    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-8');
-    expect(within(dialog).getByRole('button', { name: 'Create' })).not.toHaveClass('h-9');
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));
     fireEvent.keyDown(dialog, { key: 'Escape' });
@@ -166,14 +166,13 @@ describe('RCA library dialogs', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add top-level node' })).toBeNull());
   });
 
-  it('Move: the hint instead of an ⓘ, the parent choice focused at 40 px, Move disabled with its reason, Cancel then Move', async () => {
+  it('Move: the hint on hover instead of an ⓘ, the parent choice focused, Move disabled with its reason, Cancel then Move', async () => {
     const onClose = vi.fn();
     render(<MoveNodeDialog name="Seal failure" hint="Its sub-causes move with it." targets={[]} currentParentId={null} onMove={() => undefined} onClose={onClose} />);
     const dialog = screen.getByRole('dialog', { name: 'Move Seal failure' });
-    expect(within(dialog).getByText('Its sub-causes move with it.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox')).toHaveAttribute('title', 'Its sub-causes move with it.');
     expect(within(dialog).queryByRole('button', { name: 'About moving' })).toBeNull();
     await waitFor(() => expect(within(dialog).getByRole('combobox')).toHaveFocus());
-    expect(within(dialog).getByRole('combobox')).not.toHaveClass('h-9');
     expect(within(dialog).getByRole('button', { name: 'Move' })).toBeDisabled();
     expect(within(dialog).getByText('Choose another place first.')).toBeInTheDocument();
     const names = buttonNames(dialog);

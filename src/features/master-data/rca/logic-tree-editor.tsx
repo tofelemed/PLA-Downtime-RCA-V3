@@ -43,7 +43,7 @@ export function LogicTreeEditor({ tree, onChange, editable }: LogicTreeEditorPro
   return (
     <div className="space-y-3">
       {tree.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{editable ? 'The tree is empty. Add a top-level node to start.' : 'No nodes in this template.'}</p>
+        <p className="text-[13px] text-muted-foreground">{editable ? 'The tree is empty. Add a top-level node to start.' : 'No nodes in this template.'}</p>
       ) : (
         <ul aria-label="Logic tree" className="rounded-md border p-2">
           {tree.map((node) => (
@@ -52,8 +52,8 @@ export function LogicTreeEditor({ tree, onChange, editable }: LogicTreeEditorPro
         </ul>
       )}
       {editable && (
-        <Button type="button" variant="outline" size="sm" onClick={() => setPending({ kind: 'add', parent: null })}>
-          <ActionIcon.add aria-hidden="true" className="mr-2 h-4 w-4" />
+        <Button type="button" variant="secondary" size="sm" onClick={() => setPending({ kind: 'add', parent: null })}>
+          <ActionIcon.add aria-hidden="true" />
           Add top-level node
         </Button>
       )}

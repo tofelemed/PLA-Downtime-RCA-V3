@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { RcaCauseView, RcaTemplateView, VerificationChecklistView } from '../api/master-data-types';
 import { capabilitiesOf } from '@/features/auth/capabilities';
 import { actAs } from '@/test/acting-user';
@@ -28,6 +28,7 @@ const CAUSE: RcaCauseView = { id: 'k1', code: 'EQ-COOLING-RESTRICT', name: 'Cool
 let calls: V2Call[] = [];
 function reply(call: V2Call) {
   const path = call.url.pathname;
+  if (call.method === 'POST' && path.endsWith('/rca-templates')) return jsonResponse(201, { ...TEMPLATE, id: 't9', name: 'Seal failure' });
   if (path.endsWith('/rca-templates/t1')) return jsonResponse(200, TEMPLATE);
   if (path.endsWith('/rca-templates')) return jsonResponse(200, listPage([TEMPLATE, { ...TEMPLATE, id: 't2', name: 'Old pump', isActive: false }]));
   if (path.endsWith('/verification-checklists/c1')) return jsonResponse(200, CHECKLIST);
@@ -37,13 +38,20 @@ function reply(call: V2Call) {
   return undefined;
 }
 
+function Location() {
+  const { pathname, search } = useLocation();
+  return <span data-testid="location">{pathname + search}</span>;
+}
+
 const show = (node: JSX.Element, path: string, route = '*') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path={route} element={node} />
+          {route !== '*' && <Route path="*" element={null} />}
         </Routes>
+        <Location />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -58,17 +66,18 @@ describe('page 54 · RCA library lists', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header and band: "Configuration" above "RCA templates"; the band before the card; the actions in the card head', () => {
+  it('owner 14 Dec: "Configuration" above "RCA library", the tabs top right; the filters and the actions in the card head', () => {
     show(<RcaTemplatesPage />, '/master-data/rca/templates');
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('Configuration')).toBeInTheDocument();
-    expect(within(banner).getByRole('heading', { level: 1, name: 'RCA templates' })).toBeInTheDocument();
-    const band = screen.getByRole('group', { name: 'Templates scope' });
-    expect(within(band).getByRole('searchbox', { name: 'Search templates' })).toBeInTheDocument();
-    expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveDisplayValue('Active');
+    expect(within(banner).getByRole('heading', { level: 1, name: 'RCA library' })).toBeInTheDocument();
+    expect(within(banner).getByRole('link', { name: 'Cause library' })).toBeInTheDocument();
+    expect(within(banner).queryByRole('link', { name: 'New template' })).toBeNull();
     const card = screen.getByTestId('rca-templates');
-    expect(band.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(card).getByRole('link', { name: 'Add template' })).toHaveAttribute('href', '/master-data/rca/templates/new');
+    const filters = within(card).getByRole('group', { name: 'Templates filters' });
+    expect(within(filters).getByRole('searchbox', { name: 'Search templates' })).toBeInTheDocument();
+    expect(within(filters).getByRole('combobox', { name: 'Status' })).toHaveDisplayValue('Active');
+    expect(within(card).getByRole('link', { name: 'New template' })).toHaveAttribute('href', '/master-data/rca/templates/new');
   });
 
   it('status column only for "Active and retired"; a null category reads "Not set"; rows hand the list over as back', async () => {
@@ -82,7 +91,8 @@ describe('page 54 · RCA library lists', () => {
     const all = await screen.findByRole('table', { name: 'RCA templates' });
     await within(all).findByText('Old pump');
     expect(within(all).getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
-    expect(within(all).getByRole('link', { name: 'Pump failure' }).getAttribute('href')).toContain('back=');
+    fireEvent.click(within(all).getByText('Pump failure'));
+    expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/rca/templates/t1?back=${encodeURIComponent('/master-data/rca/templates?status=all&sort=name')}`);
   });
 
   it('empty words follow the filters', () => {
@@ -105,16 +115,17 @@ describe('page 54 · RCA library lists', () => {
     const reader = show(<RcaTemplatesPage />, '/master-data/rca/templates');
     await screen.findByRole('table', { name: 'RCA templates' });
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Add template' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New template' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
+    expect(screen.getByTestId('read-only-hint')).toBeInTheDocument();
     reader.unmount();
     actAs('manager_approver');
     const writer = show(<RcaTemplatesPage />, '/master-data/rca/templates');
-    expect(screen.getByRole('link', { name: 'Add template' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New template' })).toBeInTheDocument();
     writer.unmount();
     actAs('production_accountant');
     show(<RcaTemplatesPage />, '/master-data/rca/templates');
-    expect(screen.getByText('Your roles in this plant do not include RCA templates.')).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include RCA library.')).toBeInTheDocument();
   });
 
   it.each([
@@ -127,11 +138,15 @@ describe('page 54 · RCA library lists', () => {
     expect(capabilitiesOf([role]).canReachRcaLibrary).toBe(reach);
   });
 
-  it('cause tree (UI review 54.6): on wide rows the code has a fixed width and its full code as title, so the names line up', async () => {
+  it('cause tree (owner 14 Dec): a tree table under a grey head; the name first, the code in its own column with its full code as title', async () => {
     show(<RcaCausesPage />, '/master-data/rca/causes');
     const code = await screen.findByText('EQ-COOLING-RESTRICT');
-    expect(code).toHaveClass('w-44', 'shrink-0', 'truncate', 'font-mono');
+    expect(code).toHaveClass('truncate', 'font-mono');
     expect(code).toHaveAttribute('title', 'EQ-COOLING-RESTRICT');
+    expect(screen.getByTestId('cause-tree-head')).toHaveTextContent('NameCodeCategoryDescription');
+    const row = screen.getByTestId('cause-node-row');
+    expect(within(row).getByTestId('cause-name').compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'Add cause' })).toBeInTheDocument();
   });
 
   it('helps (UI review 54.2): "investigation" for the record, never "RCA"; the checklists help no longer promises a confirmation', () => {
@@ -181,42 +196,64 @@ describe('page 54 · template and checklist pages', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('template: title "RCA template"; framed Details and Logic tree; node description and note read-only (Ask 54.4)', async () => {
+  it('template (owner 14 Dec): "RCA library › Pump failure"; Details facts and the logic tree read-only; Edit and Retire top right', async () => {
     show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
-    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'RCA template' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'About this card: Details' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About this card: Logic tree' })).toBeInTheDocument();
+    const banner = screen.getByRole('banner');
+    expect(await within(banner).findByRole('heading', { level: 1, name: 'Pump failure' })).toBeInTheDocument();
+    expect(within(banner).getByRole('link', { name: 'RCA library' })).toHaveAttribute('href', '/master-data/rca/templates');
+    expect(within(banner).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(within(banner).getByRole('button', { name: 'Retire template' })).toBeInTheDocument();
+    expect(screen.getByTestId('template-facts')).toHaveTextContent('CategoryNot set');
+    expect(screen.queryByRole('textbox')).toBeNull();
     const detail = await screen.findByTestId('node-detail');
     expect(detail).toHaveTextContent('Leak at the mechanical seal');
     expect(detail).toHaveTextContent('Note: Seen twice in 2025');
+    fireEvent.click(within(banner).getByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Pump failure');
+    expect(screen.getByRole('button', { name: 'Add top-level node' })).toBeInTheDocument();
+    expect(within(banner).queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
-  it('new template: "New RCA template", no Retire', () => {
+  it('new template (owner 14 Dec): "RCA library › New template", a step form Details · Checklists · Logic tree · Review; the create body as before', async () => {
     show(<RcaTemplateDetailPage />, '/master-data/rca/templates/new', '/master-data/rca/templates/new');
-    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'New RCA template' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'New template' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retire template' })).toBeNull();
+    for (const step of ['Details', 'Checklists', 'Logic tree', 'Review']) expect(screen.getAllByText(step).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Seal failure' } });
+    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'Equipment failure' } });
+    for (let step = 0; step < 3; step += 1) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByTestId('template-review')).toHaveTextContent('Seal failure');
+    fireEvent.click(screen.getByRole('button', { name: 'Create template' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.url.pathname.endsWith('/rca-templates'))).toBe(true));
+    const body = calls.find((call) => call.method === 'POST')?.body ?? {};
+    expect(Object.keys(body).sort()).toEqual(['category', 'checklistIds', 'description', 'logicTree', 'name']);
+    expect(await screen.findByTestId('step-result-success')).toBeInTheDocument();
   });
 
-  it('checklist (Ask 54.3): "Badge color" disabled with its reason; two framed cards; no color is sent', async () => {
+  it('checklist (Ask 54.3): facts and items; Edit opens one form with two framed cards; no color is sent', async () => {
     show(<ChecklistDetailPage />, '/master-data/rca/checklists/c1', '/master-data/rca/checklists/:checklistId');
-    const color = await screen.findByLabelText('Badge color');
-    expect(color).toBeDisabled();
-    expect(document.getElementById(color.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Colors come from the Traverse design system.');
+    const banner = screen.getByRole('banner');
+    expect(await within(banner).findByRole('heading', { level: 1, name: 'Bearing checks' })).toBeInTheDocument();
+    expect(screen.getByTestId('checklist-facts')).toHaveTextContent('VC-BRG');
+    expect(screen.getByTestId('checklist-items')).toHaveTextContent('Vibration below limit');
+    expect(screen.queryByText(/Badge color/)).toBeNull();
+    fireEvent.click(within(banner).getByRole('button', { name: 'Edit' }));
     expect(screen.getByRole('heading', { level: 2, name: 'Details' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Items' })).toBeInTheDocument();
-    const name = screen.getByLabelText(/^Name/);
-    fireEvent.change(name, { target: { value: 'Bearing checks 2' } });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Bearing checks 2' } });
     fireEvent.click(screen.getByRole('button', { name: /Save/ }));
     await waitFor(() => expect(calls.some((call) => call.method !== 'GET' && call.url.pathname.includes('verification-checklists'))).toBe(true));
     const write = calls.find((call) => call.method !== 'GET' && call.url.pathname.includes('verification-checklists'));
     expect(write?.body).not.toHaveProperty('color');
   });
 
-  it('new checklist: "New verification checklist"', () => {
+  it('new checklist: "New checklist" as a step form; the code is proposed from the name (S7)', () => {
     show(<ChecklistDetailPage />, '/master-data/rca/checklists/new', '/master-data/rca/checklists/new');
-    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'New verification checklist' })).toBeInTheDocument();
-    // S7: the code is proposed from the name, still editable
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'New checklist' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Bearing checks' } });
     expect(screen.getByLabelText(/^Code/)).toHaveValue('BEARING-CHECKS');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('button', { name: 'Add item' })).toBeInTheDocument();
   });
 });

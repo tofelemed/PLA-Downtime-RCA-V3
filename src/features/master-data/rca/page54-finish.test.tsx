@@ -74,26 +74,25 @@ describe('page 54 — the layout items left out (owner D24)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('W18 template band: a group "Template" with the combobox reading its name; no list link outside the tab row', async () => {
-    show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
-    const band = await screen.findByRole('group', { name: 'Template' });
-    const field = within(band).getByRole('combobox', { name: 'Template' }) as HTMLInputElement;
-    expect(field.placeholder || field.value).toBe('Pump failure');
-    expect(within(band).queryByRole('link')).toBeNull();
-  });
-
-  it('W18: the new template page has no band; the checklist page has its own', async () => {
-    const { unmount } = show(<RcaTemplateDetailPage />, '/master-data/rca/templates/new', '/master-data/rca/templates/new');
-    expect(await screen.findByRole('heading', { level: 1, name: 'New RCA template' })).toBeInTheDocument();
+  it('owner 14 Dec: no object band under the header; the record is the title, "RCA library" the parent link', async () => {
+    const { unmount } = show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pump failure' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Template' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'RCA library' })).toHaveAttribute('href', '/master-data/rca/templates');
     unmount();
     show(<ChecklistDetailPage />, '/master-data/rca/checklists/c1', '/master-data/rca/checklists/:checklistId');
-    const band = await screen.findByRole('group', { name: 'Checklist' });
-    expect((within(band).getByRole('combobox', { name: 'Checklist' }) as HTMLInputElement).placeholder).toBe('Bearing checks');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bearing checks' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Checklist' })).toBeNull();
+  });
+
+  it('W16: a retired checklist reads "(retired)" in the facts', async () => {
+    show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
+    expect(await screen.findByText('Bearing checks, Old seal checks (retired)')).toBeInTheDocument();
   });
 
   it('W16: a ticked retired checklist shows by name with "Retired" and the reason; unticking sends checklistIds without it', async () => {
     show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     const picker = (await screen.findByText('Verification checklists', { selector: 'legend' })).closest('fieldset') as HTMLElement;
     const retired = await within(picker).findByRole('checkbox', { name: /Old seal checks/ });
     expect(retired).toBeChecked();
