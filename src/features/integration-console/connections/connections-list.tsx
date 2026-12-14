@@ -1,64 +1,73 @@
-import { Link } from 'react-router-dom';
+import { useId } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useConnectionsPage } from '@/api/v2/queries/integration-connections';
-import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { Toggle as BandSwitch } from '@/features/tasks/components/tasks-filter-bar';
-import { PageBand } from '@/features/ux-kit/band';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataTable } from '@/features/ux-kit/data-table';
-import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
+import { sharedValueOf } from '@/features/ux-kit/data-table/constant-column';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { ActionIcon } from '@/lib/icons';
-import { EmptyNextStep } from '../components/empty-next-step';
-import { IntegrationCard } from '../components/integration-card';
-import { CONNECTIONS_HELP } from '../console/console-help';
+import { CardSwitch } from '../components/card-switch';
 import { useUrlParam } from '../hooks/use-url-param';
-import { NEW_CONNECTION_PATH } from '../paths';
+import { typeTextOf } from '../model/endpoint-parts';
+import { CONNECTION_WRITE_REFUSAL } from '../model/role-words';
+import { connectionPath, NEW_CONNECTION_PATH } from '../paths';
 import { connectionColumns } from './connection-columns';
 
 const INACTIVE = ['no', 'yes'] as const;
 
-// with the report look the title is the centred message (`text`) and the next step its action
-const ACTIVE_EMPTY = { title: 'No active connections', text: 'No active connections', action: <EmptyNextStep text="Turn on Show inactive, or create one with New connection." /> };
-const ALL_EMPTY = { title: 'No connections yet', text: 'No connections yet', action: <EmptyNextStep text="Create one with New connection." /> };
+const ACTIVE_EMPTY = { title: 'No active connections', text: 'No active connections' };
+const ALL_EMPTY = { title: 'No connections yet', text: 'No connections yet' };
 
-/** "New connection", the Connections card's one primary (page 56 ruling 6); the read-only note for other roles. */
+/** "New connection" at the right end of the card head (owner 14 Dec 2026); closed with the SuperAdmin rule on hover for other roles. */
 function NewConnection() {
   const { canWriteIntegration } = useCapabilities();
-  if (!canWriteIntegration) return <ReadOnlyHint />;
+  const reasonId = useId();
+  if (!canWriteIntegration) {
+    return (
+      <>
+        <Button size="sm" disabled aria-describedby={reasonId} data-testid="new-connection">
+          New connection
+        </Button>
+        <DisabledReason id={reasonId} reason={CONNECTION_WRITE_REFUSAL} />
+      </>
+    );
+  }
   return (
-    <Button asChild>
+    <Button asChild size="sm">
       <Link to={NEW_CONNECTION_PATH} data-testid="new-connection">
-        <ActionIcon.add className="mr-1 h-4 w-4" aria-hidden="true" /> New connection
+        New connection
       </Link>
     </Button>
   );
 }
 
 /**
- * The Connections tab (page 56 rulings 3, 6, 12 and 22): a band with "Show inactive" (never folded), then `GET /connections` (secrets
- * redacted, each MQTT row with its feed status) in keyset pages of 20; a name opens the connection's page.
+ * The Connections tab (owner 14 Dec 2026): one framed card, "Show inactive" on the left of its head and "New connection"
+ * at its right end; `GET /connections` (secrets redacted, each OT row with its feed status) in keyset pages of 20; the
+ * whole row opens the connection's page.
  */
 export function ConnectionsList() {
+  const navigate = useNavigate();
   const [inactive, setInactive] = useUrlParam('inactive', INACTIVE, 'no');
   const wide = useMediaQuery('(min-width: 640px)', true);
   const list = useConnectionsPage(inactive === 'yes');
+  const typesDiffer = list.rows.length > 0 && sharedValueOf(list.rows, typeTextOf) === undefined;
+  const filters = <CardSwitch id="include-inactive" label="Show inactive" checked={inactive === 'yes'} onChange={(on) => setInactive(on ? 'yes' : 'no')} />;
   return (
-    <>
-      {/* one switch: the band never folds (UI review 56.4) */}
-      <PageBand label="Connections scope" testId="connections-band">
-        <BandSwitch id="include-inactive" label="Show inactive" checked={inactive === 'yes'} onChange={(on) => setInactive(on ? 'yes' : 'no')} />
-      </PageBand>
-      <IntegrationCard title="Connections" help={CONNECTIONS_HELP} actions={<NewConnection />} testId="connections-list">
-        <DataTable
-          caption="Connections"
-          columns={connectionColumns(wide)}
-          rows={list.rows}
-          getRowKey={(connection) => connection.id}
-          pager={list.pager}
-          status={list.status}
-          empty={inactive === 'yes' ? ALL_EMPTY : ACTIVE_EMPTY}
-        />
-      </IntegrationCard>
-    </>
+    <Section framed titleHidden title="Connections" filters={filters} actions={<NewConnection />} attributes={{ 'data-testid': 'connections-list' }}>
+      <DataTable
+        caption="Connections"
+        columns={connectionColumns(wide, typesDiffer)}
+        rows={list.rows}
+        getRowKey={(connection) => connection.id}
+        pager={list.pager}
+        status={list.status}
+        empty={inactive === 'yes' ? ALL_EMPTY : ACTIVE_EMPTY}
+        onRowClick={(connection) => navigate(connectionPath(connection.id))}
+        rowLabel={(connection) => `Open connection ${connection.displayName}`}
+      />
+    </Section>
   );
 }

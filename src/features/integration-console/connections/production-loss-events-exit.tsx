@@ -2,8 +2,7 @@ import { Link } from 'react-router-dom';
 import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
-import { FLAT_EXIT } from '../components/band-links';
+import { Button } from '@/features/ux-kit/controls/button';
 import { record } from '../mqtt/model/mqtt-form';
 import { productionLossEventsHref } from '../paths';
 
@@ -16,8 +15,9 @@ function storedPlaUnitCodes(connection: ConnectionView): string[] {
 const hasPlaMessages = (connection: ConnectionView) => (connection.lastMessages ?? []).some((entry) => entry.messageType === 'pla_declared');
 
 /**
- * "Production loss events ↗" (ruling 7): the Event Hub list of production loss events, narrowed to the PLA units the
- * connection was saved with when it has them; shown once the connection has a PLA message or such units.
+ * "Production loss events" (ruling 7), a grey button in the page header: the Event Hub list of production loss events,
+ * narrowed to the PLA units the connection was saved with when it has them; shown once the connection has a PLA message
+ * or such units.
  */
 export function ProductionLossEventsExit({ connection }: { connection: ConnectionView }) {
   const units = useUnits();
@@ -27,9 +27,10 @@ export function ProductionLossEventsExit({ connection }: { connection: Connectio
     .map((unit) => unit.id);
   if (ids.length === 0 && !hasPlaMessages(connection)) return null;
   return (
-    <Link to={productionLossEventsHref(ids.join(','))} className={FLAT_EXIT} data-testid="production-loss-events-link">
-      Production loss events
-      <ExitGlyph />
-    </Link>
+    <Button asChild variant="secondary">
+      <Link to={productionLossEventsHref(ids.join(','))} data-testid="production-loss-events-link">
+        Production loss events
+      </Link>
+    </Button>
   );
 }

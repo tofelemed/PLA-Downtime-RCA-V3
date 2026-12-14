@@ -16,7 +16,7 @@ export function sourceTypeLabel(type: SourceType): string {
 }
 
 /** What a stored PI Web API connection reads (P8 8.1a): the PI connector is gone, the row is kept as history, read-only. */
-export const PI_RETIRED_TEXT = 'PI Web API — no longer supported. Traverse Forge reads the MQTT gateway only.';
+export const PI_RETIRED_TEXT = 'PI Web API — no longer supported. Traverse Forge reads the OT feed only.';
 
 /** The source as the list and the band name it: a stored PI Web API row says it is no longer supported. */
 export function sourceTypeText(type: SourceType): string {

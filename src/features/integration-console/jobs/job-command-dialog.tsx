@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useJobCommand } from '@/api/v2/queries/ingestion-jobs';
 import type { IngestionJobView, JobAction } from '@/api/v2/types/integrations';
-import { Button } from '@/features/ux-kit/controls/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/features/ux-kit/controls/button';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { Field } from '../components/field';
 import { ACTION_TEXT } from '../model/job-states';
@@ -17,7 +17,7 @@ export interface JobCommandDialogProps {
   onClose: () => void;
 }
 
-/** Confirmation of a job command with the reason kept in the audit trail (ING02). */
+/** Confirmation of a job command on the shared dialog shell, with the reason kept in the audit trail (ING02). */
 export function JobCommandDialog({ job, action, texts = ACTION_TEXT, onClose }: JobCommandDialogProps) {
   const [reason, setReason] = useState('');
   const command = useJobCommand();
@@ -32,26 +32,23 @@ export function JobCommandDialog({ job, action, texts = ACTION_TEXT, onClose }: 
     if (done) close();
   };
   const text = action ? texts[action] : null;
+  const footer = (
+    <>
+      <Button variant="secondary" onClick={close}>
+        Cancel
+      </Button>
+      <Button variant={text?.destructive ? 'destructive' : 'default'} disabled={command.isPending} onClick={() => void confirm()} data-testid="job-command-confirm">
+        {text?.label}
+      </Button>
+    </>
+  );
   return (
-    <Dialog open={action !== null} onOpenChange={(next) => !next && close()}>
-      <DialogContent className="sm:max-w-[560px]" data-testid="job-command-dialog">
-        <DialogHeader>
-          <DialogTitle>{text?.label} job</DialogTitle>
-          <DialogDescription>{text?.confirm}</DialogDescription>
-        </DialogHeader>
-        <Field id="job-reason" label="Reason (audited)">
-          <Textarea id="job-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} />
-        </Field>
-        <ConsoleRefusal error={command.error} />
-        <DialogFooter>
-          <Button variant="outline" onClick={close}>
-            Cancel
-          </Button>
-          <Button variant={text?.destructive ? 'destructive' : 'default'} disabled={command.isPending} onClick={() => void confirm()} data-testid="job-command-confirm">
-            {text?.label}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <DialogShell open={action !== null} onOpenChange={(next) => !next && close()} title={`${text?.label ?? ''} subscription`} footer={footer} testId="job-command-dialog">
+      <p className="mb-3 text-[13px]">{text?.confirm}</p>
+      <Field id="job-reason" label="Reason (audited)">
+        <Textarea id="job-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} />
+      </Field>
+      <ConsoleRefusal error={command.error} />
+    </DialogShell>
   );
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ConnectionView, IngestionExceptionView } from '@/api/v2/types/integrations';
 import { actAs } from '@/test/acting-user';
 import { PI_RETIRED_TEXT } from './model/source-types';
@@ -33,16 +33,24 @@ const ITEMS = [exception('e1', 'unknown_unit', 'Pelletizer1', { sourcePath: 'HDP
 
 function reply(call: V2Call) {
   const path = call.url.pathname;
-  if (path.endsWith('/connections')) return jsonResponse(200, listPage([FEED_MQTT, MEASURE_MQTT, OLD_PI]));
+  if (path.endsWith('/connections')) return jsonResponse(200, listPage(call.url.searchParams.get('includeInactive') === 'false' ? [FEED_MQTT, MEASURE_MQTT] : [FEED_MQTT, MEASURE_MQTT, OLD_PI]));
   if (path.endsWith('/ingestion-exceptions')) return jsonResponse(200, listPage(ITEMS));
   return undefined;
+}
+
+function Where() {
+  const location = useLocation();
+  return <output data-testid="where">{`${location.pathname}|${JSON.stringify(location.state)}`}</output>;
 }
 
 const show = (path = '/connectivity') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
-        <ConsolePage />
+        <Routes>
+          <Route path="/connectivity" element={<ConsolePage />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -57,16 +65,17 @@ describe('page 56 — the Connectivity console', () => {
     actAs('SuperAdmin');
   });
 
-  it('header: the eyebrow "Administration" above the h1, no New connection in the header, the tab title', () => {
+  it('header: the eyebrow "Administration" above the h1, the tabs top right, no New connection in the header, the tab title', () => {
     show();
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Administration')).toBeInTheDocument();
     expect(within(header).getByRole('heading', { level: 1, name: 'Connectivity' })).toBeInTheDocument();
+    expect(within(header).getByRole('navigation', { name: 'Connectivity tabs' })).toBeInTheDocument();
     expect(within(header).queryByText('New connection')).toBeNull();
     expect(document.title).toMatch(/^Administration · Connectivity/);
   });
 
-  it('tab row: two links (no Source mappings since P8 8.1d), the current one marked; each link carries only its own tab', () => {
+  it('tabs: two links (no Source mappings since P8 8.1d), the current one marked; each link carries only its own tab', () => {
     show('/connectivity?inactive=yes');
     const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
     const links = within(nav).getAllByRole('link');
@@ -76,99 +85,85 @@ describe('page 56 — the Connectivity console', () => {
     expect(links[1].getAttribute('href')).not.toContain('inactive');
   });
 
-  it('bands at 390 (UI review 56.4): the one-switch Connections band does not fold; Rejected messages still does', () => {
-    wide = false;
-    const view = show();
-    const band = screen.getByRole('group', { name: 'Connections scope' });
-    expect(within(band).getByRole('switch', { name: 'Show inactive' })).toBeInTheDocument();
-    expect(screen.queryByTestId('band-summary')).toBeNull();
-    view.unmount();
-    show('/connectivity?tab=quarantine');
-    expect(screen.getByTestId('band-summary')).toBeInTheDocument();
-  });
-
-  it('bands: Show inactive on Connections; three unlabelled selects on Rejected messages reading their defaults', () => {
-    const view = show();
-    expect(within(screen.getByRole('group', { name: 'Connections scope' })).getByRole('switch', { name: 'Show inactive' })).toBeInTheDocument();
-    view.unmount();
-    show('/connectivity?tab=rejected');
-    const band = screen.getByRole('group', { name: 'Rejected messages scope' });
-    const value = (name: string) => {
-      const select = within(band).getByRole('combobox', { name }) as HTMLSelectElement;
-      return select.options[select.selectedIndex].text;
-    };
-    expect([value('Connection'), value('Problem'), value('State')]).toEqual(['All connections', 'All problems', 'Open']);
-    expect(within(band).queryByText('Problem', { selector: 'label' })).toBeNull();
-  });
-
-  it('New connection sits in the Connections card head; exactly one help button per card', async () => {
+  it('card heads (owner 14 Dec 2026): Show inactive left and New connection right in the Connections head; no band, no "?"', async () => {
     show();
+    expect(screen.queryByRole('group', { name: 'Connections scope' })).toBeNull();
     const card = screen.getByRole('region', { name: 'Connections' });
     const head = within(card).getByTestId('section-head');
-    expect(within(head).getByRole('link', { name: /New connection/ })).toBeInTheDocument();
-    expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
+    expect(within(within(head).getByTestId('section-filters')).getByRole('switch', { name: 'Show inactive' })).toBeInTheDocument();
+    expect(within(within(head).getByTestId('section-head-end')).getByRole('link', { name: 'New connection' })).toBeInTheDocument();
+    expect(within(card).queryAllByRole('button', { name: /^About this card: / })).toHaveLength(0);
     await within(card).findByText('Marun OT feeds (UI e2e)');
   });
 
-  it('feed column: Name · Source · Feed · State · Settings version · Credential with their words and tones', async () => {
-    show('/connectivity?inactive=yes');
-    const table = await screen.findByRole('table', { name: 'Connections' });
+  it('Rejected messages head: three unlabelled selects reading their defaults on the left, Refresh on the right', () => {
+    show('/connectivity?tab=rejected');
+    expect(screen.queryByRole('group', { name: 'Rejected messages scope' })).toBeNull();
+    const card = screen.getByRole('region', { name: 'Rejected messages' });
+    const filters = within(card).getByTestId('section-filters');
+    const value = (name: string) => {
+      const select = within(filters).getByRole('combobox', { name }) as HTMLSelectElement;
+      return select.options[select.selectedIndex].text;
+    };
+    expect([value('Connection'), value('Problem'), value('State')]).toEqual(['All connections', 'All problems', 'Open']);
+    expect(within(filters).queryByText('Problem', { selector: 'label' })).toBeNull();
+    expect(within(within(card).getByTestId('section-head-end')).getByTestId('quarantine-refresh')).toHaveTextContent('Refresh');
+  });
+
+  it('columns: Name · Type · Broker · Topic prefix · Feed · Last message · State, one value per cell; Type only while the rows differ', async () => {
+    const view = show('/connectivity?inactive=yes');
+    let table = await screen.findByRole('table', { name: 'Connections' });
     await within(table).findByText('Marun OT feeds (UI e2e)');
-    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Source', 'Feed', 'State', 'Settings version', 'Credential']);
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Type', 'Broker', 'Topic prefix', 'Feed', 'Last message', 'State']);
     const row = (name: string) => within(table).getByText(name).closest('tr') as HTMLElement;
     const feed = within(row('Marun OT feeds (UI e2e)')).getByTestId('connection-feed');
     expect(feed).toHaveTextContent('Connected');
     expect(feed.className).toContain('text-success');
     expect(within(row('PI archive')).getByText('Not a subscription')).toBeInTheDocument();
+    expect(within(row('PI archive')).getByText('Not read')).toBeInTheDocument();
+    expect(within(row('PI archive')).getByTestId('connection-source')).toHaveTextContent(PI_RETIRED_TEXT);
+    expect(within(row('Extruder1 MQTT measurements')).getByText('mqtt://mqtt:1885')).toBeInTheDocument();
+    expect(within(row('Extruder1 MQTT measurements')).getByText('1 topic filter')).toBeInTheDocument();
     expect(within(row('Marun OT feeds (UI e2e)')).getByTestId('connection-state').className).toContain('text-info');
     expect(within(row('PI archive')).getByTestId('connection-state').className).toContain('text-neutral');
-    expect(within(row('PI archive')).getByText('Not stored')).toBeInTheDocument();
+    expect(within(table).queryByText('https://pi.example/piwebapi')).toBeNull();
+    view.unmount();
+    show();
+    table = await screen.findByRole('table', { name: 'Connections' });
+    await within(table).findByText('Marun OT feeds (UI e2e)');
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Broker', 'Topic prefix', 'Feed', 'Last message', 'State']);
   });
 
-  it('feed column (UI review 56.5, owner D27): the age of the last message beside the status, none when unknown', async () => {
+  it('last message (UI review 56.5, owner D27): the age in its own column, "None" when unknown', async () => {
     show('/connectivity?inactive=yes');
     const table = await screen.findByRole('table', { name: 'Connections' });
     const row = (name: string) => (within(table).getByText(name).closest('tr') as HTMLElement);
     await within(table).findByText('Extruder1 MQTT measurements');
-    const age = within(row('Extruder1 MQTT measurements')).getByTestId('connection-feed-age');
-    expect(age).toHaveTextContent('· last message 18 d ago');
-    expect(within(age).getByText('18 d')).toBeVisible();
-    expect(within(age).getByText('last message', { exact: false }).className).toContain('sr-only');
+    expect(within(row('Extruder1 MQTT measurements')).getByTestId('connection-feed-age')).toHaveTextContent('18 d ago');
     expect(within(row('Extruder1 MQTT measurements')).getByTestId('connection-feed')).toHaveTextContent('Disconnected');
     expect(within(row('Marun OT feeds (UI e2e)')).queryByTestId('connection-feed-age')).toBeNull();
-    expect(within(row('PI archive')).queryByTestId('connection-feed-age')).toBeNull();
+    expect(within(row('Marun OT feeds (UI e2e)')).getByText('None')).toBeInTheDocument();
   });
 
-  it('name cell at every width (UI review 56.3): the endpoint as a muted line under the name', async () => {
-    show('/connectivity?inactive=yes');
+  it('the whole row opens the connection', async () => {
+    show();
     const table = await screen.findByRole('table', { name: 'Connections' });
-    await within(table).findByText('Extruder1 MQTT measurements');
-    const endpoint = within(table).getByText('mqtt://mqtt:1885 · MQTT 5 · user proact-test · 1 topic filter');
-    expect((endpoint.parentElement as HTMLElement).className).toContain('text-muted-foreground');
-    expect(endpoint.closest('td')).toHaveTextContent(/^Extruder1 MQTT measurements/);
-    const piRow = within(table).getByText('PI archive').closest('tr') as HTMLElement;
-    expect(within(piRow).getByText('not read')).toBeInTheDocument();
-    expect(within(piRow).getByTestId('connection-source')).toHaveTextContent(PI_RETIRED_TEXT);
-    expect(within(table).queryByText('https://pi.example/piwebapi')).toBeNull();
+    fireEvent.click(await within(table).findByText('mqtt://mqtt:1885'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/connectivity/connections/c2');
   });
 
-  it('phone row (UI review 56.2): line 2 starts with the endpoint, wraps at spaces first; a stored PI row reads that it is no longer supported', async () => {
+  it('phone row (UI review 56.2): name and state, then the broker wrapping inside a long token only when it must', async () => {
     wide = false;
     show('/connectivity?inactive=yes');
     const table = await screen.findByRole('table', { name: 'Connections' });
     await within(table).findByText('Extruder1 MQTT measurements');
-    const endpoint = within(table).getByText('mqtt://mqtt:1885 · MQTT 5 · user proact-test · 1 topic filter');
-    const line = endpoint.closest('div') as HTMLElement;
-    expect(line.textContent).toMatch(/^mqtt:\/\/mqtt:1885/);
-    expect(line.textContent).not.toMatch(/^MQTT/);
-    expect(endpoint.className).not.toContain('break-all');
-    expect(endpoint.className).toContain('[overflow-wrap:anywhere]');
-    const piLine = within(table).getByText(PI_RETIRED_TEXT).closest('div') as HTMLElement;
-    expect(piLine.textContent).toMatch(/^PI Web API — no longer supported/);
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
+    const broker = within(table).getByText('mqtt://mqtt:1885');
+    expect(broker.className).toContain('[overflow-wrap:anywhere]');
     expect(table.innerHTML).not.toContain('break-all');
   });
 
-  it('rejected message row (an old ?tab=quarantine link still opens the tab): Last seen in the short plant form; Open is a warning badge with its glyph', async () => {
+  it('rejected message row (an old ?tab=quarantine link still opens the tab): Last seen in the short plant form; Open is a warning badge with its glyph; the row opens the message', async () => {
     show('/connectivity?tab=quarantine');
     const table = await screen.findByRole('table', { name: 'Rejected messages' });
     const row = (await within(table).findByText('Source not mapped to a unit')).closest('tr') as HTMLElement;
@@ -177,16 +172,18 @@ describe('page 56 — the Connectivity console', () => {
     const open = within(row).getByText('Open');
     expect(open.className).toContain('text-warning');
     expect(open.querySelector('svg')).not.toBeNull();
+    fireEvent.click(row);
+    expect(screen.getByTestId('where')).toHaveTextContent('/connectivity/quarantine/e1|{"from":"/connectivity?tab=quarantine"}');
   });
 
-  it('phone: one column per table; the rejected message row keeps every fact', async () => {
+  it('phone: one column per table; the rejected message row keeps the problem, connection, source and counts', async () => {
     wide = false;
     show('/connectivity?tab=quarantine');
     const table = await screen.findByRole('table', { name: 'Rejected messages' });
     await within(table).findByText('Source not mapped to a unit');
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
     const row = within(table).getByText('Source not mapped to a unit').closest('tr') as HTMLElement;
-    for (const text of ['Marun OT feeds (UI e2e)', 'Pelletizer1', 'HDPE/Pelletizer1', '3 occurrences · last 28 Oct 16:30']) expect(row).toHaveTextContent(text);
+    for (const text of ['Marun OT feeds (UI e2e)', 'Pelletizer1', '3 occurrences · last 28 Oct 16:30']) expect(row).toHaveTextContent(text);
   });
 
   it('no foot strip "Next" link on any tab (owner 9 Dec 2026)', () => {

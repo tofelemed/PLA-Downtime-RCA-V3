@@ -18,8 +18,9 @@ function TabBody({ tab, timezone }: { tab: ConsoleTab; timezone: string }) {
 }
 
 /**
- * Connectivity (integration console, UX06; page 56): the eyebrow and title, the two tabs as links, each tab's band
- * and card. Each connection and rejected message has its own page.
+ * Administration › Connectivity (owner 14 Dec 2026): the eyebrow and title, the two tabs top right in the header, then
+ * the tab's one card with its filters and its own button in the card head. Each connection and rejected message has
+ * its own page.
  */
 export function ConsolePage() {
   const tenantId = useV2TenantId();
@@ -29,15 +30,8 @@ export function ConsolePage() {
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="integration-console">
-        <PageHeader eyebrow="Administration" title="Connectivity" breadcrumbs={false} />
-        {!tenantId ? (
-          <DataState state="no-permission" detail="Choose a plant (tenant) to manage its integrations." />
-        ) : (
-          <>
-            <ConsoleTabRow current={tab} />
-            <TabBody tab={tab} timezone={timezone} />
-          </>
-        )}
+        <PageHeader eyebrow="Administration" title="Connectivity" breadcrumbs={false} actions={tenantId ? <ConsoleTabRow current={tab} /> : undefined} />
+        {!tenantId ? <DataState state="no-permission" detail="Choose a plant to manage its connections." /> : <TabBody tab={tab} timezone={timezone} />}
       </div>
     </Page>
   );

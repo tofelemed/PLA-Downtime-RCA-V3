@@ -9,20 +9,21 @@ export interface ConnectionWizardProps {
   /** null = create a new connection */
   connection: ConnectionView | null;
   onClose: () => void;
-  onSaved: (connection: ConnectionView) => void;
+  /** opt-in: told after a save; the form shows its success screen either way */
+  onSaved?: (connection: ConnectionView) => void;
 }
 
 const UNSUPPORTED_TEXT = 'No adapter for this source type is installed yet; it cannot be changed from here.';
 
 /**
- * Create or change a connection on its own page (plan 3.7): a new connection opens the MQTT connection form directly,
- * since Traverse Forge reads MQTT only (P8 8.1a). A stored connection of another source (a PI Web API
- * row is history) is read-only. The form, and with it the typed password, lives in memory only.
+ * Create or change a connection on its own page (plan 3.7): a new connection opens the OT connection step form directly,
+ * since Traverse Forge reads the OT feed only (P8 8.1a). A stored connection of another source (a PI Web API row is
+ * history) is read-only. The form, and with it the typed password, lives in memory only.
  */
 export function ConnectionWizard({ connection, onClose, onSaved }: ConnectionWizardProps) {
   if (connection === null || connection.sourceType === 'mqtt') {
     return (
-      <div className="space-y-4" data-testid="connection-wizard">
+      <div data-testid="connection-wizard">
         <Suspense fallback={<DataState state="loading" />}>
           <LazyMqttConnectionForm connection={connection} onClose={onClose} onSaved={onSaved} />
         </Suspense>
@@ -30,15 +31,13 @@ export function ConnectionWizard({ connection, onClose, onSaved }: ConnectionWiz
     );
   }
   return (
-    <div className="space-y-4" data-testid="connection-wizard">
-      <p className="text-sm text-muted-foreground" data-testid="connection-read-only">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4" data-testid="connection-wizard">
+      <p className="text-[13px] text-muted-foreground" data-testid="connection-read-only">
         {connection.sourceType === 'pi_web_api' ? PI_RETIRED_TEXT : UNSUPPORTED_TEXT}
       </p>
-      <div className="flex justify-end">
-        <Button variant="outline" onClick={onClose}>
-          Back
-        </Button>
-      </div>
+      <Button size="sm" variant="secondary" onClick={onClose}>
+        Back
+      </Button>
     </div>
   );
 }

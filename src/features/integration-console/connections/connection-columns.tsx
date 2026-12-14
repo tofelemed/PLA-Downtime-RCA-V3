@@ -1,44 +1,43 @@
 import type { ConnectionView } from '@/api/v2/types/integrations';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { sourceTypeText } from '../model/source-types';
-import { ConnectionNameLink, ConnectionStateBadge, EndpointText, FeedValue, NameWithEndpoint, SourceCell } from './connection-cells';
+import { BrokerCell, ConnectionName, ConnectionStateBadge, FeedBadge, LastMessageAge, TopicsCell, TypeCell } from './connection-cells';
 
-const credentialWordOf = (connection: ConnectionView) => (connection.hasSecret ? 'Stored' : 'Not stored');
+type Column = DataTableColumn<ConnectionView>;
 
-/** Phone line 2: an MQTT summary names its protocol ("MQTT 5") already, so only other sources lead with their source (UI review 56.2). */
-const sourceAndEndpoint = (connection: ConnectionView) => {
-  const endpoint = <EndpointText key="endpoint" connection={connection} />;
-  return connection.sourceType === 'mqtt' ? [endpoint] : [sourceTypeText(connection.sourceType), endpoint];
-};
+const typeColumn = (): Column => ({ id: 'type', header: 'Type', nowrap: true, cell: (connection) => <TypeCell connection={connection} /> });
 
-const wideColumns: DataTableColumn<ConnectionView>[] = [
-  { id: 'name', header: 'Name', cell: (connection) => <NameWithEndpoint connection={connection} /> },
-  { id: 'type', header: 'Source', nowrap: true, cell: (connection) => <SourceCell connection={connection} /> },
-  { id: 'feed', header: 'Feed', nowrap: true, cell: (connection) => <FeedValue connection={connection} /> },
+const wideColumns = (): Column[] => [
+  { id: 'name', header: 'Name', cell: (connection) => <ConnectionName connection={connection} /> },
+  { id: 'broker', header: 'Broker', cell: (connection) => <BrokerCell connection={connection} /> },
+  { id: 'topics', header: 'Topic prefix', cell: (connection) => <TopicsCell connection={connection} /> },
+  { id: 'feed', header: 'Feed', nowrap: true, cell: (connection) => <FeedBadge connection={connection} /> },
+  { id: 'last', header: 'Last message', nowrap: true, cell: (connection) => <LastMessageAge connection={connection} /> },
   { id: 'state', header: 'State', nowrap: true, cell: (connection) => <ConnectionStateBadge active={connection.isActive} /> },
-  { id: 'config', header: 'Settings version', align: 'right', nowrap: true, cell: (connection) => String(connection.configVersion) },
-  { id: 'secret', header: 'Credential', nowrap: true, cell: credentialWordOf },
 ];
 
-/** One stacked phone row: name and state · where it points (with its source) and the feed · settings version and credential. */
-const stackedColumn: DataTableColumn<ConnectionView> = {
+/** One stacked phone row: name and state · broker · feed and the age of the last message. */
+const stackedColumn = (): Column => ({
   id: 'connection',
   header: 'Name',
   cell: (connection) => (
     <StackedCell
       lines={[
-        { parts: [<ConnectionNameLink key="name" connection={connection} />], badge: <ConnectionStateBadge active={connection.isActive} />, tone: 'strong' },
-        { parts: sourceAndEndpoint(connection), badge: <FeedValue connection={connection} />, tone: 'muted' },
-        { parts: [`Settings version ${connection.configVersion}`, `Credential ${credentialWordOf(connection).toLowerCase()}`], tone: 'muted', keepWhole: true },
+        { parts: [<ConnectionName key="name" connection={connection} />], badge: <ConnectionStateBadge active={connection.isActive} /> },
+        { parts: [<BrokerCell key="broker" connection={connection} wrap />], tone: 'muted' },
+        { parts: [<LastMessageAge key="age" connection={connection} named />], badge: <FeedBadge connection={connection} />, tone: 'muted' },
       ]}
     />
   ),
-};
+});
 
 /**
- * The connection list's columns (page 56 rulings 10, 12 and 22): Name · Source · Feed · State · Settings version ·
- * Credential from 640 px; one stacked column below, every fact kept.
+ * The connection list's columns (owner 14 Dec 2026: one value per cell, only the important columns): Name · Broker ·
+ * Topic prefix · Feed · Last message · State from 640 px, with Type after Name only while the rows differ in it (a stored
+ * PI Web API row beside the OT connections); one stacked column below. Settings version and the password state are on
+ * the connection's page.
  */
-export function connectionColumns(wide: boolean): DataTableColumn<ConnectionView>[] {
-  return wide ? wideColumns : [stackedColumn];
+export function connectionColumns(wide: boolean, typesDiffer: boolean): Column[] {
+  if (!wide) return [stackedColumn()];
+  const [name, ...rest] = wideColumns();
+  return typesDiffer ? [name, typeColumn(), ...rest] : [name, ...rest];
 }

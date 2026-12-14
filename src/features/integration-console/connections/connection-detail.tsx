@@ -1,33 +1,28 @@
 import { Suspense } from 'react';
 import type { ConnectionView } from '@/api/v2/types/integrations';
 import { DataState } from '@/features/ux-kit/data-state';
-import { PI_RETIRED_TEXT } from '../model/source-types';
 import { LazyMqttConnectionPanel } from '../mqtt/mqtt-lazy';
+import { ConnectionFactsCard } from './connection-facts-card';
 
 export interface ConnectionDetailProps {
   connection: ConnectionView;
   timezone: string;
 }
 
-const UNSUPPORTED_TEXT = 'No adapter for this source type is installed yet; it cannot be tested or run from here.';
-
 /**
- * One connection under its band: an MQTT connection gets the subscription panel (page 56 ruling 7). Any
- * other stored source is read-only; a PI Web API row says the PI connector is gone (P8 8.1a).
+ * One connection's cards in a bento grid (owner 14 Dec 2026): its facts beside the subscription, the connection test
+ * under them. Any other stored source is read-only: only its facts (a PI Web API row says the PI connector is gone, P8 8.1a).
  */
 export function ConnectionDetail({ connection, timezone }: ConnectionDetailProps) {
-  if (connection.sourceType === 'mqtt') {
-    return (
-      <div data-testid="connection-detail" data-connection-id={connection.id} data-source-type="mqtt">
+  const ot = connection.sourceType === 'mqtt';
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="connection-detail" data-connection-id={connection.id} data-source-type={connection.sourceType}>
+      <ConnectionFactsCard connection={connection} />
+      {ot && (
         <Suspense fallback={<DataState state="loading" />}>
           <LazyMqttConnectionPanel connection={connection} timezone={timezone} />
         </Suspense>
-      </div>
-    );
-  }
-  return (
-    <p className="text-sm text-muted-foreground" data-testid="connection-detail" data-connection-id={connection.id} data-source-type={connection.sourceType}>
-      {connection.sourceType === 'pi_web_api' ? PI_RETIRED_TEXT : UNSUPPORTED_TEXT}
-    </p>
+      )}
+    </div>
   );
 }
