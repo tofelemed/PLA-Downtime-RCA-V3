@@ -52,6 +52,7 @@ describe('RCA policy effectiveness fields', () => {
     expect(remove).toHaveAccessibleDescription('A class needs at least one group.');
     fireEvent.click(remove);
     expect(set).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('rca-policy-methods')).toHaveTextContent('Accepting an investigation needs at least this many members; leave Critical’s fields empty to use the default.');
+    // owner 14 Dec 2026: the rule is the tier heading's hover, not text under the fields
+    expect(within(tier).getByText('Significant: method groups')).toHaveAttribute('title', expect.stringContaining('Accepting an investigation needs at least this many members; leave Critical’s fields empty to use the default.'));
   });
 });

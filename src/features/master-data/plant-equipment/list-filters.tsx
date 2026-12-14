@@ -6,7 +6,6 @@ import { UnitScopeField } from '../components/unit-scope-field';
 import type { ListFilters } from '../hooks/use-list-filters';
 
 const STATUSES = Object.keys(RECORD_STATUS_FILTER_LABELS) as RecordStatusFilter[];
-const SORTS = Object.keys(MASTER_DATA_SORT_LABELS) as MasterDataSort[];
 
 export interface ListFilterFieldsProps {
   /** accessible name of the group, e.g. "Units filters" */
@@ -19,6 +18,8 @@ export interface ListFilterFieldsProps {
   statusLabels?: Readonly<Record<RecordStatusFilter, string>>;
   /** opt-in: the unit scope, after the search (the assets list; `?unitId=`) */
   unit?: { unitId: string; onChange: (unitId: string) => void };
+  /** opt-in: the list's own sort choices in order (the RCA templates: Name · Newest first); default all three */
+  sortLabels?: Partial<Record<MasterDataSort, string>>;
   testId?: string;
 }
 
@@ -27,13 +28,14 @@ export interface ListFilterFieldsProps {
  * no visible labels (the options name the fields), each as wide as its content. Every choice lives in the URL
  * (`useListFilters`); the server filters. With three fields they sit in the card head; with four, in one row on the left.
  */
-export function ListFilterFields({ label, filters, onChange, searchLabel, statusLabels = RECORD_STATUS_FILTER_LABELS, unit, testId }: ListFilterFieldsProps) {
+export function ListFilterFields({ label, filters, onChange, searchLabel, statusLabels = RECORD_STATUS_FILTER_LABELS, unit, sortLabels = MASTER_DATA_SORT_LABELS, testId }: ListFilterFieldsProps) {
+  const sorts = Object.keys(sortLabels) as MasterDataSort[];
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2" data-testid={testId}>
       <DebouncedSearchInput className="w-52 max-w-full" label={searchLabel} value={filters.q} onChange={(q) => onChange({ q })} />
       {unit && <UnitScopeField unitId={unit.unitId} onChange={unit.onChange} />}
       <BandSelect<RecordStatusFilter> id="md-status" label="Status" value={filters.status} options={STATUSES} labelOf={(value) => statusLabels[value]} onChange={(status) => onChange({ status })} />
-      <BandSelect<MasterDataSort> id="md-sort" label="Sort" value={filters.sort} options={SORTS} labelOf={(sort) => MASTER_DATA_SORT_LABELS[sort] ?? sort} onChange={(sort) => onChange({ sort })} />
+      <BandSelect<MasterDataSort> id="md-sort" label="Sort" value={filters.sort} options={sorts} labelOf={(sort) => sortLabels[sort] ?? sort} onChange={(sort) => onChange({ sort })} />
     </div>
   );
 }

@@ -6,56 +6,67 @@ import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import type { VerificationChecklistView } from '../api/master-data-types';
 import { VERIFICATION_CHECKLISTS } from '../api/record-resource';
-import { usePrefetchRecord, useRecordPage } from '../api/use-record-queries';
+import { useRecordPage } from '../api/use-record-queries';
 import { BulkRetireButton } from '../components/bulk-retire-button';
-import { ListBand } from '../components/list-band';
-import { MasterDataLayout } from '../components/master-data-layout';
-import { RecordLink } from '../components/record-link';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import { listQueryOf, useListFilters } from '../hooks/use-list-filters';
 import { useRecordBackHref } from '../hooks/use-record-back-href';
 import { useRefreshRcaSettings } from '../hooks/use-refresh-rca-settings';
 import { useRowSelection } from '../hooks/use-row-selection';
+import { ListFilterFields } from '../plant-equipment/list-filters';
 import { libraryEmptyOf } from './library-empty';
-import { checklistsHelp } from './rca-library-help';
+import { RcaLibraryPage } from './rca-library-layout';
 import { useRcaLibraryAccess } from './use-rca-library-access';
 
 type Checklist = VerificationChecklistView;
 type Column = DataTableColumn<Checklist>;
 
+const SORTS = { code: 'Code (A–Z)', name: 'Name (A–Z)', '-createdAt': 'Newest first' } as const;
+
 interface ColumnInput {
   selectColumn: Column | null;
   withStatus: boolean;
   wide: boolean;
-  hrefOf: (id: string) => string;
 }
 
+const codeOf = (c: Checklist) => <span className="font-mono">{c.code}</span>;
+/** The name alone in its cell, the description on hover (owner 14 Dec 2026: one value per cell). */
+const nameOf = (c: Checklist) => <span title={c.description ?? undefined}>{c.name}</span>;
+const statusOf = (c: Checklist) => <RecordStatusBadge retired={!c.isActive} />;
+const itemsText = (c: Checklist) => (c.items.length === 0 ? 'No items' : `${c.items.length} ${c.items.length === 1 ? 'item' : 'items'}`);
+
 /** Code · Name · Items, Status only for "Active and retired"; no color dot (Ask 54.3); stacked below 640 px. */
-function useColumns({ selectColumn, withStatus, wide, hrefOf }: ColumnInput): Column[] {
-  const prefetch = usePrefetchRecord(VERIFICATION_CHECKLISTS);
-  const name = (c: Checklist) => (
-    <RecordLink to={hrefOf(c.id)} onPrefetch={() => prefetch(c.id)}>
-      {c.name}
-    </RecordLink>
-  );
-  const status = (c: Checklist) => <RecordStatusBadge retired={!c.isActive} />;
-  const items = (c: Checklist) => (c.items.length === 0 ? 'No items' : `${c.items.length} ${c.items.length === 1 ? 'item' : 'items'}`);
+function columnsOf({ selectColumn, withStatus, wide }: ColumnInput): Column[] {
+  const select = selectColumn ? [selectColumn] : [];
   if (!wide) {
-    const cell = (c: Checklist) => <StackedCell lines={[{ parts: [name(c)], tone: 'strong', badge: withStatus ? status(c) : undefined }, { parts: [<span key="code" className="font-mono">{c.code}</span>, items(c)], tone: 'muted' }]} />;
-    return [...(selectColumn ? [selectColumn] : []), { id: 'name', header: 'Checklist', cell }];
+    const cell = (c: Checklist) => <StackedCell lines={[{ parts: [nameOf(c)], badge: withStatus ? statusOf(c) : undefined }, { parts: [codeOf(c), itemsText(c)], tone: 'muted' }]} />;
+    return [...select, { id: 'name', header: 'Checklist', cell }];
   }
   return [
-    ...(selectColumn ? [selectColumn] : []),
-    { id: 'code', header: 'Code', cell: (c) => <span className="font-mono">{c.code}</span>, nowrap: true },
-    { id: 'name', header: 'Name', cell: name },
+    ...select,
+    { id: 'code', header: 'Code', cell: codeOf, nowrap: true },
+    { id: 'name', header: 'Name', cell: nameOf },
     { id: 'items', header: 'Items', align: 'right', cell: (c) => c.items.length },
-    ...(withStatus ? [{ id: 'status', header: 'Status', cell: status }] : []),
+    ...(withStatus ? [{ id: 'status', header: 'Status', cell: statusOf }] : []),
   ];
 }
 
+/** "New checklist" (primary, small) at the right end of the card head. */
+function NewChecklist() {
+  return (
+    <Button size="sm" asChild>
+      <Link to="/master-data/rca/checklists/new">
+        <ActionIcon.add aria-hidden="true" />
+        New checklist
+      </Link>
+    </Button>
+  );
+}
+
 /**
- * `/master-data/rca/checklists` (page 54): verification checklists of the plant, 20 per page, in the list band and one
- * framed card with Retire selected · Add checklist and its help (which says no investigation reads them yet, Ask 54.2).
+ * `/master-data/rca/checklists` (Configuration › RCA library › Verification checklists, owner 14 Dec 2026): one card,
+ * its filters on the left of the head and Retire selected · New checklist at its right end; 20 per page; the whole row
+ * opens the checklist.
  */
 export function ChecklistsPage() {
   const navigate = useNavigate();
@@ -66,34 +77,29 @@ export function ChecklistsPage() {
   const hrefOf = useRecordBackHref('/master-data/rca/checklists');
   const checklists = useRecordPage<Checklist>(VERIFICATION_CHECKLISTS, listQueryOf(filters));
   const selection = useRowSelection<Checklist>((checklist) => checklist.name);
-  const columns = useColumns({ selectColumn: canWrite ? selection.column : null, withStatus: filters.status === 'all', wide, hrefOf });
+  const columns = columnsOf({ selectColumn: canWrite ? selection.column : null, withStatus: filters.status === 'all', wide });
+  const filterFields = <ListFilterFields label="Checklists filters" filters={filters} onChange={update} searchLabel="Search checklists" sortLabels={SORTS} testId="rca-checklists-band" />;
   const actions = canWrite ? (
     <>
       <BulkRetireButton source={VERIFICATION_CHECKLISTS} ids={selection.selected} what="checklists" onDone={async () => (selection.clear(), refresh())} />
-      <Button asChild>
-        <Link to="/master-data/rca/checklists/new">
-          <ActionIcon.add aria-hidden="true" className="mr-2 h-4 w-4" />
-          Add checklist
-        </Link>
-      </Button>
+      <NewChecklist />
     </>
   ) : undefined;
   return (
-    <MasterDataLayout title="Verification checklists" eyebrow="Configuration" alsoAllowed={alsoAllowed}>
-      <ListBand label="Checklists scope" filters={filters} onChange={update} searchLabel="Search checklists" testId="rca-checklists-band" />
-      <Section framed title="Checklists" help={checklistsHelp()} actions={actions} attributes={{ 'data-testid': 'rca-checklists' }}>
+    <RcaLibraryPage alsoAllowed={alsoAllowed} readOnly={!canWrite}>
+      <Section framed title="Verification checklists" titleAside={filterFields} actions={actions} attributes={{ 'data-testid': 'rca-checklists' }}>
         <DataTable
           caption="Verification checklists"
           columns={columns}
           rows={checklists.rows}
           getRowKey={(checklist) => checklist.id}
           onRowClick={(checklist) => navigate(hrefOf(checklist.id))}
-          rowsHaveLink
+          rowLabel={(checklist) => `Open checklist ${checklist.name}`}
           pager={checklists.pager}
           status={checklists.status}
           empty={libraryEmptyOf('checklist', filters)}
         />
       </Section>
-    </MasterDataLayout>
+    </RcaLibraryPage>
   );
 }

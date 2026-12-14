@@ -1,15 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { CAUSE_CATEGORY_LABELS } from '@/features/ux-kit/labels';
 import { nameWithFollowingCode, needsTypedCode, TYPE_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 import type { CauseCategory } from '../api/master-data-types';
-import { ChoiceField } from '../components/choice-field';
-import { TextField } from '../components/text-field';
 import { compactErrors, requiredText, type FieldErrors } from '../model/field-errors';
+import { ChoiceSelectField, STEP_CLASS, TextAreaField, TextInputField } from '../plant-equipment/form-fields';
 import type { NodeFields } from './logic-tree-model';
 
 const CATEGORY_OPTIONS = Object.entries(CAUSE_CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+const FORM_ID = 'logic-node-form';
 
 export interface NodeDialogProps {
   title: string;
@@ -20,7 +20,13 @@ export interface NodeDialogProps {
   onClose: () => void;
 }
 
-/** Add or edit one logic-tree node: name, code, category, description (a short Radix dialog). */
+/** The code's rule on hover: proposed from a new node's name, unique in the template. */
+function codeHint(isNew: boolean, fields: NodeFields): string {
+  if (!isNew) return 'Unique in this template.';
+  return needsTypedCode(fields) ? TYPE_CODE_HINT : 'Proposed from the name; you can change it. Unique in this template.';
+}
+
+/** Add or edit one logic-tree node (owner 14 Dec 2026, the shared dialog): name, code, category, description; Cancel then Apply. */
 export function NodeDialog({ title, initial, takenCodes, onSubmit, onClose }: NodeDialogProps) {
   const [fields, setFields] = useState(initial);
   // a new node (no code yet) proposes its code from the name; an existing node keeps its code (S7)
@@ -28,6 +34,8 @@ export function NodeDialog({ title, initial, takenCodes, onSubmit, onClose }: No
   const [errors, setErrors] = useState<FieldErrors>({});
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // the dialog is portalled out of the template's form, but React still bubbles its submit there
+    event.stopPropagation();
     const code = fields.code.trim();
     const found = compactErrors({
       name: requiredText(fields.name, 'Name'),
@@ -38,31 +46,20 @@ export function NodeDialog({ title, initial, takenCodes, onSubmit, onClose }: No
     onSubmit({ ...fields, name: fields.name.trim(), code });
     onClose();
   };
+  const footer = (
+    <>
+      <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+      <Button type="submit" form={FORM_ID}>Apply</Button>
+    </>
+  );
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto" aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={submit} className="space-y-4" noValidate>
-          <TextField id="node-name" label="Name" value={fields.name} onChange={(name) => setFields({ ...fields, ...(isNew ? nameWithFollowingCode(fields, name) : { name }) })} error={errors.name} required />
-          <TextField id="node-code" label="Code" value={fields.code} onChange={(code) => setFields({ ...fields, code })} error={errors.code} hint={!isNew ? 'Unique in this template.' : needsTypedCode(fields) ? TYPE_CODE_HINT : 'Proposed from the name; you can change it. Unique in this template.'} required />
-          <ChoiceField
-            id="node-category"
-            label="Category"
-            value={fields.category}
-            onChange={(category) => setFields({ ...fields, category: category as CauseCategory })}
-            options={CATEGORY_OPTIONS}
-          />
-          <TextField id="node-description" label="Description" value={fields.description} onChange={(description) => setFields({ ...fields, description })} multiline />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit">Apply</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <DialogShell open onOpenChange={(open) => !open && onClose()} title={title} footer={footer} testId="logic-node-dialog">
+      <form id={FORM_ID} onSubmit={submit} className={STEP_CLASS} noValidate>
+        <TextInputField id="node-name" label="Name" value={fields.name} onChange={(name) => setFields({ ...fields, ...(isNew ? nameWithFollowingCode(fields, name) : { name }) })} error={errors.name} required widthClass="w-80" />
+        <TextInputField id="node-code" label="Code" value={fields.code} onChange={(code) => setFields({ ...fields, code })} error={errors.code} hint={codeHint(isNew, fields)} required widthClass="w-56" mono />
+        <ChoiceSelectField id="node-category" label="Category" value={fields.category} onChange={(category) => setFields({ ...fields, category: category as CauseCategory })} options={CATEGORY_OPTIONS} />
+        <TextAreaField id="node-description" label="Description" value={fields.description} onChange={(description) => setFields({ ...fields, description })} />
+      </form>
+    </DialogShell>
   );
 }

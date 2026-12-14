@@ -1,34 +1,18 @@
-import { useEffect, useId, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { V2ApiError } from '@/api/v2/errors';
+import { SENT_FOR_APPROVAL } from '@/features/plant-policies/sent-for-approval';
 import { Button } from '@/features/ux-kit/controls/button';
-import { Textarea } from '@/components/ui/textarea';
-import { RcaErrorAlert } from '@/features/rca/components/rca-error-alert';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { FormField } from '@/features/ux-kit/form-field';
-import { FormPart } from '@/features/ux-kit/form-part';
-import { Section } from '@/features/ux-kit/page-layout';
+import { describeError } from '@/features/ux-kit/errors';
+import { StepForm, useSteps, type StepOutcome } from '@/features/ux-kit/step-form';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { cn } from '@/lib/utils';
+import { PolicyRuleCards } from './policy-rule-cards';
 import { useCreateRcaPolicy, type RcaPolicyInput, type RcaPolicyVersion } from './rca-policy-api';
 import { draftErrors, draftOf, inputOf, type RcaPolicyDraft } from './rca-policy-draft';
-import { newVersionHelp } from './rca-policy-help';
 import { rulesDraftOf, rulesErrors, rulesInputOf, type RcaRulesDraft } from './rca-policy-rules-draft';
-import { RcaPolicyRulesFields } from './rca-policy-rules-fields';
-import { OverrideFields, TriggerFields, type SetDraft } from './rca-policy-trigger-fields';
-
-const APPLIES = 'It applies once a second manager approves it, to new and running events; earlier recommendations stay as they were.';
-
-/** The card's head line: where the version applies, and from when (rulings 8, 10). */
-function scopeLine(scope: PolicyScope): string {
-  if (!scope.unitId) return `A version for the whole plant. ${APPLIES}`;
-  return `A version for ${scope.name} only; the plant-wide version stays for the other units. ${APPLIES}`;
-}
-
-export interface PolicyScope {
-  /** null = the whole plant */
-  unitId: string | null;
-  /** the band's words for it ("Whole plant", the unit's name) */
-  name: string;
-}
+import { policyHref, type PolicyScope } from './rca-policy-scope';
+import { policySteps, stepIndexOf, stepOfRefusal } from './rca-policy-steps';
+import type { SetDraft } from './rca-policy-trigger-fields';
 
 /** The typed values, prefilled from the version in force, their messages and the request they make (null while one is wrong). */
 function usePolicyDraft(current: RcaPolicyVersion, unitId: string | null) {
@@ -44,70 +28,87 @@ function usePolicyDraft(current: RcaPolicyVersion, unitId: string | null) {
   return { draft, rules, set, setRule, input, changed, errors: draftErrors(draft), ruleErrors: rulesErrors(rules) };
 }
 
-/** "Send for approval", the one primary button; while a value is out of range it stays focusable and says why (ruling 13). */
-function SaveRow({ blocked, pending }: { blocked: boolean; pending: boolean }) {
-  const reasonId = useId();
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3">
-      <Button type="submit" disabled={pending} className={cn(blocked && 'cursor-not-allowed opacity-50')} aria-disabled={blocked || undefined} aria-describedby={blocked ? reasonId : undefined}>
-        {pending ? 'Sending…' : 'Send for approval'}
-      </Button>
-      <DisabledReason id={reasonId} reason={blocked ? 'Correct the marked fields first.' : null} />
-    </div>
-  );
+/** A card's Propose opens its step: the steps before it count as passed (they hold the version in force, all valid). */
+function useOpenAtStep(step: string | null, next: () => void) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    for (let at = 0; at < stepIndexOf(step); at += 1) next();
+  }, [step, next]);
+}
+
+/** The review: the version as it will be sent, in the In force cards (display only: the request is `input`). */
+function ReviewCards({ current, input }: { current: RcaPolicyVersion; input: RcaPolicyInput | null }) {
+  if (!input) return null;
+  return <PolicyRuleCards policy={{ ...current, ...input } as RcaPolicyVersion} />;
+}
+
+/** The end of the form: sent for approval, with the way back; or refused, with the reason and the step to correct. */
+function outcomeOf(sent: boolean, failure: unknown, scope: PolicyScope, onBack: () => void): StepOutcome | null {
+  if (sent) {
+    return {
+      kind: 'success',
+      title: 'Version sent for approval',
+      detail: SENT_FOR_APPROVAL,
+      actions: <Button asChild data-testid="rca-policy-sent-back"><Link to={policyHref(scope.unitId)}>Back to RCA triggers</Link></Button>,
+    };
+  }
+  if (!failure) return null;
+  return {
+    kind: 'error',
+    title: 'The version was not sent',
+    detail: describeError(failure).message,
+    actions: <Button type="button" onClick={onBack} data-testid="rca-policy-refused-back">Back to the form</Button>,
+  };
 }
 
 export interface RcaPolicyFormProps {
   current: RcaPolicyVersion;
   scope: PolicyScope;
-  /** set to the form's leave question, which the page asks before it changes the band's scope (ruling 14) */
-  guard: MutableRefObject<(() => Promise<boolean>) | null>;
-  /** the saved draft; the page opens In force with its pending versions (ruling 15, C02) */
-  onSaved: (version: RcaPolicyVersion) => void;
+  /** the step a card's Propose opened (`?step=`) */
+  initialStep: string | null;
+  /** Cancel: back to In force */
+  onCancel: () => void;
 }
 
 /**
- * New version (rulings 10–15): one titleless card with its scope line, the titled parts in today's field order and one
- * primary button. Prefilled from the version in force; a message under every out-of-range field; the shared leave
- * prompt while values differ from where it started. The request is today's (`RcaPolicyInput`).
+ * New version (owner 14 Dec 2026): a step form prefilled from the version in force — triggers, critical assets and money
+ * limit, effectiveness, FMEA and 5-Why, methods, review with the reason — then "Send for approval" and the result screen.
+ * A step's Next waits while one of its values is out of range; the request is today's (`RcaPolicyInput`).
  */
-export function RcaPolicyForm({ current, scope, guard, onSaved }: RcaPolicyFormProps) {
+export function RcaPolicyForm({ current, scope, initialStep, onCancel }: RcaPolicyFormProps) {
   const create = useCreateRcaPolicy();
   const form = usePolicyDraft(current, scope.unitId);
-  const [saved, setSaved] = useState(false);
-  const { confirmLeave } = useUnsavedChangesGuard(form.changed([create.isPending, saved]));
-  useEffect(() => {
-    guard.current = confirmLeave;
-    return () => {
-      guard.current = null;
-    };
-  }, [guard, confirmLeave]);
+  const [sent, setSent] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
+  const { confirmLeave } = useUnsavedChangesGuard(form.changed([create.isPending, sent]));
+  const steps = policySteps({ ...form, complete: form.input !== null, review: <ReviewCards current={current} input={form.input} /> });
+  const state = useSteps(steps.length);
+  useOpenAtStep(initialStep, state.next);
   const submit = () => {
     if (!form.input || create.isPending) return;
-    void create.submit(form.input).then((version) => {
-      setSaved(true);
-      onSaved(version);
-    }, () => undefined);
+    setFailure(null);
+    void create.submit(form.input).then(() => setSent(true), (error: unknown) => setFailure(error));
+  };
+  const backToForm = () => {
+    const fields = failure instanceof V2ApiError ? failure.fieldErrors.map((entry) => entry.field) : [];
+    setFailure(null);
+    state.goTo(stepOfRefusal(fields));
+  };
+  const cancel = async () => {
+    if (await confirmLeave()) onCancel();
   };
   return (
-    <Section framed titleHidden title="New version" help={newVersionHelp(Boolean(scope.unitId))} description={scopeLine(scope)}>
-      <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="rca-policy-form">
-        <FormPart title="Triggers">
-          <TriggerFields draft={form.draft} set={form.set} errors={form.errors} />
-        </FormPart>
-        <FormPart title="Critical assets and money limit">
-          <OverrideFields draft={form.draft} set={form.set} errors={form.errors} />
-        </FormPart>
-        <RcaPolicyRulesFields draft={form.rules} set={form.setRule} errors={form.ruleErrors} />
-        {/* UI review 32.7: the field's label says "Why this change (optional)"; its part keeps the rule, not the title (as page 35) */}
-        <FormPart>
-          <FormField id="rca-notes" label="Why this change (optional)" className="sm:col-span-2">
-            <Textarea id="rca-notes" maxLength={2000} value={form.draft.notes} onChange={(e) => form.set('notes', e.target.value)} />
-          </FormField>
-        </FormPart>
-        {create.error ? <RcaErrorAlert error={create.error} /> : null}
-        <SaveRow blocked={!form.input} pending={create.isPending} />
-      </form>
-    </Section>
+    <StepForm
+      testId="rca-policy-form"
+      steps={steps}
+      state={state}
+      submitLabel="Send for approval"
+      onSubmit={submit}
+      submitting={create.isPending}
+      onCancel={() => void cancel()}
+      outcome={outcomeOf(sent, failure, scope, backToForm)}
+    />
   );
 }

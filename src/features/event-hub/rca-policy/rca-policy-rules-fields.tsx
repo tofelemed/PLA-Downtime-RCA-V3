@@ -6,17 +6,22 @@ import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_CONSEQUENCE_LABELS } from '@/features/ux-kit/labels/rca-labels';
+import { cn } from '@/lib/utils';
 import { MethodGroupsField } from './method-groups-field';
 import { CONSEQUENCE_CLASSES, tierUnset, type ConsequenceClass, type RcaRulesDraft, type RulesErrors } from './rca-policy-rules-draft';
 
 type SetRule = <K extends keyof RcaRulesDraft>(key: K, value: RcaRulesDraft[K]) => void;
 
-interface Props {
+export interface RulesFieldsProps {
   draft: RcaRulesDraft;
   set: SetRule;
   /** a message per field (ruling 13); none by default */
   errors?: RulesErrors;
+  /** default true: the part's own title; false in a step, whose label names it */
+  titled?: boolean;
 }
+
+type Props = RulesFieldsProps;
 
 interface NumberInputProps {
   id: string;
@@ -27,10 +32,11 @@ interface NumberInputProps {
   error?: string;
 }
 
+/** A number field sized to its content; what it sets on hover (owner 14 Dec 2026: no hint text under fields). */
 function NumberInput({ id, label, hint, value, onChange, error }: NumberInputProps) {
   return (
-    <FormField id={id} label={label} hint={hint} error={error}>
-      <Input id={id} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
+    <FormField id={id} label={label} error={error}>
+      <Input id={id} title={hint} inputMode="numeric" className="w-32" value={value} onChange={(e) => onChange(e.target.value)} />
     </FormField>
   );
 }
@@ -45,11 +51,11 @@ function Check({ id, label, checked, onChange }: { id: string; label: string; ch
 }
 
 /** CA2 / CA3: how an action's effectiveness is judged (frozen into each action when its verification is planned). */
-function EffectivenessFields({ draft, set, errors = {} }: Props) {
+export function EffectivenessFields({ draft, set, errors = {}, titled = true }: Props) {
   const toggle = (cls: ConsequenceClass, on: boolean) =>
     set('zeroRepeatClasses', on ? [...draft.zeroRepeatClasses, cls] : draft.zeroRepeatClasses.filter((value) => value !== cls));
   return (
-    <FormPart title="Effectiveness" testId="rca-policy-effectiveness">
+    <FormPart title={titled ? 'Effectiveness' : undefined} testId="rca-policy-effectiveness">
       <NumberInput id="rca-min-exposure" label="Minimum run hours after the action" hint="Fewer known run hours in the verification window = not enough evidence." value={draft.minExposureHours} error={errors.minExposureHours} onChange={(v) => set('minExposureHours', v)} />
       <NumberInput id="rca-baseline-days" label="Baseline lookback (days)" hint="History before the verification window the baseline is counted from." value={draft.baselineLookbackDays} error={errors.baselineLookbackDays} onChange={(v) => set('baselineLookbackDays', v)} />
       <NumberInput id="rca-reduction" label="Required reduction (%)" hint="The same-mode rate must fall by at least this much." value={draft.requiredReductionPercent} error={errors.requiredReductionPercent} onChange={(v) => set('requiredReductionPercent', v)} />
@@ -66,11 +72,11 @@ function EffectivenessFields({ draft, set, errors = {} }: Props) {
 }
 
 /** CA5 FMEA and CA6 5-Why rules. */
-function AnalysisRuleFields({ draft, set, errors = {} }: Props) {
+export function AnalysisRuleFields({ draft, set, errors = {}, titled = true }: Props) {
   return (
-    <FormPart title="FMEA and 5-Why" testId="rca-policy-analysis-rules">
-      <FormField id="rca-fmea-method" label="FMEA method" hint="RPN, or action priority from the priority table of this policy.">
-        <select id="rca-fmea-method" className={FORM_SELECT_CLASS} value={draft.fmeaMethod} onChange={(e) => set('fmeaMethod', e.target.value === 'action_priority' ? 'action_priority' : 'rpn')}>
+    <FormPart title={titled ? 'FMEA and 5-Why' : undefined} testId="rca-policy-analysis-rules">
+      <FormField id="rca-fmea-method" label="FMEA method">
+        <select id="rca-fmea-method" title="RPN, or action priority from the priority table of this policy." className={cn(FORM_SELECT_CLASS, 'w-auto max-w-full')} value={draft.fmeaMethod} onChange={(e) => set('fmeaMethod', e.target.value === 'action_priority' ? 'action_priority' : 'rpn')}>
           <option value="rpn">RPN</option>
           <option value="action_priority">Action priority</option>
         </select>
@@ -80,19 +86,22 @@ function AnalysisRuleFields({ draft, set, errors = {} }: Props) {
       <NumberInput id="rca-why-guideline" label="5-Why guideline levels" hint="Guidance, not a rule." value={draft.guidelineLevels} error={errors.guidelineLevels} onChange={(v) => set('guidelineLevels', v)} />
       <NumberInput id="rca-why-min" label="5-Why minimum levels" hint="Fewer levels block acceptance." value={draft.minLevels} error={errors.minLevels} onChange={(v) => set('minLevels', v)} />
       <Check id="rca-why-evidence" label="Evidence on every 5-Why level" checked={draft.evidencePerLevel} onChange={(on) => set('evidencePerLevel', on)} />
-      <FormField id="rca-why-refused" label="Root causes refused on their own" hint="One phrase per line, e.g. operator error." className="sm:col-span-2">
-        <Textarea id="rca-why-refused" value={draft.unsupportedRootCauses} onChange={(e) => set('unsupportedRootCauses', e.target.value)} />
+      <FormField id="rca-why-refused" label="Root causes refused on their own" className="sm:col-span-2">
+        <Textarea id="rca-why-refused" title="One phrase per line, e.g. operator error." className="max-w-xl" value={draft.unsupportedRootCauses} onChange={(e) => set('unsupportedRootCauses', e.target.value)} />
       </FormField>
     </FormPart>
   );
 }
+
+/** The rule of the method groups and team sizes, on the hover of each class's heading (owner 14 Dec 2026: no hint text). */
+export const METHODS_HINT = 'Each group needs at least one of its methods. Accepting an investigation needs at least this many members; leave Critical’s fields empty to use the default.';
 
 /** One class's method groups and team size; an optional tier left empty reads "not set — the default applies". */
 function TierFields({ cls, draft, set, errors = {} }: Props & { cls: ConsequenceClass }) {
   const label = labelOf(RCA_CONSEQUENCE_LABELS, cls);
   return (
     <div className="space-y-2 border-t border-dashed pt-3 first:border-t-0 first:pt-0 sm:col-span-2" data-testid={`rca-tier-${cls}`}>
-      <p className="text-sm font-semibold">{label}: method groups</p>
+      <p className="text-sm font-semibold" title={METHODS_HINT}>{label}: method groups</p>
       {tierUnset(draft, cls) && <p className="text-xs text-muted-foreground">not set — the default applies</p>}
       <MethodGroupsField cls={cls} groups={draft.methodGroups[cls]} onChange={(groups) => set('methodGroups', { ...draft.methodGroups, [cls]: groups })} />
       <div className="sm:w-64">
@@ -102,12 +111,10 @@ function TierFields({ cls, draft, set, errors = {} }: Props & { cls: Consequence
   );
 }
 
-const METHODS_HINT = 'Each group needs at least one of its methods. Accepting an investigation needs at least this many members; leave Critical’s fields empty to use the default.';
-
 /** CA7 methods and team size per consequence class (Ask 4: picked by name; ruling 11: the team hint once). */
-function InvestigationFields(props: Props) {
+export function InvestigationFields(props: Props) {
   return (
-    <FormPart title="Methods per consequence class" hint={METHODS_HINT} testId="rca-policy-methods">
+    <FormPart title={props.titled === false ? undefined : 'Methods per consequence class'} testId="rca-policy-methods">
       {CONSEQUENCE_CLASSES.map((cls) => (
         <TierFields key={cls} cls={cls} {...props} />
       ))}

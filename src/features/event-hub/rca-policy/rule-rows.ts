@@ -80,6 +80,49 @@ export function ruleRows(policy: RcaPolicyVersion, digits?: DigitSystem): RuleRo
   ];
 }
 
+/** One label + value row of a rule card (owner 14 Dec 2026: long setting cards as label + value rows). */
+export interface PolicyFact {
+  label: string;
+  value: string;
+}
+
+const days = (count: number, digits?: DigitSystem) => `${number(count, digits)} ${count === 1 ? 'day' : 'days'}`;
+
+/** The Effectiveness card: how an action's effect is judged (SME CA2 / CA3), one value per row. */
+export function effectivenessFacts(policy: RcaPolicyVersion, digits?: DigitSystem): PolicyFact[] {
+  const rules = policy.effectiveness;
+  const classes = rules.zeroRepeatClasses.map((cls) => labelOf(RCA_CONSEQUENCE_LABELS, cls)).join(', ');
+  return [
+    { label: 'Baseline lookback', value: `${days(rules.baselineLookbackDays, digits)} before the action` },
+    { label: 'Minimum run hours after the action', value: `${number(rules.minExposureHours, digits)} h` },
+    { label: 'Required reduction', value: `${wholePercent(rules.requiredReduction, digits)} fewer same-mode incidents per run hour` },
+    { label: 'State-data coverage for a verdict', value: `At least ${wholePercent(rules.minimumCoverage ?? DEFAULT_MINIMUM_COVERAGE, digits)}` },
+    { label: 'Review checkpoint', value: `${days(rules.reviewDays, digits)} after the action` },
+    { label: 'Any repeat is not effective for', value: classes || 'None' },
+  ];
+}
+
+/** The 5-Why card (SME CA6). */
+export function fiveWhyFacts(policy: RcaPolicyVersion, digits?: DigitSystem): PolicyFact[] {
+  const rules = policy.fiveWhy;
+  return [
+    { label: 'Guideline levels', value: number(rules.guidelineLevels, digits) },
+    { label: 'Minimum levels', value: number(rules.minLevels, digits) },
+    { label: 'Evidence on every level', value: rules.evidencePerLevel ? 'Required' : 'Not required' },
+    { label: 'Not accepted alone as a root cause', value: rules.unsupportedRootCauses.join(', ') || 'None' },
+  ];
+}
+
+/** The FMEA card (SME CA5); its priority rules are the table under the rows. */
+export function fmeaFacts(policy: RcaPolicyVersion, digits?: DigitSystem): PolicyFact[] {
+  const { method, rpnThreshold, severityReview } = policy.fmea;
+  return [
+    { label: 'Method', value: method === 'rpn' ? 'RPN' : 'Action priority' },
+    { label: 'RPN needing action', value: `From ${number(rpnThreshold, digits)}` },
+    { label: 'Severity needing review', value: `From ${number(severityReview, digits)}` },
+  ];
+}
+
 const methodName = (key: string) => labelOf(ANALYSIS_METHOD_LABELS, key);
 
 /** "Timeline + (Fishbone or Logic tree)": brackets only around a choice that sits beside other groups. */
