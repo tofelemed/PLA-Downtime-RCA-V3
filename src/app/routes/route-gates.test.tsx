@@ -401,6 +401,8 @@ describe('page 43: /master-data and the setup guide', () => {
   it('ruling 18: the guide refused to an operator shows the eyebrow "Configuration" above its title', () => {
     const entry = withMenuGates(ADMINISTRATION_ROUTES).find((candidate) => candidate.path === '/equipment-setup');
     expect(entry).toMatchObject({ requires: 'canReachSetupGuide', gateTitle: 'Equipment setup guide', gateEyebrow: 'Configuration' });
+    // owner 14 Dec 2026: a phase's sub page has the guide's gate
+    expect(withMenuGates(ADMINISTRATION_ROUTES).find((candidate) => candidate.path === '/equipment-setup/phase/:phaseKey')).toMatchObject({ requires: 'canReachSetupGuide', gateEyebrow: 'Configuration' });
     capabilities = capabilitiesOf(['operator']);
     render(
       <MemoryRouter initialEntries={['/equipment-setup']}>

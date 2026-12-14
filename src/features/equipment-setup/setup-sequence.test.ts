@@ -49,8 +49,8 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
     expect(at('/setup/hierarchy')).toBeLessThan(at('/users'));
     expect(at('/users')).toBeLessThan(at('/master-data/units'));
     expect(at('/master-data/rca/triggers')).toBeLessThan(at('/connectivity'));
-    expect(at('/connectivity')).toBeLessThan(at('/equipment-setup'));
-    expect(at('/equipment-setup')).toBeLessThan(at('/planning'));
+    expect(at('/connectivity')).toBeLessThan(at('/equipment-setup/phase/validation'));
+    expect(at('/equipment-setup/phase/validation')).toBeLessThan(at('/planning'));
   });
 
   it('"Next:" goes to the next tab, and from an entry\'s last tab to the next entry\'s first tab', () => {
@@ -69,7 +69,7 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
     expect(next('/finance')).toBe('/master-data/rca/templates');
     expect(next('/master-data/rca/checklists')).toBe('/master-data/rca/triggers');
     expect(next('/master-data/rca/triggers')).toBe('/connectivity');
-    expect(next('/connectivity')).toBe('/equipment-setup');
-    expect(next('/equipment-setup')).toBe('/planning');
+    expect(next('/connectivity')).toBe('/equipment-setup/phase/validation');
+    expect(next('/equipment-setup/phase/validation')).toBe('/planning');
   });
 });

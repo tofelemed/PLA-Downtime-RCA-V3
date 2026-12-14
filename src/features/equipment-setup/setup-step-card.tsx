@@ -6,8 +6,9 @@ import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
+import { useReadinessChecks } from './readiness-context';
 import { StepReadinessBadge } from './readiness-status';
-import { canOpenStep, GUIDE_STEPS, openRelatedLinks, stepHintOf, type SetupSelection, type SetupStep } from './setup-steps';
+import { canOpenStep, GUIDE_STEPS, stepHintOf, type SetupSelection, type SetupStep } from './setup-steps';
 import { StepRecord } from './step-record';
 
 const DENIED = 'Your role cannot open this page.';
@@ -21,12 +22,10 @@ interface StepPartProps {
 }
 
 /**
- * The step's buttons at the row end (owner 14 Dec 2026): its related pages, then its own page, grey and small; the next
- * step's page button is the primary one. A page the role cannot open keeps its button, disabled, the reason on hover; a
- * related page the role cannot open is left out (UI review 43.1: each link follows its page's own gate).
+ * The step's one button at the row end (owner 14 Dec 2026): its page, grey and small; the next step's is the primary one.
+ * A page the role cannot open keeps its button, disabled, the reason on hover.
  */
-function StepButtons({ step, selection, allowed, next }: StepPartProps) {
-  const capabilities = useCapabilities();
+function StepButton({ step, selection, allowed, next }: StepPartProps) {
   const reasonId = `setup-step-${step.id}-denied`;
   if (!allowed) {
     return (
@@ -39,18 +38,11 @@ function StepButtons({ step, selection, allowed, next }: StepPartProps) {
     );
   }
   return (
-    <>
-      {openRelatedLinks(step, capabilities).map((link) => (
-        <Button key={link.label} asChild size="sm" variant="secondary">
-          <Link to={link.to}>{link.label}</Link>
-        </Button>
-      ))}
-      <Button asChild size="sm" variant={next ? 'default' : 'secondary'}>
-        <Link to={step.to(selection)} aria-label={`Go to ${step.page}`} data-next-step={next ? '' : undefined}>
-          {step.page}
-        </Link>
-      </Button>
-    </>
+    <Button asChild size="sm" variant={next ? 'default' : 'secondary'}>
+      <Link to={step.to(selection)} aria-label={`Go to ${step.page}`} data-next-step={next ? '' : undefined}>
+        {step.page}
+      </Link>
+    </Button>
   );
 }
 
@@ -77,9 +69,16 @@ function StepTitle({ step, selection }: Omit<StepPartProps, 'allowed' | 'next'>)
   );
 }
 
+/** The step's state: the unit's readiness check of it, else "Optional" for an optional step. */
+function StepState({ step }: { step: SetupStep }) {
+  const checked = useReadinessChecks()?.checks.some((check) => check.stepId === step.id) ?? false;
+  if (checked) return <StepReadinessBadge stepId={step.id} />;
+  return step.optional ? <StatusBadge tone="neutral">Optional</StatusBadge> : null;
+}
+
 /**
  * One step of the phase as one compact row (owner 14 Dec 2026): its number muted, the title (what to do and the check on
- * hover), "Optional" and the readiness badge, and the step's buttons at the row end.
+ * hover), its state badge, and the step's one button at the row end.
  */
 export function SetupStepCard({ step, unitId, next = false }: { step: SetupStep; unitId: string; next?: boolean }) {
   const allowed = canOpenStep(step, useCapabilities());
@@ -93,12 +92,9 @@ export function SetupStepCard({ step, unitId, next = false }: { step: SetupStep;
           <>
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <StepTitle step={step} selection={selection} />
-              {step.optional && <StatusBadge tone="neutral">Optional</StatusBadge>}
-              <StepReadinessBadge stepId={step.id} />
+              <StepState step={step} />
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <StepButtons step={step} selection={selection} allowed={allowed} next={next} />
-            </div>
+            <StepButton step={step} selection={selection} allowed={allowed} next={next} />
           </>
         )}
       </StepRecord>

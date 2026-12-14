@@ -1,7 +1,7 @@
 import type { EquipmentReadinessView, ReadinessCheckView, ReadinessStatus } from '@/api/v2/types/equipment-readiness';
 import type { Capabilities } from '@/features/auth/capabilities';
 import { stepReadiness } from './readiness-model';
-import { canDoStep, GUIDE_STEPS, stepsOfPhase, type SetupPhaseId } from './setup-steps';
+import { canDoStep, GUIDE_STEPS, linksToUnit, stepsOfPhase, type SetupPhaseId } from './setup-steps';
 
 const checksOf = (snapshot: EquipmentReadinessView, stepIds: readonly string[]): ReadinessCheckView[] =>
   snapshot.checks.filter((check) => stepIds.includes(check.stepId));
@@ -19,6 +19,17 @@ export function nextStepId(snapshot: EquipmentReadinessView | null, capabilities
     return checks.length > 0 && stepReadiness(checks) !== 'ready';
   });
   return open?.id ?? null;
+}
+
+/**
+ * The step the guide's "Continue" leads to (owner 14 Dec 2026): with a unit, the next step from its checks
+ * (`nextStepId`); without one, the first required step whose link does not depend on a unit or its records (a
+ * plant-level step) that the user can do.
+ */
+export function continueStepId(snapshot: EquipmentReadinessView | null, capabilities: Capabilities, unitChosen: boolean): string | null {
+  if (unitChosen) return nextStepId(snapshot, capabilities);
+  const plantStep = GUIDE_STEPS.find((step) => !step.optional && !step.record && !linksToUnit(step) && canDoStep(step, capabilities));
+  return plantStep?.id ?? null;
 }
 
 /** A phase's readiness: the worst of its steps' checks; null while it has none (no unit, or no check covers it). */
