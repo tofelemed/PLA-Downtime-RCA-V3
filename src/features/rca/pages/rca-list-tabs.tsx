@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useControlPlace } from '@/features/ux-kit/controls/control-place';
 import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
 import { DEFAULT_ACTION_FILTERS, paramsFromActionFilters } from '../model/action-queue-filters';
@@ -15,17 +16,18 @@ const TABS: readonly { tab: RcaListTab; label: string; to: string; testId: strin
 ];
 
 /**
- * The RCA list's three tabs as real links (page 18 ruling 2, Ask 2), in page 10's tab look (C-2): they work with Back,
- * the keyboard and shared URLs; on a phone one row that scrolls sideways, the current tab brought into view.
+ * The RCA list's three tabs as real links, top right in the page header (owner P03 D1, as My work): they work with Back,
+ * the keyboard and shared URLs, take the header's control size, and on a phone scroll sideways with the current tab in view.
  */
 export function RcaListTabs({ current }: { current: RcaListTab }) {
   const ref = useSelectedInView<HTMLElement>(current);
+  const place = useControlPlace();
   return (
-    <nav ref={ref} aria-label="RCA analysis tabs" className={TAB_ROW_CLASSES.nav}>
+    <nav ref={ref} aria-label="RCA analysis tabs" className="relative max-w-full overflow-x-auto">
       <ul className={TAB_ROW_CLASSES.list}>
         {TABS.map(({ tab, label, to, testId }) => (
           <li key={tab} className={TAB_ROW_CLASSES.item}>
-            <Link to={to} data-testid={testId} aria-current={tab === current ? 'page' : undefined} className={tabLinkClass(tab === current)}>
+            <Link to={to} data-testid={testId} aria-current={tab === current ? 'page' : undefined} className={tabLinkClass(tab === current, place)}>
               {label}
             </Link>
           </li>

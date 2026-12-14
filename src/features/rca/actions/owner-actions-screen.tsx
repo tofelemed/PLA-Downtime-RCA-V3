@@ -16,7 +16,7 @@ export function OwnerActionsScreen() {
   return (
     <div data-testid="rca-owner-actions">
       <Page width="wide">
-        <PageHeader eyebrow="Asset reliability" title="My RCA actions" />
+        <PageHeader eyebrow="Reliability" title="My RCA actions" />
         <MyRcaActionsBody status={status} onStatus={setStatus} />
       </Page>
     </div>

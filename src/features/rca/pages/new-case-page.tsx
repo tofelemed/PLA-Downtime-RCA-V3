@@ -1,95 +1,67 @@
-import { useState } from 'react';
-import { useCreateRcaCase } from '@/api/v2/queries/rca-commands';
+import { useEventRcaEvidence } from '@/api/v2/queries/rca-cases';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
-import { Button } from '@/features/ux-kit/controls/button';
+import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { hasUnsavedChanges } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
-import { useRcaFormat } from '../use-rca-format';
-import { newCaseHelp } from '../model/new-case-help';
-import { buildCreateBody, emptyCaseForm, type RcaCaseForm } from '../model/rca-form';
-import { readStartRca, type StartRcaContext } from '../model/start-rca';
-import { EventCaseSection } from './event-case-section';
-import { NewCaseExitBand } from './new-case-exit-band';
-import { NewCaseFields } from './new-case-form';
-import { LossLineFollowUpError } from './loss-line-follow-up-error';
-import { useLeaveTarget } from './use-leave-target';
-import { useLossLineFollowUp } from './use-loss-line-follow-up';
-import { TITLE_REQUIRED_REASON } from './use-new-case-guard';
+import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { readStartRca, type StartRcaContext } from '../model/start-rca';
+import { NEW_INVESTIGATION_REFUSED } from './new-investigation-button';
+import { StartInvestigation } from './start-investigation';
+import type { StartExit } from './start-outcome';
+import { useEventCaseFacts } from './use-event-case-facts';
+import type { StartMode } from './use-start-form';
 
-/** C-1: the eyebrow of every RCA page, 18–28. */
-const EYEBROW = 'Asset reliability';
+const TITLE = 'Start investigation';
+const REGISTER: StartExit = { to: '/rca', label: `Back to ${pageNameOf('/rca')}` };
+const eventPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}`;
 
-const prefilledForm = (start: StartRcaContext): RcaCaseForm => ({
-  ...emptyCaseForm(start.unitId ?? null),
-  title: start.title ?? '',
-  description: start.description ?? '',
-});
-
-const primaryWord = (running: boolean, lossLine: boolean) =>
-  running ? 'Creating…' : lossLine ? 'Create investigation and link the loss line' : 'Create investigation';
-
-/** A new investigation from the list or a "Start RCA" link: one framed card, its help, Cancel back to the opener (rulings 3, 5, 7). */
-function StandaloneCase({ start }: { start: StartRcaContext }) {
-  const create = useCreateRcaCase();
-  const followUp = useLossLineFollowUp(start.lossLineId);
-  const { timezone } = useRcaFormat();
-  const [form, setForm] = useState<RcaCaseForm>(() => prefilledForm(start));
-  const [initial] = useState(form);
-  const running = create.isPending || followUp.isPending;
-  const busy = running || followUp.unlinkedCaseId !== null;
-  const leave = useLeaveTarget('/rca', hasUnsavedChanges(form, initial, [busy, create.isSuccess]));
-  const missingTitle = form.title.trim() === '';
-  const submit = async () => {
-    const created = await create.submit(buildCreateBody(form, timezone)).catch(() => null);
-    if (created) await followUp.finish(created.id);
-  };
+/** A refusal keeps the page's title and its parent (QA L15); the parent link is the way out. */
+function NoAccess({ eventId }: { eventId: string | null }) {
+  const parent = eventId ? { to: eventPath(eventId), label: 'Event' } : { to: '/rca', label: pageNameOf('/rca') };
   return (
-    <Section framed title="Investigation" help={newCaseHelp(start.lossLineId ? 'lossLine' : 'standalone')}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <NewCaseFields form={form} onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />
-        {create.error ? <FriendlyErrorAlert error={create.error} /> : null}
-        <LossLineFollowUpError error={followUp.error} caseId={followUp.unlinkedCaseId} />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={missingTitle || busy} aria-describedby={missingTitle ? 'create-case-reason' : undefined} data-testid="create-case">
-            {primaryWord(running, Boolean(start.lossLineId))}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void leave()}>
-            Cancel
-          </Button>
-        </div>
-        <DisabledReason id="create-case-reason" reason={missingTitle ? TITLE_REQUIRED_REASON : null} />
-      </form>
-    </Section>
+    <Page>
+      <div className="space-y-4">
+        <PageHeader parent={parent} title={TITLE} />
+        <DataState state="no-permission" detail={NEW_INVESTIGATION_REFUSED} />
+      </div>
+    </Page>
   );
 }
 
-/** QA L15: the refusal keeps the page's heading and document title ("New investigation"); the band holds the way out (ruling 14). */
-function NoAccess({ eventId }: { eventId: string | null }) {
+/** "RCA analysis › Start investigation" from the register, a Pareto reason or a bad actor. */
+function StandaloneStart({ start }: { start: StartRcaContext }) {
   return (
     <Page>
-      <PageHeader eyebrow={EYEBROW} title="New investigation" breadcrumbs={false} />
-      <NewCaseExitBand eventId={eventId} />
-      <DataState state="no-permission" detail="Only reliability engineers and manager approvers open investigations." />
+      <div className="space-y-4">
+        <PageHeader parent={{ to: '/rca', label: pageNameOf('/rca') }} title={TITLE} />
+        <StartInvestigation start={start} event={null} initialMode="new" exit={REGISTER} />
+      </div>
+    </Page>
+  );
+}
+
+/** "<event> › Start investigation": the event's evidence package and facts feed the title, step 1 and the prefill. */
+function EventStart({ start, eventId, initialMode }: { start: StartRcaContext; eventId: string; initialMode: StartMode }) {
+  const evidence = useEventRcaEvidence(eventId);
+  const facts = useEventCaseFacts(evidence.data);
+  const label = facts ? `${facts.kind} · ${facts.span}` : 'Event';
+  const exit = { to: eventPath(eventId), label: 'Back to the event' };
+  return (
+    <Page width="wide">
+      <div className="space-y-4">
+        <PageHeader parent={{ to: exit.to, label }} title={TITLE} />
+        <StartInvestigation start={start} event={{ id: eventId, evidence, facts }} initialMode={initialMode} exit={exit} />
+      </div>
     </Page>
   );
 }
 
 /**
- * `/rca/new`: opens a case. `?eventId=` (Event Hub, loss lines with a cause event) links the event to an
- * existing case or a new one with its evidence package; `?lossLineId=` also links that loss line; the
- * Pareto and bad-actor actions prefill `title`, `description` and `unitId`. Starts as Draft. The header is the
- * eyebrow and the title only (page 20 ruling 1): the former descriptions are in the Investigation card's help.
+ * `/rca/new`, Start investigation (owner P03 D10): a step form. `?eventId=` (Event Hub, Recommended, loss lines with a
+ * cause event) links the event to a new or an existing case with its evidence package, `&mode=existing` starts on
+ * "Add to an existing investigation"; `?lossLineId=` also links that loss line; the Pareto and bad-actor actions prefill
+ * `title`, `description` and `unitId`. A new case starts as Draft. RCA writers only.
  */
 export function NewCasePage() {
   const tenantId = useV2TenantId();
@@ -99,14 +71,6 @@ export function NewCasePage() {
   const eventId = start.eventId ?? null;
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to open an investigation." />;
   if (!canWriteRca) return <NoAccess eventId={eventId} />;
-  return (
-    <Page>
-      <PageHeader eyebrow={EYEBROW} title={eventId ? 'Investigate an event' : 'New investigation'} breadcrumbs={false} />
-      {eventId ? (
-        <EventCaseSection eventId={eventId} initialMode={params.get('mode') === 'existing' ? 'existing' : 'new'} lossLineId={start.lossLineId} />
-      ) : (
-        <StandaloneCase start={start} />
-      )}
-    </Page>
-  );
+  if (!eventId) return <StandaloneStart start={start} />;
+  return <EventStart start={start} eventId={eventId} initialMode={params.get('mode') === 'existing' ? 'existing' : 'new'} />;
 }

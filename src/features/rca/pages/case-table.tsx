@@ -13,12 +13,19 @@ import { useRcaFormat } from '../use-rca-format';
 import { useUnitNames } from '../use-unit-names';
 import { stackedColumns, wideColumns } from './case-columns';
 
+export interface CaseTableProps {
+  filters: CaseListFilters;
+  /** the header unit (owner P03 D3); null or absent = every unit */
+  unitId?: string | null;
+  empty: DataTableEmpty;
+}
+
 /**
- * The cases of the scope, 20 per server page, newest first, with trigger event and action progress; a row opens the
- * case, carrying the list's query for its band exit. Below 640 px the rows stack (page 18 ruling 14). The empty state is
- * the tab's (ruling 18).
+ * The cases of the scope, 20 per server page, newest first, with trigger event and action counts; the whole row opens
+ * the case, carrying the list's query for its way back. Below 640 px the rows stack (page 18 ruling 14). The empty state
+ * is the tab's (ruling 18).
  */
-export function CaseTable({ filters, empty }: { filters: CaseListFilters; empty: DataTableEmpty }) {
+export function CaseTable({ filters, unitId, empty }: CaseTableProps) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const wide = useMediaQuery('(min-width: 640px)', true);
@@ -26,7 +33,7 @@ export function CaseTable({ filters, empty }: { filters: CaseListFilters; empty:
   const { shortDay, shortDateTime } = useRcaFormat();
   const { number } = useNumberFormat();
   const prefetch = usePrefetchRcaCase();
-  const paged = useRcaCasePage(toCaseQuery(filters));
+  const paged = useRcaCasePage({ ...toCaseQuery(filters), unitId: unitId ?? undefined });
   const leadIds = useMemo(() => paged.rows.map((row) => row.teamLeadId), [paged.rows]);
   const users = useUserNames(leadIds);
   const reevaluations = useReevaluateRecommendations();
