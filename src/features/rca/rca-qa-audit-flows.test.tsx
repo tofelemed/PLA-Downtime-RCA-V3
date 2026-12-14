@@ -96,22 +96,22 @@ describe('QA audit RCA fixes: screens', () => {
     expect(screen.queryByTestId('case-lock')).toBeNull();
   });
 
-  it('L15: a non-writer on /rca/new gets the "New investigation" heading and title with the refusal', async () => {
+  it('L15: a non-writer on /rca/new gets the "Start investigation" heading and title with the refusal', async () => {
     actAs('operator');
     wrap(<NewCasePage />, '/rca/new');
-    expect(screen.getByRole('heading', { level: 1, name: 'New investigation' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Start investigation' })).toBeInTheDocument();
     expect(screen.getByText(/Only reliability engineers and manager approvers open investigations/)).toBeInTheDocument();
-    expect(document.title).toContain('New investigation');
+    expect(document.title).toContain('Start investigation');
   });
 
-  it('L12: the title is marked required and the disabled Create says why', () => {
+  it('L12: the title is marked required and the disabled Next says why', () => {
     wrap(<NewCasePage />, '/rca/new');
     expect(screen.getByLabelText(/^Title/)).toBeRequired();
     expect(screen.getByText('*')).toBeInTheDocument();
-    expect(screen.getByTestId('create-case')).toBeDisabled();
+    expect(screen.getByTestId('start-steps-next')).toBeDisabled();
     expect(screen.getByTestId('disabled-reason')).toHaveTextContent('Enter a title to create the investigation.');
     fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Seal leak' } });
-    expect(screen.getByTestId('create-case')).toBeEnabled();
+    expect(screen.getByTestId('start-steps-next')).toBeEnabled();
     expect(screen.queryByTestId('disabled-reason')).toBeNull();
   });
 

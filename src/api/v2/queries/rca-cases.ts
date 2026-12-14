@@ -17,6 +17,7 @@ import type { RcaCaseCauseView } from '../types/rca-causes';
 import type { RcaHistoryEntryView } from '../types/rca-history';
 import type { RcaCaseReadinessView } from '../types/rca-workflow';
 import type { ListResponse } from '../types/envelopes';
+import { v2Request } from '../client';
 import { v2 } from '../v2';
 import { v2Keys } from './query-keys';
 import { STALE_TIME } from './stale-times';
@@ -60,15 +61,20 @@ export function useRcaCasePage(filters: RcaCaseFilters) {
   return usePagedQuery<RcaCaseListItemView>({ resource: 'rca-cases', path: '/rcas', query, key: { filters: query } });
 }
 
-/** Counts of the cases in scope (status, overdue, open critical) for the list header. */
-export function useRcaSummary() {
+/**
+ * Counts of the cases in scope (status, overdue, open critical, actions) for the list's KPI cards and the dashboard;
+ * `unitId` narrows them to one unit (owner P03 D3: the RCA list follows the header unit).
+ */
+export function useRcaSummary(unitId?: string | null) {
   const tenantId = useV2TenantId();
+  const unit = unitId || undefined;
   return useQuery({
-    queryKey: v2Keys.detail(tenantId ?? '-', 'rca-cases', 'summary', 'counts'),
+    queryKey: v2Keys.detail(tenantId ?? '-', 'rca-cases', 'summary', unit ? `counts:${unit}` : 'counts'),
     enabled: Boolean(tenantId),
     staleTime: STALE_TIME['rca-cases'],
+    // the unit filter is additive (P03 D3); until the generated schema names it, the call goes through the untyped client
     queryFn: async ({ signal }) =>
-      (await v2.get<RcaCaseSummaryCounts, '/api/v2/rcas/summary'>('/api/v2/rcas/summary', { signal })).data,
+      (await v2Request<RcaCaseSummaryCounts>({ method: 'GET', path: '/rcas/summary', query: unit ? { unitId: unit } : {}, signal })).data,
   });
 }
 

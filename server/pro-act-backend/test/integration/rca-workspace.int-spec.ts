@@ -344,6 +344,35 @@ describe('RCA workspace (analysis tools, evidence files, case commands)', () => 
       expect(tenantB).toMatchObject({ total: 0, overdueActions: 0 });
     });
 
+    it('counts one unit when the summary names it (owner P03 D3) and opens a case without a priority (D11)', async () => {
+      const unset = (await env.createCase(
+        env.example({
+          title: 'No priority yet',
+          priority: null,
+          unitId: env.world.unitA2,
+          teamMemberIds: [],
+        }),
+      )) as CaseBody & { priority: string | null };
+      expect(unset.priority).toBeNull();
+      const omitted = (await env.createCase(
+        env.example({ title: 'Priority left out', priority: undefined }),
+      )) as CaseBody & { priority: string | null };
+      expect(omitted.priority).toBe('Medium');
+      const whole = (await env.get('rcas/summary').expect(200)).body as {
+        total: number;
+      };
+      const unitA2 = (
+        await env.get(`rcas/summary?unitId=${env.world.unitA2}`).expect(200)
+      ).body as { total: number; byStatus: Array<{ count: number }> };
+      expect(unitA2.total).toBeGreaterThanOrEqual(1);
+      expect(unitA2.total).toBeLessThan(whole.total);
+      const none = (
+        await env.get(`rcas/summary?unitId=${randomUUID()}`).expect(200)
+      ).body as { total: number; overdueActions: number };
+      expect(none).toMatchObject({ total: 0, overdueActions: 0 });
+      await env.get('rcas/summary?unitId=u1').expect(422);
+    });
+
     it('deletes an unreferenced case with If-Match and refuses a linked one', async () => {
       const spare = await env.createCase(env.example({ title: 'Spare case' }));
       await del(`rcas/${spare.id}`, '"99"').expect(412);

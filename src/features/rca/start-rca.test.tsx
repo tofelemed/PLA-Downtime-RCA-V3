@@ -12,7 +12,6 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { NewCasePage } = await import('./pages/new-case-page');
-const { EventCaseSection } = await import('./pages/event-case-section');
 const { StartRcaLink } = await import('./components/start-rca-link');
 
 interface Call {
@@ -27,6 +26,13 @@ const EVIDENCE = {
   kind: 'event', builtAt: '2026-10-18T00:00:00Z', event: { unitId: 'u-1', assetId: 'a1', start: '2026-10-17T00:00:00Z', end: '2026-10-17T01:00:00Z' },
   revisions: [{}], causeCodes: { reasonCode: null, impactCode: null, failureMode: null }, recurrence: { windowDays: 90, sameAsset: 1, sameReason: null },
   trendWindow: { from: '2026-10-17T00:00:00Z', to: '2026-10-17T02:00:00Z', signalIds: [] }, approvedImpact: { lines: 0, quantities: [], values: [], basis: 'b' },
+};
+
+/** From Problem: Next to Scope, Next to Review, then save (owner P03 D10 step form). */
+const toSave = () => {
+  fireEvent.click(screen.getByTestId('start-steps-next'));
+  fireEvent.click(screen.getByTestId('start-steps-next'));
+  fireEvent.click(screen.getByTestId('start-steps-submit'));
 };
 
 describe('Start RCA from where the loss is seen (item 4)', () => {
@@ -90,22 +96,23 @@ describe('Start RCA from where the loss is seen (item 4)', () => {
     };
     wrap(<NewCasePage />, '/rca/new?lossLineId=l1&title=Recurring+downtime');
     expect(screen.getByLabelText(/^Title/)).toHaveValue('Recurring downtime');
-    fireEvent.click(screen.getByTestId('create-case'));
-    expect(await screen.findByTestId('case-opened')).toBeInTheDocument();
+    toSave();
+    expect(await screen.findByTestId('step-result-success')).toHaveTextContent('Investigation opened');
     const link = calls.find((call) => call.url.pathname === '/api/v2/rcas/c9/links');
     expect(link?.body).toEqual({ linkType: 'loss_line', targetId: 'l1', reason: 'Started from the loss line' });
   });
 
-  it('keeps the page with a way into the case when the loss line link is refused', async () => {
+  it('keeps the investigation with a way into it when the loss line link is refused', async () => {
     reply = (call) => {
       if (call.method === 'POST' && call.url.pathname === '/api/v2/rcas') return json(201, { id: 'c9', title: 'T' });
       if (call.method === 'POST') return json(422, { code: 'INVALID_REFERENCE', message: 'targetId' });
       return json(200, list([]));
     };
     wrap(<NewCasePage />, '/rca/new?lossLineId=l1&title=T');
-    fireEvent.click(screen.getByTestId('create-case'));
-    expect(await screen.findByTestId('loss-line-link-failed')).toHaveTextContent('could not be linked');
-    expect(screen.getByRole('link', { name: 'Open the investigation' })).toHaveAttribute('href', '/rca/c9');
+    toSave();
+    expect(await screen.findByTestId('loss-line-link-failed')).toBeInTheDocument();
+    expect(screen.getByTestId('step-result-error')).toHaveTextContent('the loss line was not linked');
+    expect(screen.getByRole('link', { name: 'Open investigation' })).toHaveAttribute('href', '/rca/c9');
   });
 
   it('links the loss line after linking its cause event to the new case', async () => {
@@ -115,10 +122,11 @@ describe('Start RCA from where the loss is seen (item 4)', () => {
       if (call.method === 'POST') return json(201, { created: true, caseCreated: true, link: {}, rca: { id: 'c7', title: 'Stop' } });
       return json(200, list([]));
     };
-    wrap(<EventCaseSection eventId="e1" lossLineId="l1" />);
+    wrap(<NewCasePage />, '/rca/new?eventId=e1&lossLineId=l1');
     await screen.findByTestId('evidence-recurrence');
+    fireEvent.click(screen.getByTestId('start-steps-next'));
     fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Stop' } });
-    fireEvent.click(screen.getByTestId('link-rca-submit'));
+    toSave();
     await waitFor(() => expect(calls.some((call) => call.url.pathname === '/api/v2/rcas/c7/links')).toBe(true));
     const posts = calls.filter((call) => call.method === 'POST').map((call) => call.url.pathname);
     expect(posts).toEqual(['/api/v2/production-events/e1/rca-link', '/api/v2/rcas/c7/links']);
