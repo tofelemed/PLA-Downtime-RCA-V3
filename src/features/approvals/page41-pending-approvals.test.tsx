@@ -78,7 +78,7 @@ describe('page 41: the card and its table (owner P01)', () => {
     await ready();
     expect(within(card()).getByRole('heading', { level: 2, name: TITLE })).toHaveClass('sr-only');
     expect(within(card()).getAllByRole('table')).toHaveLength(1);
-    expect(groupHeadings()).toEqual(['Restatement posting', 'Period change proposal', 'Duplicate stop review', 'Plant flow route', 'Period reconciliation']);
+    expect(groupHeadings()).toEqual(['Restatement posting', 'Period change proposal', 'Duplicate stop review', 'Plant flow route', 'Period reconciliation', 'Waiting for recompute']);
     for (const text of groupHeadings()) expect(text).not.toMatch(/\(\d+\)/);
     expect(card()).toHaveAttribute('data-testid', 'approval-groups');
   });
@@ -98,16 +98,15 @@ describe('page 41: the card and its table (owner P01)', () => {
     expect(within(card()).queryByRole('navigation', { name: 'To approve pages' })).not.toBeNull();
   });
 
-  it('a State column on every row, in tone; never "Stale"', async () => {
+  it('a State column on every row, in tone; never "Stale" (a stale review waits for recompute, neutral: owner P02 D11)', async () => {
     stubInbox(world());
     renderInbox();
     await ready();
     expect(within(table()).getByRole('columnheader', { name: 'State' })).toBeInTheDocument();
     expect(within(rowWith('17 Oct · restatement 2')).getByTestId('approval-state')).toHaveTextContent('Awaiting posting');
     expect(within(table()).getByText('In review')).toHaveAttribute('data-tone', 'info');
-    const changed = within(table()).getByText('In review (inputs changed)');
-    expect(changed).toHaveAttribute('data-tone', 'warning');
-    expect(changed.querySelector('svg')).not.toBeNull();
+    const waiting = within(table()).getAllByTestId('approval-state').find((node) => node.textContent === 'Waiting for recompute');
+    expect(waiting).toBeDefined();
     expect(screen.queryByText('Stale')).toBeNull();
   });
 });

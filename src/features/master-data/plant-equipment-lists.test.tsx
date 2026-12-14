@@ -45,7 +45,7 @@ describe('Plant & equipment lists', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   // owner 14 Dec 2026: three filters in the card head, "New unit" top right
-  it('units: no description, Search, Status and Sort (28 px) in the card head, "New unit" top right', async () => {
+  it('units: no description, Search, Status and Sort (28 px) in the card head, "New unit" at the right of the card head', async () => {
     show(<UnitsPage />, '/master-data/units');
     await screen.findByText('Extruder 1');
     expect(screen.queryByText('Lines and units of the selected plant.')).toBeNull();
@@ -56,7 +56,7 @@ describe('Plant & equipment lists', () => {
     compactSearch(within(band).getByRole('searchbox', { name: 'Search units' }));
     expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveClass('h-7');
     expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-7');
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: /New unit/ })).toHaveAttribute('href', '/master-data/units/new');
+    expect(within(card).getByRole('link', { name: /New unit/ })).toHaveAttribute('href', '/master-data/units/new');
   });
 
   it('units: Status is a column only when active and retired units are listed together', async () => {
