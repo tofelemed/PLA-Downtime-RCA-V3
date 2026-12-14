@@ -1,6 +1,4 @@
-import { Section } from '@/features/ux-kit/page-layout';
-import { policyHelp } from './model/policy-help';
-import { PLANT_RULE_ORDER, POLICY_KINDS } from './model/policy-kinds';
+import { PLANT_RULE_ORDER } from './model/policy-kinds';
 import { PolicyCard } from './policy-card';
 
 /**
@@ -11,9 +9,7 @@ export function PlantRulesSection() {
   return (
     <>
       {PLANT_RULE_ORDER.map((kind) => (
-        <Section key={kind} framed id={`plant-rule-${kind}`} title={POLICY_KINDS[kind].label} help={policyHelp(kind)} attributes={{ 'data-testid': `plant-rule-${kind}` }}>
-          <PolicyCard kind={kind} unitId={null} />
-        </Section>
+        <PolicyCard key={kind} kind={kind} unitId={null} />
       ))}
     </>
   );

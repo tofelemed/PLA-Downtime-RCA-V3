@@ -12,10 +12,10 @@ const roleOptions = (stored: string | boolean | undefined) =>
 export function SlaFields({ form }: { form: FormBinding }) {
   return (
     <>
-      <FormPart title="Due within (hours)" hint="Hours after the production day ends; a resubmission counts from the rejection. The escalation levels are carried over.">
+      <FormPart title="Due within (hours after the production day ends)">
         <NumberField form={form} name="submitWithinHours" label="Submission (h)" min={0} />
         <NumberField form={form} name="approveWithinHours" label="Approval (h)" min={0} />
-        <NumberField form={form} name="resubmitWithinHours" label="Resubmission (h)" min={0} />
+        <NumberField form={form} name="resubmitWithinHours" label="Resubmission (h)" hint="Counts from the rejection" min={0} />
       </FormPart>
       <FormPart title="Repeated rejection">
         <NumberField form={form} name="rejectionEscalationCount" label="Escalate at rejection number" min={1} step="1" />

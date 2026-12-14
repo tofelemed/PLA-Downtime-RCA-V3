@@ -1,14 +1,9 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useValuationPolicies } from '@/api/v2/queries/valuation';
 import type { ValuationPolicyView } from '@/api/v2/types/valuation';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
-import { PageBand } from '@/features/ux-kit/band';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { POLICY_STATUS_LABELS } from '@/features/ux-kit/labels/codes-finance-labels';
-import { POLICIES_PATH } from '../model/finance-save-results';
 import { policyStatus } from '../model/policy-status';
-
-const EXIT = 'text-sm font-medium text-primary hover:underline';
 
 /** "Version 2 · Approved". */
 const versionLabel = (policy: ValuationPolicyView) => `Version ${policy.version} · ${POLICY_STATUS_LABELS[policyStatus(policy)]}`;
@@ -20,8 +15,8 @@ export interface PolicyBandProps {
 }
 
 /**
- * The policy version page's band (page 55 ruling 10, F13): the version select (every version newest first, "Version 2 ·
- * Approved"; choosing opens it) and "All policy versions ↗" at the end. A one-control band never folds (UI review 55.7).
+ * The policy version page's one dropdown, top right in the header (owner 14 Dec 2026; page 55 ruling 10): every
+ * version newest first ("Version 2 · Approved"), choosing opens it. The parent link in the title leads back to the list.
  */
 export function PolicyBand({ policyId, policy }: PolicyBandProps) {
   const navigate = useNavigate();
@@ -29,17 +24,10 @@ export function PolicyBand({ policyId, policy }: PolicyBandProps) {
   const versions = policy && !rows.some((row) => row.id === policy.id) ? [policy, ...rows] : rows;
   const labels = new Map(versions.map((row) => [row.id, versionLabel(row)]));
   const ids = versions.map((row) => row.id);
-  const end = (
-    <Link to={POLICIES_PATH} className={EXIT} data-testid="policy-list-exit">
-      All policy versions
-      <ExitGlyph />
-    </Link>
-  );
+  if (!policyId || ids.length === 0) return null;
   return (
-    <PageBand label="Valuation policy" end={end} testId="policy-band">
-      {policyId && ids.length > 0 && (
-        <BandSelect id="policyVersion" label="Version" value={policyId} options={ids} labelOf={(id) => labels.get(id) ?? 'Version'} onChange={(id) => navigate(`/finance/policies/${id}`)} widthClass="sm:w-56" />
-      )}
-    </PageBand>
+    <div data-testid="policy-band">
+      <BandSelect id="policyVersion" label="Version" value={policyId} options={ids} labelOf={(id) => labels.get(id) ?? 'Version'} onChange={(id) => navigate(`/finance/policies/${id}`)} widthClass="sm:w-56" />
+    </div>
   );
 }

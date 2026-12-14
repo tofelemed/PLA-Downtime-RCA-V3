@@ -70,32 +70,36 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('a new policy version ends in the result dialog (View policy version · Back to Valuation · Next); Cancel is a fixed link', async () => {
+  // owner 14 Dec 2026: a step form whose success screen replaces it (no result dialog, no "Next:" link)
+  const fillAndSave = async () => {
+    fireEvent.change(await screen.findByLabelText('Default valuation view'), { target: { value: 'contribution_margin' } });
+    fireEvent.click(screen.getByTestId('policy-steps-next'));
+    fireEvent.click(screen.getByTestId('policy-steps-next'));
+    setDateTime('Starts', '2099-01-01', '00:00');
+    fireEvent.click(screen.getByTestId('policy-steps-next'));
+    fireEvent.click(screen.getByTestId('policy-steps-submit'));
+  };
+
+  it('a new policy version ends in the success screen (View policy version · Back to Valuation); Cancel leads back to the list', async () => {
     reply = (call) => (call.method === 'POST' ? json(201, POLICY) : json(200, EMPTY));
     wrap(<PolicyNewPage />, '/finance/policies/new');
-    const cancel = await screen.findByRole('link', { name: 'Cancel' });
-    expect(cancel.getAttribute('href')).toBe('/finance?tab=policies');
-    fireEvent.change(screen.getByLabelText('Default valuation view'), { target: { value: 'contribution_margin' } });
-    setDateTime('Starts', '2099-01-01', '00:00');
-    fireEvent.click(screen.getByTestId('policy-save'));
-    const result = await screen.findByTestId('save-result-dialog');
+    expect(await screen.findByRole('button', { name: 'Cancel' })).toBeTruthy();
+    await fillAndSave();
+    const result = await screen.findByTestId('step-result-success');
     expect(posts()).toHaveLength(1);
     expect(within(result).getByText('Version 4 saved (not approved)')).toBeTruthy();
     expect(within(result).getByRole('link', { name: 'View policy version' }).getAttribute('href')).toBe('/finance/policies/p4');
     expect(within(result).getByRole('link', { name: 'Back to Valuation' }).getAttribute('href')).toBe('/finance?tab=policies');
-    expect(within(result).getByRole('link', { name: /^Next: / })).toBeTruthy();
-    expect((screen.getByTestId('policy-save') as HTMLButtonElement).disabled).toBe(true);
+    expect(within(result).queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it('dismissing the policy result dialog opens the new version, so it cannot be saved twice', async () => {
+  it('the success screen replaces the form, so the version cannot be saved twice', async () => {
     reply = (call) => (call.method === 'POST' ? json(201, POLICY) : json(200, EMPTY));
     wrap(<PolicyNewPage />, '/finance/policies/new');
-    fireEvent.change(await screen.findByLabelText('Default valuation view'), { target: { value: 'contribution_margin' } });
-    setDateTime('Starts', '2099-01-01', '00:00');
-    fireEvent.click(screen.getByTestId('policy-save'));
-    await screen.findByTestId('save-result-dialog');
-    fireEvent.keyDown(screen.getByTestId('save-result-dialog'), { key: 'Escape' });
-    expect(await screen.findByText('policy page')).toBeTruthy();
+    await fillAndSave();
+    await screen.findByTestId('step-result-success');
+    expect(screen.queryByTestId('policy-steps-submit')).toBeNull();
+    expect(posts()).toHaveLength(1);
   });
 
   it('approving a policy version is a toast', async () => {

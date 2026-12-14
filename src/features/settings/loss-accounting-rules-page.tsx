@@ -1,29 +1,29 @@
+import { pageNameOf } from '@/features/auth/navigation-items';
 import { LOSS_ACCOUNTING_RULES_PATH, sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { PlantRulesSection } from '@/features/plant-policies/plant-rules-section';
-import { Section } from '@/features/ux-kit/page-layout';
 import { useScrollToHash } from '@/features/ux-kit/use-scroll-to-hash';
 import { CadenceCard } from './cadence/cadence-card';
 import { ConfigurationTabPage } from './configuration-tab-page';
 import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
-import { cadenceHelp, lossAccountingHelp } from './settings-help';
+
+/** Setting cards of label/value rows, side by side from 1024 px, the same height in a row (bento); stacked below. */
+const GRID_CLASS = 'grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-3';
 
 /**
- * Configuration › Loss accounting & valuation › Loss accounting rules (`/setup/loss-accounting`, owner 10 Dec 2026):
- * the plant's rules with sign-off, moved out of Plant settings. Loss accounting first (UI review 62.3: the card with
- * accounting weight, where a proposed version waits), the PLA cadence, then one card per plant rule (tolerance, SLA,
- * coverage gate, …). Each card has an id; an address anchor (`#plant-rule-coverage_gate`) scrolls to it.
+ * Configuration › Loss accounting & valuation › Loss accounting rules (`/setup/loss-accounting`, owner 14 Dec 2026):
+ * the entry's title and tabs top right, then the setting cards — loss accounting, the PLA cadence and one card per plant
+ * rule with sign-off — each label/value rows with "Propose change" at the end of its head. Each card has an id; an
+ * address anchor (`#plant-rule-coverage_gate`) scrolls to it.
  */
 export function LossAccountingRulesPage() {
   useScrollToHash();
   return (
-    <ConfigurationTabPage title={sectionNameOf(LOSS_ACCOUNTING_RULES_PATH)}>
-      <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp()} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
+    <ConfigurationTabPage title={pageNameOf(LOSS_ACCOUNTING_RULES_PATH)} tabName={sectionNameOf(LOSS_ACCOUNTING_RULES_PATH)}>
+      <div className={GRID_CLASS}>
         <LossAccountingCard />
-      </Section>
-      <Section framed id="pla-cadence" title="PLA cadence" help={cadenceHelp()} attributes={{ 'data-testid': 'plant-pla-cadence' }}>
         <CadenceCard />
-      </Section>
-      <PlantRulesSection />
+        <PlantRulesSection />
+      </div>
     </ConfigurationTabPage>
   );
 }

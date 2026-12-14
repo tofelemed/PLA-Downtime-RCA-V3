@@ -6,37 +6,32 @@ const APPROVAL: HelpSection = {
   text: 'Approving revalues the periods it covers: open periods are recalculated, approved periods get a change proposal to review, never an overwrite. Lost tonnes never change. A period without an approved rate shows its value as not valued, never zero.',
 };
 
-/** The Policy versions card (page 55 rulings 3, 6). */
+/** The Policy versions card's "?" (owner 14 Dec 2026: the hard rules only). */
 export function policiesHelp(): CardHelpContent {
   return {
     eyebrow: 'Valuation',
     title: 'About policy versions',
     sections: [
-      { heading: 'What it shows', text: 'Every valuation policy version of the plant, newest first, 20 per page. A row opens the version and its approval.' },
-      { heading: 'Default valuation view', text: 'One view at a time values the losses; views are never added together.' },
-      { heading: 'Reporting currency', text: 'Every valued loss is in USD, the only reporting currency; nothing is converted.' },
       {
         heading: 'In force',
-        text: 'Valuation uses the newest approved version whose start has passed, marked "In force". An approved version stays in use until the next approved version starts, where its Valid ends; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history.',
+        text: 'The newest approved version whose start has passed. It stays in use until the next approved version starts; a version that is not approved never replaces it.',
       },
-      { heading: 'Who changes them', text: 'Finance maintainers write a new version; a finance approver who did not write it approves it.' },
+      { heading: 'Valuation view', text: 'One view at a time values the losses; views are never added together. USD only, nothing is converted.' },
       APPROVAL,
     ],
   };
 }
 
-/** The Demand statuses card (page 55 ruling 8). */
+/** The Demand statuses card's "?" (owner 14 Dec 2026: the hard rule only). */
 export function demandHelp(): CardHelpContent {
   return {
     eyebrow: 'Valuation',
     title: 'About demand statuses',
     sections: [
       {
-        heading: 'What it decides',
+        heading: 'Rule',
         text: 'Lost output counts as a lost sale only where an approved status says the product was sold out; elsewhere the economic view shows the tonnes with no lost-sales value. Without any status it stays unvalued.',
       },
-      { heading: 'Who changes them', text: 'Finance maintainers draft a status; a finance approver other than the author approves it.' },
-      APPROVAL,
     ],
   };
 }

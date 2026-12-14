@@ -1,5 +1,6 @@
 import { useLossAccountingVersions } from '@/api/v2/queries/loss-accounting';
 import type { LossAccountingVersionView } from '@/api/v2/types/loss-accounting';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { effectiveFromText } from '@/features/ux-kit/format/built-in-default';
@@ -74,8 +75,8 @@ export function VersionRow({ version }: { version: LossAccountingVersionView }) 
   );
 }
 
-/** The plant's loss accounting versions, newest first, each framed by a rule (no boxes in the card). */
-export function LossAccountingVersions() {
+/** The plant's loss accounting versions, newest first, each framed by a rule (no boxes). */
+function LossAccountingVersions() {
   const versions = useLossAccountingVersions();
   const items = versions.data?.items ?? [];
   return (
@@ -90,5 +91,14 @@ export function LossAccountingVersions() {
         </div>
       )}
     </DataState>
+  );
+}
+
+/** "All versions" of loss accounting in a compact dialog (owner 14 Dec 2026), newest first. */
+export function LossAccountingVersionsDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <DialogShell open onOpenChange={(next) => !next && onClose()} size="md" title="Loss accounting versions" testId="loss-versions-dialog">
+      <LossAccountingVersions />
+    </DialogShell>
   );
 }

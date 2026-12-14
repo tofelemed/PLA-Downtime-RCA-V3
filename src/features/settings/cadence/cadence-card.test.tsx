@@ -38,12 +38,14 @@ describe('PLA cadence card (4.10b, F10)', () => {
     Object.assign(world, { caps: { canEditLossAccounting: false, canApproveLossAccounting: false, isSuperAdmin: false }, userId: 'user-reza', rows: [...EXT1_CADENCE_VIEWS], requested: [], decided: [] });
   });
 
-  it('a reader with neither capability sees the unit, its mode today and its timeline, without buttons', () => {
+  it('a reader with neither capability sees the unit, its mode today and its timeline; Propose change closed', () => {
     render(<CadenceCard />);
     expect(within(unitRow()).getByText('Extruder1')).toBeInTheDocument();
     expect(within(unitRow()).getByTestId('cadence-mode')).toHaveTextContent('Declared · per day');
     expect(within(unitRow()).getByTestId('cadence-timeline')).toHaveTextContent('Per shift from 1 Nov 2026 · per day 4 Nov 2026 · per shift from 5 Nov 2026 (Today: per day)');
-    expect(screen.queryByRole('button')).toBeNull();
+    // owner 14 Dec 2026: "Propose change" stays in the card head, closed with its reason; no decision buttons
+    expect(screen.getAllByRole('button').filter((button) => !button.hasAttribute('disabled')).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: PLA cadence']);
+    expect(screen.getByRole('button', { name: 'Change PLA cadence' })).toBeDisabled();
   });
 
   it('a writer (sara) sends exactly the DTO keys', async () => {

@@ -28,7 +28,7 @@ export function ToleranceFields({ form }: { form: FormBinding }) {
         <SwitchField form={form} name="allowUnaccountedClassification" label="Unexplained loss may be classified as unaccounted" />
         <NumberField form={form} name="unaccountedTargetPercent" label="Unaccounted target (% of the shortfall)" hint={`Reporting only. ${NONE_HINT}`} min={0} max={100} />
       </FormPart>
-      <FormPart title="Coding gates" hint="Share of stopped time that must be coded.">
+      <FormPart title="Coding gates (share of stopped time coded)">
         <ChoiceField form={form} name="submitGateMode" label="Shift submission" options={GATE_OPTIONS} />
         <NumberField form={form} name="submitGatePercent" label="Shift target (%)" min={0} max={100} />
         <ChoiceField form={form} name="dayGateMode" label="Day certification" options={GATE_OPTIONS} />

@@ -26,17 +26,18 @@ const show = (node: JSX.Element, path: string, route: string) =>
 const row = () => screen.getByRole('navigation', { name: 'Pages of this setup area' });
 const Where = () => <p data-testid="where">{`${useLocation().pathname}${useLocation().search}`}</p>;
 
-// SETUP_UX_FIXES Phase 3: Valuation has one link row (no shadcn tabs), also on its sub-pages
-describe('Valuation tab row', () => {
+// owner 14 Dec 2026: the entry's tabs top right in the header — Loss accounting rules · Valuation policy · Demand
+describe('Loss accounting & valuation tab row', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
     stubV2Fetch(() => undefined);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('the list page: Valuation policy · Demand as links (USD only: no Exchange rates), the ?tab= one highlighted', () => {
+  it('the list page: Loss accounting rules · Valuation policy · Demand as links in the header (USD only: no Exchange rates), the ?tab= one highlighted', () => {
     show(<FinancePage />, '/finance?tab=demand', '/finance');
-    expect(within(row()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Valuation policy', 'Demand']);
+    expect(row().closest('header')).not.toBeNull();
+    expect(within(row()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Loss accounting rules', 'Valuation policy', 'Demand']);
     expect(within(row()).getByRole('link', { current: 'page' })).toHaveTextContent('Demand');
     expect(screen.queryByTestId('tab-fx-rates')).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
@@ -62,9 +63,10 @@ describe('Valuation tab row', () => {
     expect((await screen.findByTestId('where')).textContent).toBe('/finance');
   });
 
-  it('a new policy version keeps the row, "Valuation policy" current; the header is the eyebrow and the title (page 55 ruling 12)', () => {
+  it('a new policy version is a sub page: "Loss accounting & valuation › New policy version", the parent clickable, no tab row', () => {
     show(<PolicyNewPage />, '/finance/policies/new', '/finance/policies/new');
-    expect(within(row()).getByRole('link', { current: 'page' })).toHaveTextContent('Valuation policy');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/finance?tab=policies');
+    expect(screen.queryByRole('navigation', { name: 'Pages of this setup area' })).toBeNull();
     expect(screen.queryByTestId('page-back')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'New policy version' })).toBeInTheDocument();
   });

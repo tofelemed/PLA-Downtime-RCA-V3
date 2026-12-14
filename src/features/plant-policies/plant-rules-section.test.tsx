@@ -50,6 +50,13 @@ const USERS = [{ id: 'sara-1', name: 'Sara' }, { id: 'reza-1', name: 'Reza' }, {
 /** Each "dt — dd" row of a fact list, as the card reads aloud. */
 const factLines = (root: HTMLElement) => [...root.querySelectorAll('dt')].map((dt) => `${dt.textContent} — ${dt.nextElementSibling?.textContent ?? ''}`);
 const card = (kind: PlantPolicyKind) => screen.getByTestId(`plant-rule-${kind}`);
+/** Owner 14 Dec 2026: a rule proposal is a step form — Rule → Effective from → Review → Send for approval. */
+const next = () => fireEvent.click(screen.getByTestId('policy-steps-next'));
+const send = () => {
+  next();
+  next();
+  fireEvent.click(screen.getByTestId('policy-steps-submit'));
+};
 
 describe('Plant settings: Plant rules (6.1c)', () => {
   let current: Record<PlantPolicyKind, PolicyCurrentView>;
@@ -133,7 +140,10 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     fireEvent.click(await within(card('month_close')).findByTestId('policy-new-version'));
     const sheet = await screen.findByRole('dialog');
     fireEvent.change(within(sheet).getByTestId('policy-quantitiesCloseWorkingDay'), { target: { value: '4' } });
-    fireEvent.click(within(sheet).getByTestId('policy-save'));
+    next();
+    next();
+    expect(within(screen.getByTestId('policy-review')).getByText('Quantities close', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Working day 4 · was Working day 3');
+    fireEvent.click(screen.getByTestId('policy-steps-submit'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url.pathname).toBe('/api/v2/month-close-policies');
@@ -149,6 +159,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     expect(await within(month).findByText('Version 2 — awaiting approval')).toBeInTheDocument();
     expect(within(month).getByTestId('policy-waiting')).toHaveTextContent('Waiting for a second person');
     expect(within(month).queryByTestId('policy-approve')).toBeNull();
+    expect(await screen.findByTestId('step-result-success')).toHaveTextContent('Version 2 sent for approval');
   });
 
   it('reza approves sara’s draft: the POST carries an Idempotency-Key and the card reads "Signed off"', async () => {
@@ -161,7 +172,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     expect(post?.url.pathname).toBe('/api/v2/policy-versions/mc-2/approve');
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
     await waitFor(() => expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Signed off'));
-    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-approver')).toHaveTextContent('Approved by Reza'));
+    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-approver')).toHaveTextContent('Reza'));
     expect(within(card('month_close')).queryByTestId('self-decision-badge')).toBeNull();
   });
 
@@ -175,25 +186,26 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       expect(await within(card('month_close')).findByText('Another version came into force after this draft was prepared. Draft again from it.')).toBeInTheDocument();
     });
 
-    it('omid (operator) sees the facts but no "New version"', async () => {
+    it('omid (operator) sees the facts; every "Propose change" is closed with its reason', async () => {
       actAs('operator', 'omid-1');
       renderSection();
       expect(await within(card('month_close')).findByTestId('policy-facts')).toBeInTheDocument();
       await waitFor(() => expect(screen.getAllByTestId('policy-facts')).toHaveLength(7));
-      expect(screen.queryByTestId('policy-new-version')).toBeNull();
+      for (const button of screen.getAllByTestId('policy-new-version')) expect(button).toBeDisabled();
     });
   });
 
   describe('per-kind roles', () => {
-    it('sara has no "New version" on OEE rules', async () => {
+    it('sara’s "Propose change" on OEE rules is closed with the writer roles', async () => {
       actAs('production_accountant', 'sara-1');
       renderSection();
       await within(card('oee_policy')).findByTestId('policy-facts');
-      expect(within(card('oee_policy')).queryByTestId('policy-new-version')).toBeNull();
-      expect(within(card('coverage_gate')).getByTestId('policy-new-version')).toBeInTheDocument();
+      expect(within(card('oee_policy')).getByTestId('policy-new-version')).toBeDisabled();
+      expect(within(card('oee_policy')).getByTestId('disabled-reason')).toHaveTextContent('Manager (approver)');
+      expect(within(card('coverage_gate')).getByTestId('policy-new-version')).toBeEnabled();
     });
 
-    it('Work reminders shows its timings; sara sees no "New version" there (writers: plant administrator and plant management)', async () => {
+    it('Work reminders shows its timings; sara’s "Propose change" there is closed (writers: plant administrator and plant management)', async () => {
       actAs('production_accountant', 'sara-1');
       renderSection();
       const facts = await within(card('work_reminders')).findByTestId('policy-facts');
@@ -201,7 +213,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       expect(lines).toMatch(/Long stop — after 2 h, escalate after 8 h/i);
       expect(lines).toMatch(/Uncoded stop — after 4 h, escalate after 24 h/i);
       expect(lines).toMatch(/Due soon — 2 days before the due date/i);
-      expect(within(card('work_reminders')).queryByTestId('policy-new-version')).toBeNull();
+      expect(within(card('work_reminders')).getByTestId('policy-new-version')).toBeDisabled();
     });
 
     it('reza drafts work reminders: the POST carries exactly the six timings; an escalation before its reminder is refused here', async () => {
@@ -210,12 +222,12 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       fireEvent.click(await within(card('work_reminders')).findByTestId('policy-new-version'));
       const sheet = await screen.findByRole('dialog');
       fireEvent.change(within(sheet).getByTestId('policy-longStopEscalateHours'), { target: { value: '2' } });
-      fireEvent.click(within(sheet).getByTestId('policy-save'));
+      next();
       expect(await within(sheet).findByText('Escalate after the first reminder')).toBeInTheDocument();
       expect(calls.some((c) => c.method === 'POST')).toBe(false);
       fireEvent.change(within(sheet).getByTestId('policy-longStopHours'), { target: { value: '3' } });
       fireEvent.change(within(sheet).getByTestId('policy-longStopEscalateHours'), { target: { value: '8' } });
-      fireEvent.click(within(sheet).getByTestId('policy-save'));
+      send();
       await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
       const post = calls.find((c) => c.method === 'POST');
       expect(post?.url.pathname).toBe('/api/v2/work-reminder-policies');
@@ -238,7 +250,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
         const view = renderSection();
         const rca = card('rca_policy');
         await within(rca).findByTestId('policy-facts');
-        expect(within(rca).getByTestId('policy-edit-link')).toHaveAttribute('href', '/events/rca-triggers');
+        expect(within(rca).getByTestId('policy-edit-link')).toHaveAttribute('href', '/master-data/rca/triggers');
         expect(within(rca).queryByTestId('policy-new-version')).toBeNull();
         view.unmount();
       }
@@ -259,7 +271,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       actAs('production_accountant', 'sara-1');
       renderSection();
       const line = await within(card('month_close')).findByTestId('policy-approver');
-      await waitFor(() => expect(line).toHaveTextContent('Approved by Admin'));
+      await waitFor(() => expect(line).toHaveTextContent('Admin'));
       expect(within(line).getByTestId('self-decision-badge')).toHaveTextContent('Self-approved (SuperAdmin)');
     });
   });
@@ -269,7 +281,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     actAs('production_accountant', 'sara-1');
     renderSection();
     const line = await within(card('month_close')).findByTestId('policy-approver');
-    expect(line).toHaveTextContent('Approved by System (migration)');
+    expect(line).toHaveTextContent('System (migration)');
     expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Built-in default');
   });
 
@@ -284,9 +296,9 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     actAs('manager_approver', 'reza-1');
     renderSection();
     const month = card('month_close');
-    expect(await within(month).findByTestId('policy-not-in-force')).toHaveTextContent('not configured. Approve the draft below to put it in force.');
+    expect(await within(month).findByTestId('policy-not-in-force')).toHaveAccessibleName(/not configured/);
     expect(within(month).getByTestId('policy-pending')).toHaveTextContent('Version 1 — awaiting approval');
-    expect(within(month).queryByTestId('policy-new-version')).toBeNull();
+    expect(within(month).getByTestId('policy-new-version')).toBeDisabled();
     fireEvent.click(within(month).getByTestId('policy-approve'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v2/policy-versions/mc-seed/approve')).toBe(true));
     await waitFor(() => expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Signed off'));
@@ -335,13 +347,13 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     actAs('production_accountant', 'sara-1');
     renderSection();
     const coverage = card('coverage_gate');
-    expect(await within(coverage).findByTestId('policy-not-in-force')).toHaveTextContent('New version starts a draft from the standard template; a second person approves it.');
-    expect(within(card('work_reminders')).queryByTestId('policy-new-version')).toBeNull();
+    expect(await within(coverage).findByTestId('policy-not-in-force')).toHaveAccessibleName(/not configured/);
+    expect(within(card('work_reminders')).getByTestId('policy-new-version')).toBeDisabled();
     fireEvent.click(within(coverage).getByTestId('policy-new-version'));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByTestId('policy-requiredCoveragePercent')).toHaveValue(100);
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
-    fireEvent.click(within(sheet).getByTestId('policy-save'));
+    send();
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url.pathname).toBe('/api/v2/coverage-gate-policies');

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Input } from '@/features/ux-kit/controls/input';
 import { Switch } from '@/components/ui/switch';
 import { Field } from '@/features/integration-console/components/field';
@@ -16,19 +15,22 @@ interface ControlProps {
   form: FormBinding;
   name: string;
   label: string;
-  hint?: ReactNode;
+  /** shown on hover of the label (owner 14 Dec 2026: no hint text under fields) */
+  hint?: string;
 }
 
 const idOf = (name: string) => `policy-${name}`;
+/** The label, its hint on hover. */
+const labelOf = (label: string, hint: string | undefined) => (hint ? <span title={hint}>{label}</span> : label);
 
 /** A number typed as text (Latin digits on the wire); blank where the field allows "none". */
 export function NumberField({ form, name, label, hint, min, max, step = 'any' }: ControlProps & { min?: number; max?: number; step?: string }) {
   const value = form.fields[name];
   return (
-    <Field id={idOf(name)} label={label} hint={hint} error={form.errors[name]}>
+    <Field id={idOf(name)} label={labelOf(label, hint)} error={form.errors[name]}>
       <Input
         id={idOf(name)}
-       
+        className="w-32"
         type="number"
         inputMode="decimal"
         min={min}
@@ -46,7 +48,7 @@ export function NumberField({ form, name, label, hint, min, max, step = 'any' }:
 export function ChoiceField({ form, name, label, hint, options }: ControlProps & { options: ReadonlyArray<{ value: string; label: string }> }) {
   const value = form.fields[name];
   return (
-    <Field id={idOf(name)} label={label} hint={hint} error={form.errors[name]}>
+    <Field id={idOf(name)} label={labelOf(label, hint)} error={form.errors[name]}>
       <NativeSelect id={idOf(name)} testId={idOf(name)} size="form" value={typeof value === 'string' ? value : ''} onChange={(next) => form.set(name, next)} options={options} />
     </Field>
   );

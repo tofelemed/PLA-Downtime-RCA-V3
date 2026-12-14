@@ -43,7 +43,7 @@ describe('master-data links by capability', () => {
   it.each([
     ['/setup/hierarchy', ['Organizations & plants', 'Plant settings', 'Plant hierarchy']],
     ['/setup/profiles', ['Calendars & crews', 'Profiles & rates']],
-    ['/finance', ['Loss accounting rules', 'Valuation']],
+    ['/finance', ['Loss accounting rules', 'Valuation policy', 'Demand']],
   ])('a super administrator on %s sees the tabs of its Configuration entry (10 Dec 2026)', (path, names) => {
     actAs('SuperAdmin');
     wrap(<MasterDataNav />, path);
@@ -65,6 +65,17 @@ describe('master-data links by capability', () => {
     ['/master-data/codes-rules/reason-codes/c1', 'Code libraries'],
   ])('on %s the row highlights %s', (path, name) => {
     actAs('master_data_admin');
+    wrap(<MasterDataNav />, path);
+    expect(current()).toBe(name);
+  });
+
+  // owner 14 Dec 2026: Valuation's two lists are two entry tabs, by address
+  it.each([
+    ['/finance', 'Valuation policy'],
+    ['/finance?tab=demand', 'Demand'],
+    ['/finance/policies/p1', 'Valuation policy'],
+  ])('on %s the Loss accounting & valuation row highlights %s', (path, name) => {
+    actAs('SuperAdmin');
     wrap(<MasterDataNav />, path);
     expect(current()).toBe(name);
   });

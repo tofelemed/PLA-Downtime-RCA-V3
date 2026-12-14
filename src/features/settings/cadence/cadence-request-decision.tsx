@@ -34,11 +34,11 @@ function Decide({ requestId }: { requestId: string }) {
           </Button>
         )}
         {rejecting ? (
-          <Button size="sm" variant="outline" disabled={decide.isPending || !reason.trim()} onClick={() => send('reject')}>
+          <Button size="sm" variant="secondary" disabled={decide.isPending || !reason.trim()} onClick={() => send('reject')}>
             Reject request
           </Button>
         ) : (
-          <Button size="sm" variant="outline" onClick={() => setRejecting(true)}>
+          <Button size="sm" variant="secondary" onClick={() => setRejecting(true)}>
             Reject…
           </Button>
         )}

@@ -51,6 +51,7 @@ function open(at: string) {
 
 const card = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section') as HTMLElement;
 const headOf = (section: HTMLElement) => within(section).getByTestId('section-head');
+const pageHeader = () => screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
 
 describe('page 55 — the layout items left out (owner D24)', () => {
   beforeEach(() => {
@@ -71,7 +72,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
 
   it('header: eyebrow and title only; the add button and the help in the Policy versions card head (F4, F25); no foot strip', async () => {
     open('/finance');
-    const header = (await screen.findByRole('heading', { level: 1, name: 'Valuation' })).closest('header') as HTMLElement;
+    const header = (await screen.findByRole('heading', { level: 1, name: 'Loss accounting & valuation' })).closest('header') as HTMLElement;
     expect(within(header).queryByTestId('recalculation-notice')).toBeNull();
     expect(within(header).queryByTestId('policy-new')).toBeNull();
     const head = headOf(await waitFor(() => card('Policy versions')));
@@ -82,16 +83,16 @@ describe('page 55 — the layout items left out (owner D24)', () => {
   });
 
   // UI review 51.4: "In force" takes the status badge's place on the version in force; others keep their status
-  it('policy columns (F6–F8): Version with the status badge, or "In force" in its place · Valid short · Default valuation view · "IRR and USD" · Author', async () => {
+  it('policy columns (owner 14 Dec 2026: one value per cell, no constant currency column): Version · Status ("In force" in its place) · Valid short · Default valuation view · Author', async () => {
     open('/finance');
     const rows = await screen.findAllByTestId('policy-row');
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Version', 'Valid', 'Default valuation view', 'Reporting currency', 'Author']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Version', 'Status', 'Valid', 'Default valuation view', 'Author']);
     const v2 = rows.find((r) => r.getAttribute('data-version') === '2')?.closest('tr') as HTMLElement;
     expect(within(v2).queryByTestId('policy-status')).toBeNull();
     expect(within(v2).getByTestId('in-force')).toHaveAttribute('data-state', 'approved');
     expect(v2).not.toHaveTextContent('Approved');
     expect(v2).toHaveTextContent('17 Oct 06:00 – open-ended');
-    expect(v2).toHaveTextContent('IRR and USD');
+    expect(v2).not.toHaveTextContent('IRR');
     const v1 = rows.find((r) => r.getAttribute('data-version') === '1')?.closest('tr') as HTMLElement;
     expect(v1).toHaveTextContent('From the start – 17 Oct 06:00');
     expect(v1).toHaveTextContent('System');
@@ -122,39 +123,40 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(screen.getAllByRole('columnheader')).toHaveLength(1);
   });
 
-  it('policy page (F12–F14): eyebrow and "Valuation policy"; the version band; the card with "In force" and three fact groups (no FX)', async () => {
+  it('policy page (owner 14 Dec 2026): "Loss accounting & valuation › Policy version 2", the dropdown and actions top right, three bento fact cards (no FX)', async () => {
     open('/finance/policies/pol-2');
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Valuation policy' });
-    expect(within(heading.closest('header') as HTMLElement).getByText('Configuration')).toBeInTheDocument();
-    const band = await screen.findByRole('group', { name: 'Valuation policy' });
-    await waitFor(() => expect((within(band).getByRole('combobox', { name: 'Version' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Version 2 · Approved'));
-    expect(within(band).getByRole('link', { name: /All policy versions/ })).toHaveAttribute('href', '/finance?tab=policies');
-    const version = card('Version 2');
-    expect(within(version).queryByTestId('policy-status')).toBeNull();
-    expect(within(version).getByTestId('in-force')).toHaveAttribute('data-tone', 'success');
-    expect(within(version).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Views and currency', 'Economic view', 'Record']);
+    await screen.findByRole('heading', { level: 1, name: 'Policy version 2' });
+    const header = pageHeader();
+    expect(within(header).getByTestId('page-parent')).toHaveAttribute('href', '/finance?tab=policies');
+    expect(within(header).getByTestId('page-parent')).toHaveTextContent('Loss accounting & valuation');
+    await waitFor(() => expect((within(header).getByRole('combobox', { name: 'Version' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Version 2 · Approved'));
+    expect(within(header).queryByTestId('policy-status')).toBeNull();
+    expect(within(header).getByTestId('in-force')).toHaveAttribute('data-tone', 'success');
+    expect(within(header).getByTestId('policy-copy')).toBeInTheDocument();
+    const version = screen.getByTestId('policy-detail');
+    expect(within(version).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Views and currency', 'Economic view', 'Record']);
     expect(version).toHaveTextContent('Default valuation view');
     expect(version).toHaveTextContent('18 Oct 2026 15:40 · Kamran');
-    expect(within(headOf(version)).getByTestId('policy-copy')).toBeInTheDocument();
   });
 
   it('policy approve (F16): the author sees "Approve…" disabled with the reason beside it', async () => {
     actAs('finance_approver', 'user-darya');
     open('/finance/policies/pol-3');
-    const version = (await screen.findByRole('heading', { level: 2, name: 'Version 3' })).closest('section') as HTMLElement;
-    expect(within(headOf(version)).getByTestId('policy-approve-start')).toBeDisabled();
-    expect(within(headOf(version)).getByText('You authored this: another approver must approve it (separation of duties).')).toBeInTheDocument();
+    await screen.findByRole('heading', { level: 1, name: 'Policy version 3' });
+    expect(within(pageHeader()).getByTestId('policy-approve-start')).toBeDisabled();
+    expect(within(pageHeader()).getByText('You authored this: another approver must approve it (separation of duties).')).toBeInTheDocument();
   });
 
-  it('policy form (F17): "New policy version"; the Details card with its titled parts; no framed group; 40 px selects', async () => {
+  it('policy form (owner 14 Dec 2026): "Loss accounting & valuation › New policy version"; a step form Valuation view · Economic view · Start · Review; 32 px selects', async () => {
     open('/finance/policies/new');
     expect(await screen.findByRole('heading', { level: 1, name: 'New policy version' })).toBeInTheDocument();
-    const details = await waitFor(() => card('Details'));
-    const parts = [...details.querySelectorAll('fieldset')].filter((f) => !f.parentElement?.closest('fieldset')).map((f) => f.querySelector('legend')?.textContent);
-    expect(parts).toEqual(['Valuation view', 'Economic view', 'Start', 'Notes']);
-    expect(details.querySelector('fieldset.rounded-md')).toBeNull();
-    for (const id of ['defaultBasis', 'timeBasisRule', 'demandRule']) expect(document.getElementById(id)).toHaveClass('h-8');
+    expect(within(pageHeader()).getByTestId('page-parent')).toHaveTextContent('Loss accounting & valuation');
+    const form = await screen.findByTestId('policy-steps');
+    for (const step of ['Valuation view', 'Economic view', 'Start', 'Review']) expect(within(form).getAllByText(step).length).toBeGreaterThan(0);
+    for (const id of ['defaultBasis', 'timeBasisRule']) expect(document.getElementById(id)).toHaveClass('h-8');
     expect(screen.getByLabelText('Default valuation view')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('policy-steps-next'));
+    expect(document.getElementById('demandRule')).toHaveClass('h-8');
   });
 });
 
@@ -186,7 +188,7 @@ describe('page 55 — fix round 5', () => {
 
   it('55.1: the policy page’s Record group reads the same end', async () => {
     open('/finance/policies/pol-1');
-    const version = await waitFor(() => card('Version 1'));
+    const version = await screen.findByTestId('policy-detail');
     expect(version).toHaveTextContent('From the start – 17 Oct 2026 06:00');
   });
 
@@ -200,11 +202,11 @@ describe('page 55 — fix round 5', () => {
     }
   });
 
-  it('55.7: below 640 px the one-control bands do not fold: the selector is in the band, with no summary button', async () => {
+  it('55.7: below 640 px the version dropdown stays in the header, with no summary button', async () => {
     narrow();
     open('/finance/policies/pol-1');
-    const policyBand = await screen.findByRole('group', { name: 'Valuation policy' });
-    await waitFor(() => expect(within(policyBand).getByRole('combobox', { name: 'Version' })).toBeInTheDocument());
+    await screen.findByRole('heading', { level: 1, name: 'Policy version 1' });
+    await waitFor(() => expect(within(pageHeader()).getByRole('combobox', { name: 'Version' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /^Version\s1$/ })).toBeNull();
   });
 });

@@ -9,6 +9,7 @@ import { TARGET_OPTIONS, type LossAccountingFormErrors, type LossAccountingFormV
 
 const MAX_TOLERANCE = 1_000_000;
 const PRODUCT_HINT = 'Product the declared figures are booked to when the unit runs several products and no plan covers the day';
+const TOLERANCE_HINT = 'How far target − actual may differ from the declared shortfall, in the event’s unit';
 
 export interface DeclaredFieldsProps {
   values: LossAccountingFormValues;
@@ -16,7 +17,7 @@ export interface DeclaredFieldsProps {
   set: <K extends keyof LossAccountingFormValues>(key: K, value: LossAccountingFormValues[K]) => void;
 }
 
-/** A declared plant's regime: target, accounting product, identity tolerance, stops cross-check (40 px). */
+/** A declared plant's regime: target, accounting product, identity tolerance, stops cross-check; field hints on hover (owner 14 Dec 2026). */
 export function DeclaredFields({ values, errors, set }: DeclaredFieldsProps) {
   const products = useProducts();
   const productOptions = flattenPages(products.data?.pages).map((product) => ({ value: product.id, label: codeNameLabel(product) }));
@@ -25,11 +26,11 @@ export function DeclaredFields({ values, errors, set }: DeclaredFieldsProps) {
       <Field id="loss-target" label="Target">
         <NativeSelect id="loss-target" testId="loss-target" size="form" value={values.targetSource} onChange={(v) => set('targetSource', v === 'plan' ? 'plan' : 'declared')} options={TARGET_OPTIONS} />
       </Field>
-      <Field id="loss-product" label="Accounting product" hint={PRODUCT_HINT}>
+      <Field id="loss-product" label={<span title={PRODUCT_HINT}>Accounting product</span>}>
         <NativeSelect id="loss-product" testId="loss-product" size="form" value={values.accountingProductId} onChange={(v) => set('accountingProductId', v)} options={productOptions} placeholder="None" />
       </Field>
-      <Field id="loss-tolerance" label="Identity tolerance (t)" error={errors.identityTolerance} hint="How far target − actual may differ from the declared shortfall, in the event's unit">
-        <Input id="loss-tolerance" type="number" min={0} max={MAX_TOLERANCE} step="any" value={values.identityTolerance} onChange={(e) => set('identityTolerance', e.target.value)} data-testid="loss-tolerance" />
+      <Field id="loss-tolerance" label={<span title={TOLERANCE_HINT}>Identity tolerance (t)</span>} error={errors.identityTolerance}>
+        <Input id="loss-tolerance" className="w-32" type="number" min={0} max={MAX_TOLERANCE} step="any" value={values.identityTolerance} onChange={(e) => set('identityTolerance', e.target.value)} data-testid="loss-tolerance" />
       </Field>
       <label className="flex min-h-10 items-center gap-2 text-sm">
         <Switch checked={values.stopsCrossCheck} onCheckedChange={(on) => set('stopsCrossCheck', on)} data-testid="loss-cross-check" />
