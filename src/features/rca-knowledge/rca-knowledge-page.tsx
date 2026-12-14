@@ -1,47 +1,32 @@
 import { Navigate } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
+import { pageNameOf } from '@/features/auth/navigation-items';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import { resolveView } from '@/features/pla-analytics/model/view-modes';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { applyFilterUpdate, useLatestSearchParams, type FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { EntriesCard, SharedCard } from './components/knowledge-cards';
-import { KnowledgeBand } from './components/knowledge-filters-bar';
-import { KnowledgeTable } from './components/knowledge-table';
-import { filtersFromParams, KNOWLEDGE_VIEWS, paramsFromFilters, type KnowledgeFilterState } from './model/knowledge-filters';
+import { KNOWLEDGE_VIEWS } from './model/knowledge-filters';
 
-/** Entries: the band and the entries card (page 24 rulings 3, 7). */
-function EntriesView() {
-  const [params, setParams] = useLatestSearchParams();
-  const filters = filtersFromParams(params);
-  // the filters are read from the latest address and only the keys a choice changes are written (filter race)
-  const setFilters = (next: FilterUpdate<KnowledgeFilterState>) =>
-    setParams((latest) => applyFilterUpdate(latest, filtersFromParams, paramsFromFilters, next), { replace: true });
-  return (
-    <>
-      <KnowledgeBand value={filters} onChange={setFilters} />
-      <EntriesCard>
-        <KnowledgeTable filters={filters} onClear={() => setParams({}, { replace: true })} />
-      </EntriesCard>
-    </>
-  );
-}
+const PATH = '/rca-knowledge-base';
 
 /**
- * The knowledge base (page 24): the header (eyebrow and title), the views row — what this plant learned, and what other
- * plants shared — then the view. The band shows on Entries only, because the other plants' lessons take no filter.
+ * The knowledge base (page 24; owner 14–15 Dec Reliability pattern): eyebrow "Reliability" and the menu name as title,
+ * the two views top right — what this plant learned, and what other plants shared — then the view's one card. No band
+ * and no tab row; the entries follow the header unit. Entries are written when an investigation closes, so the page has
+ * no "New entry".
  */
 function KnowledgeScreen() {
   const [params] = useLatestSearchParams();
   const legacy = params.get('entry');
-  if (legacy) return <Navigate to={`/rca-knowledge-base/${encodeURIComponent(legacy)}`} replace />;
+  if (legacy) return <Navigate to={`${PATH}/${encodeURIComponent(legacy)}`} replace />;
   const view = resolveView(KNOWLEDGE_VIEWS, params.get('view'));
   return (
     <Page width="wide">
-      <div className="space-y-5" data-testid="rca-knowledge-v2">
-        <PageHeader eyebrow="Asset reliability" title="Knowledge base" />
-        <ViewRow param="view" options={KNOWLEDGE_VIEWS} label="Knowledge base views" />
-        {view === 'shared' ? <SharedCard /> : <EntriesView />}
+      <div className="space-y-4" data-testid="rca-knowledge-v2">
+        <PageHeader eyebrow="Reliability" title={pageNameOf(PATH)} actions={<ViewRow param="view" options={KNOWLEDGE_VIEWS} label="Knowledge base views" />} />
+        {view === 'shared' ? <SharedCard /> : <EntriesCard />}
       </div>
     </Page>
   );

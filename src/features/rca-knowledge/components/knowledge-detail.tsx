@@ -1,13 +1,15 @@
 import { V2ApiError } from '@/api/v2/errors';
-import { useRcaKnowledgeEntry } from '@/api/v2/queries/rca-knowledge';
+import type { useRcaKnowledgeEntry } from '@/api/v2/queries/rca-knowledge';
 import type { RcaKnowledgeView } from '@/api/v2/types/rca-knowledge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { StatusIcon } from '@/lib/icons';
+import type { EntryCommands } from '../hooks/use-entry-commands';
 import { useKnowledgePermissions } from '../use-knowledge-permissions';
+import { InvestigationCard } from './entry-facts';
 import { LessonCard } from './lesson-card';
-import { PublicationCard } from './publication-card';
 import { QualityCard } from './quality-card';
 import { VotesCard } from './votes-card';
 
@@ -23,30 +25,39 @@ function NotFound() {
 }
 
 /**
- * The entry in two columns from 1024 px (page 25 ruling 4): the lesson on the left; whether to trust it and what to do
- * with it on the right (publication, record quality, votes). One column below, in that order.
+ * The entry as bento cards in two columns from 1024 px (owner 14 Dec): what was learned (Lesson, then the votes) on the
+ * left; where it comes from and how complete it is (Investigation, Record quality) on the right. One column below.
  */
-function EntryBody({ entry }: { entry: RcaKnowledgeView }) {
+function EntryBody({ entry, commands }: { entry: RcaKnowledgeView; commands: EntryCommands }) {
   const { canVote } = useKnowledgePermissions();
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" data-testid="knowledge-detail">
-      <LessonCard entry={entry} />
-      <div className="grid min-w-0 gap-5">
-        <PublicationCard entry={entry} />
+    <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="knowledge-detail">
+      <div className="grid min-w-0 gap-4">
+        <LessonCard entry={entry} />
+        <VotesCard entry={entry} vote={commands.vote} canVote={canVote} />
+      </div>
+      <div className="grid min-w-0 gap-4">
+        <InvestigationCard entry={entry} />
         <QualityCard entry={entry} />
-        {canVote && <VotesCard entry={entry} />}
       </div>
     </div>
   );
 }
 
-/** One knowledge entry as the server describes it (case, names, actions, votes, quality). */
-export function KnowledgeDetail({ id }: { id: string }) {
-  const entry = useRcaKnowledgeEntry(id);
+export interface KnowledgeDetailProps {
+  entry: ReturnType<typeof useRcaKnowledgeEntry>;
+  commands: EntryCommands;
+}
+
+/** One knowledge entry as the server describes it; a refused command shows once above the cards. */
+export function KnowledgeDetail({ entry, commands }: KnowledgeDetailProps) {
   if (entry.error instanceof V2ApiError && entry.error.status === 404) return <NotFound />;
   return (
     <DataState state={dataStateOf(entry)} error={entry.error} onRetry={() => entry.refetch()}>
-      {entry.data && <EntryBody entry={entry.data} />}
+      <div className="space-y-4">
+        {commands.error ? <FriendlyErrorAlert error={commands.error} /> : null}
+        {entry.data && <EntryBody entry={entry.data} commands={commands} />}
+      </div>
     </DataState>
   );
 }

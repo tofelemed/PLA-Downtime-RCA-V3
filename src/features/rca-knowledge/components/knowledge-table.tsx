@@ -30,13 +30,19 @@ function usePrefetchEntry() {
   );
 }
 
-/** The empty list says its cause once (page 24 ruling 14): nothing written yet, or nothing matching the filters. */
+/**
+ * The empty list says its cause once (page 24 ruling 14): nothing written yet (in the header unit), or nothing matching
+ * the card's filters, which "Clear filters" (grey) empties; the header unit is not the card's to clear.
+ */
 function emptyOf(filters: KnowledgeFilterState, clear: () => void): DataTableEmpty {
-  if (!hasAnyFilter(filters)) return { text: 'No knowledge entry yet: entries are written when an investigation closes.' };
+  const cardFilters = { ...filters, unitId: ALL };
+  if (!hasAnyFilter(cardFilters)) {
+    return { text: filters.unitId === ALL ? 'No knowledge entry yet: entries are written when an investigation closes.' : 'No knowledge entry for this unit yet.' };
+  }
   return {
     text: 'No entry matches these filters.',
     action: (
-      <Button variant="outline" size="sm" onClick={clear}>
+      <Button variant="secondary" size="sm" onClick={clear}>
         Clear filters
       </Button>
     ),
@@ -44,6 +50,7 @@ function emptyOf(filters: KnowledgeFilterState, clear: () => void): DataTableEmp
 }
 
 export interface KnowledgeTableProps {
+  /** the card's filters with the header unit laid on (`unitId`) */
   filters: KnowledgeFilterState;
   onClear: () => void;
 }

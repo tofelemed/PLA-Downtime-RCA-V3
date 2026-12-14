@@ -10,31 +10,22 @@ function wordsOf(content: CardHelpContent): string {
     .join(' ');
 }
 
-describe('page 24: knowledge base help (ruling 7)', () => {
-  it('the entries help has its parts in order, the old ⓘ text word for word and its title', () => {
+describe('page 24: knowledge base "?" (owner 14 Dec: data basis and rules only)', () => {
+  it('the entries "?" holds the data basis, the lesson status and the record quality formula', () => {
     const help = entriesHelp();
     expect(help.title).toBe('About knowledge entries');
     expect(help.eyebrow).toBe('Knowledge base');
-    expect(help.sections.map((section) => section.heading)).toEqual(['What it shows', 'Columns', 'Lesson status', 'Filters', 'When the list is empty', 'Export']);
-    expect(wordsOf(help)).toContain(
-      'Learning from closed investigations of this plant. Entries are written when an investigation closes; a reliability engineer or manager publishes them.',
-    );
+    expect(help.sections.map((section) => section.heading)).toEqual(['Data basis', 'Lesson status', 'Record quality']);
+    expect(wordsOf(help)).toContain('An entry is written, unpublished, when an investigation of this plant closes');
+    expect(wordsOf(help)).toContain('root cause written 30 + problem statement 15');
   });
 
-  it('the reason code filter says it matches a linked event coded with that reason', () => {
-    const filters = entriesHelp().sections.find((section) => section.heading === 'Filters');
-    const reason = filters?.terms?.find((term) => term.term === 'Reason code');
-    expect(String(reason?.text)).toContain('links an event coded with that reason');
-  });
-
-  it('the shared help has its parts in order and the old ⓘ text word for word', () => {
+  it('the shared "?" holds the data basis and the lesson status', () => {
     const help = sharedHelp();
     expect(help.title).toBe('About lessons from other plants');
     expect(help.eyebrow).toBe('Knowledge base');
-    expect(help.sections.map((section) => section.heading)).toEqual(['What it shows', 'What is shared', 'Lesson status']);
-    expect(wordsOf(help)).toContain(
-      'Lessons other plants of your organization shared. Check the fit (process, operating envelope, design) and use your own change control before copying a change.',
-    );
+    expect(help.sections.map((section) => section.heading)).toEqual(['Data basis', 'Lesson status']);
+    expect(wordsOf(help)).toContain('People, assets, investigations and events stay with that plant.');
   });
 
   it('no code words in either help', () => {

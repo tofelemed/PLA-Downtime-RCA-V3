@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSimilarKnowledge } from '@/api/v2/queries/rca-knowledge';
+import type { RcaKnowledgeSimilarView } from '@/api/v2/types/rca-knowledge';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { MATCH_LABELS } from './model/knowledge-filters';
 import { LessonStatusBadge } from './components/lesson-status-badge';
-import { QualityBadge } from './components/quality-score';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { QualityScore } from './components/quality-score';
 
 export interface SimilarKnowledgePanelProps {
   eventId: string;
@@ -22,6 +22,8 @@ export interface SimilarKnowledgePanelProps {
 }
 
 const NAME = 'Similar past investigations';
+/** the title is the row's keyboard path (`rowsHaveLink`); it reads as the row's text, no link colour (owner rows rule) */
+const TITLE_LINK = 'rounded-sm text-foreground no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The event page keeps its own heading and region; page 20's card supplies both. */
 function Frame({ headingHidden, children }: { headingHidden: boolean; children: ReactNode }) {
@@ -34,11 +36,37 @@ function Frame({ headingHidden, children }: { headingHidden: boolean; children: 
   );
 }
 
+/** What matched, in words ("Same asset, same reason"): one value, never the server's codes. */
+function matchedText(item: RcaKnowledgeSimilarView): string {
+  const words = item.matchedOn.map((match) => MATCH_LABELS[match] ?? 'similar entry').join(', ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function columnsOf(showLesson: boolean): DataTableColumn<RcaKnowledgeSimilarView>[] {
+  const columns: Array<DataTableColumn<RcaKnowledgeSimilarView> | null> = [
+    {
+      id: 'title',
+      header: 'Entry',
+      cell: (item) => (
+        <Link className={TITLE_LINK} to={`/rca-knowledge-base/${item.id}`}>
+          {item.title}
+        </Link>
+      ),
+    },
+    { id: 'matched', header: 'Matched on', cell: matchedText },
+    showLesson ? { id: 'lesson', header: 'Lesson', cell: (item) => <LessonStatusBadge status={item.lessonStatus} />, nowrap: true } : null,
+    { id: 'quality', header: 'Record quality', cell: (item) => <QualityScore score={item.qualityScore} />, align: 'right', nowrap: true },
+  ];
+  return columns.filter((column): column is DataTableColumn<RcaKnowledgeSimilarView> => column !== null);
+}
+
 /**
- * "Similar past RCAs" of an event (owner decision 2026-10-12): knowledge entries the server ranks by the
- * event's asset, reason code and unit. Shown in the event detail (RCA is v2 for every plant) and on New investigation.
+ * "Similar past investigations" of an event (owner decision 2026-10-12): knowledge entries the server ranks by the
+ * event's asset, reason code and unit, on the shared table (one value per cell; the whole row opens the entry). Shown in
+ * the event page's Investigation dialog and in Start investigation.
  */
 export function SimilarKnowledgePanel({ eventId, headingHidden = false, emptyText, showLesson = false, quietEmpty = false }: SimilarKnowledgePanelProps) {
+  const navigate = useNavigate();
   const similar = useSimilarKnowledge(eventId);
   const items = similar.data ?? [];
   const state = dataStateOf(similar, { isEmpty: items.length === 0 });
@@ -53,21 +81,16 @@ export function SimilarKnowledgePanel({ eventId, headingHidden = false, emptyTex
     <Frame headingHidden={headingHidden}>
       {/* the own empty words only for an empty result: an error keeps its own message and Retry */}
       <DataState state={state} error={similar.error} onRetry={() => similar.refetch()} detail={state === 'empty' ? emptyText : undefined}>
-        <ul className="space-y-1 text-sm">
-          {items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center gap-1">
-              <Link className={LINK_CLASS} to={`/rca-knowledge-base/${item.id}`}>
-                {item.title}
-              </Link>
-              {item.matchedOn.map((match) => (
-                // what matched is a classification (R-1): the neutral badge (page 30 ruling 18; page 20 too)
-                <StatusBadge key={match} tone="neutral">{MATCH_LABELS[match] ?? match}</StatusBadge>
-              ))}
-              {showLesson && <LessonStatusBadge status={item.lessonStatus} />}
-              <QualityBadge score={item.qualityScore} />
-            </li>
-          ))}
-        </ul>
+        <DataTable
+          caption={NAME}
+          columns={columnsOf(showLesson)}
+          rows={items}
+          getRowKey={(item) => item.id}
+          pager="none"
+          density="compact"
+          onRowClick={(item) => navigate(`/rca-knowledge-base/${item.id}`)}
+          rowsHaveLink
+        />
       </DataState>
     </Frame>
   );

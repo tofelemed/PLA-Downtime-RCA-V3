@@ -47,12 +47,15 @@ export function toKnowledgeQuery(state: KnowledgeFilterState, q: string): RcaKno
 
 const choice = (value: string | null) => (value && value !== ALL ? value : ALL);
 
-/** Filters kept in the URL (`?q=&unitId=&assetId=&reasonCodeId=&published=`), so Back and links keep them. */
+/**
+ * Filters kept in the URL (`?q=&assetId=&reasonCodeId=&published=`), so Back and links keep them. The unit is the
+ * header's (owner P03 D3, as RCA analysis): an old `?unitId=` is not read, and the page lays the header unit on top.
+ */
 export function filtersFromParams(params: URLSearchParams): KnowledgeFilterState {
   const published = params.get('published');
   return {
     text: params.get('q') ?? '',
-    unitId: choice(params.get('unitId')),
+    unitId: ALL,
     assetId: choice(params.get('assetId')),
     reasonCodeId: choice(params.get('reasonCodeId')),
     published: published === 'published' || published === 'unpublished' ? published : ALL,
@@ -62,12 +65,22 @@ export function filtersFromParams(params: URLSearchParams): KnowledgeFilterState
 export function paramsFromFilters(state: KnowledgeFilterState): Record<string, string> {
   const entries: Array<[string, string]> = [
     ['q', state.text.trim()],
-    ['unitId', state.unitId],
     ['assetId', state.assetId],
     ['reasonCodeId', state.reasonCodeId],
     ['published', state.published],
   ];
   return Object.fromEntries(entries.filter(([, value]) => value !== '' && value !== ALL));
+}
+
+/**
+ * The header unit laid on the URL's filters (page 24 ruling 4): an asset known to belong to another unit is not applied;
+ * one whose unit is not known yet (the directory still loading) is kept, so the list is not read twice.
+ */
+export function withHeaderUnit(state: KnowledgeFilterState, unitId: string | null, assetUnitOf: (assetId: string) => string | undefined): KnowledgeFilterState {
+  const unit = unitId ?? ALL;
+  const assetUnit = state.assetId === ALL ? undefined : assetUnitOf(state.assetId);
+  const keepAsset = unit === ALL || assetUnit === undefined || assetUnit === unit;
+  return { ...state, unitId: unit, assetId: keepAsset ? state.assetId : ALL };
 }
 
 /** Another unit (page 24 ruling 4): an asset that does not belong to it is cleared; every unit keeps the asset. */

@@ -15,14 +15,15 @@ import { useKnowledgeDay } from '../use-knowledge-day';
 const OPTION_LIMIT = 100;
 
 /**
- * The entry field's choices (page 25 ruling 2): the 100 newest entries of the list it was opened from, read once the
- * field is first used (focus or press, like the plan selector), each "<title> · <closed day>" so similar titles differ.
+ * The entry field's choices (page 25 ruling 2): the 100 newest entries of the list it was opened from, in the header
+ * unit, read once the field is first used (focus or press, like the plan selector), each "<title> · <closed day>" so
+ * similar titles differ.
  */
-export function useEntryOptions(knowledgeSearch: string | undefined): { options: ObjectSearchOption[]; load: () => void } {
+export function useEntryOptions(knowledgeSearch: string | undefined, unitId: string | null): { options: ObjectSearchOption[]; load: () => void } {
   const tenantId = useV2TenantId();
   const day = useKnowledgeDay();
   const [wanted, setWanted] = useState(false);
-  const query: QueryParams = { ...listFiltersOf(knowledgeSearch), limit: OPTION_LIMIT };
+  const query: QueryParams = { ...listFiltersOf(knowledgeSearch), ...(unitId ? { unitId } : {}), limit: OPTION_LIMIT };
   const read = useQuery({
     queryKey: v2Keys.list(tenantId ?? '-', 'rca-knowledge', { filters: { entryOptions: true, ...query } }),
     enabled: Boolean(tenantId) && wanted,

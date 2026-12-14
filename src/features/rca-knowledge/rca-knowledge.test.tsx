@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaKnowledgeSimilarView, RcaKnowledgeView } from '@/api/v2/types/rca-knowledge';
 import { actAs } from '@/test/acting-user';
@@ -12,7 +12,15 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { RcaKnowledgePage } = await import('./rca-knowledge-page');
-const { KnowledgeDetail } = await import('./components/knowledge-detail');
+const { KnowledgeEntryPage } = await import('./knowledge-entry-page');
+
+/** The entry page at `/rca-knowledge-base/k1` (its commands sit in the header, the cards below). */
+const ENTRY_PAGE = (
+  <Routes>
+    <Route path="/rca-knowledge-base/:entryId" element={<KnowledgeEntryPage />} />
+  </Routes>
+);
+const ENTRY_PATH = '/rca-knowledge-base/k1';
 const { SimilarKnowledgePanel } = await import('./similar-knowledge-panel');
 
 interface Call {
@@ -109,20 +117,20 @@ describe('RCA knowledge base v2 screen', () => {
     await waitFor(() => expect(knowledgeCalls().some((call) => call.url.searchParams.get('q') === 'coupling')).toBe(true));
   });
 
-  it('page 24: no paragraph on the page; one Knowledge entries card with its help, the views row, the band of unlabelled fields', async () => {
+  it('page 24: no paragraph on the page; one Knowledge entries card with its help and its filters and Export CSV in its head', async () => {
     reply = (call) => json(200, list(call.url.pathname === '/api/v2/rca-knowledge' ? [ENTRY] : []));
     wrap(<RcaKnowledgePage />);
     expect(await screen.findByText('Extruder coupling failures')).toBeTruthy();
     expect(screen.queryByText(/Learning from closed investigations/)).toBeNull();
     expect(screen.queryByText(/Check the fit/)).toBeNull();
-    const band = screen.getByRole('group', { name: 'Knowledge base filters' });
-    expect(within(band).getByRole('button', { name: /Export CSV/ })).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Knowledge entries' });
     expect(card.className).toContain('bg-card');
+    const filters = within(card).getByRole('group', { name: 'Knowledge base filters' });
+    expect(within(card).getByRole('button', { name: /Export CSV/ })).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'About this card: Knowledge entries' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'From other plants' })).toBeInTheDocument();
-    expect(screen.getByTestId('knowledge-filters')).toBe(band);
-    for (const name of ['Unit', 'Asset', 'Reason code', 'State']) expect(within(band).getByRole('combobox', { name }).className).toContain('h-8');
+    expect(screen.getByTestId('knowledge-filters')).toBe(filters);
+    for (const name of ['Asset', 'Reason code', 'State']) expect(within(filters).getByRole('combobox', { name })).toBeInTheDocument();
   });
 
   it('page 24: an empty list without filters says no entry is written yet (not "No data for these dates")', async () => {
@@ -139,7 +147,7 @@ describe('RCA knowledge base v2 screen', () => {
       return entryOr(call);
     };
     actAs('reliability_engineer');
-    wrap(<KnowledgeDetail id="k1" />);
+    wrap(ENTRY_PAGE, ENTRY_PATH);
     expect((await screen.findByTestId('quality-breakdown')).textContent).toContain('30 / 30');
     expect(screen.queryByRole('button', { name: 'Quality' })).toBeNull();
     expect(screen.queryByText('How the server scored this entry.')).toBeNull();
@@ -162,7 +170,7 @@ describe('RCA knowledge base v2 screen', () => {
       return call.url.pathname === '/api/v2/rca-knowledge/k1' ? json(200, published) : json(200, list([]));
     };
     actAs('manager_approver');
-    wrap(<KnowledgeDetail id="k1" />);
+    wrap(ENTRY_PAGE, ENTRY_PATH);
     expect((await screen.findByTestId('knowledge-lesson-status')).textContent).toBe('Verified practice');
     fireEvent.click(screen.getByTestId('knowledge-share'));
     await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/share'))).toBe(true));
@@ -174,8 +182,8 @@ describe('RCA knowledge base v2 screen', () => {
   it('CA9: an unpublished lesson cannot be shared yet', async () => {
     reply = entryOr;
     actAs('manager_approver');
-    wrap(<KnowledgeDetail id="k1" />);
-    expect((await screen.findByTestId('knowledge-share')).getAttribute('aria-disabled')).toBe('true');
+    wrap(ENTRY_PAGE, ENTRY_PATH);
+    expect(((await screen.findByTestId('knowledge-share')) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('Publish the entry first: only published entries can be shared.')).toBeTruthy();
   });
 
@@ -186,37 +194,39 @@ describe('RCA knowledge base v2 screen', () => {
     };
     reply = (call) => (call.url.pathname.endsWith('/shared') ? json(200, list([lesson])) : json(200, list([])));
     wrap(<RcaKnowledgePage />, '/rca-knowledge-base?view=shared');
-    const item = await screen.findByTestId('shared-lesson');
-    expect(item.textContent).toContain('Plant B');
-    expect(item.textContent).toContain('Caution: not effective');
-    expect(item.textContent).toContain('Wrong elastomer');
+    const row = (await screen.findByText('Seal material trial failed')).closest('tr') as HTMLElement;
+    expect(row.textContent).toContain('Plant B');
+    expect(row.textContent).toContain('Caution: not effective');
+    fireEvent.click(row);
+    expect((await screen.findByTestId('shared-lesson')).textContent).toContain('Wrong elastomer');
   });
 
-  it('hides publish for an engineer and every write for a viewer', async () => {
+  it('blocks publish for an engineer (reason on hover) and every write for a viewer', async () => {
     reply = entryOr;
     actAs('Engineer');
-    const first = wrap(<KnowledgeDetail id="k1" />);
+    const first = wrap(ENTRY_PAGE, ENTRY_PATH);
     expect(await screen.findByTestId('knowledge-detail')).toBeTruthy();
-    expect(screen.queryByTestId('knowledge-publish')).toBeNull();
+    expect((screen.getByTestId('knowledge-publish') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole('button', { name: /^Helpful/ })).toBeTruthy();
-    expect(screen.getByText('Reliability engineers and manager approvers publish entries; manager approvers share them with other plants.')).toBeTruthy();
+    expect(screen.getByText('Only reliability engineers and manager approvers publish entries.')).toBeTruthy();
     first.unmount();
     actAs('viewer');
-    wrap(<KnowledgeDetail id="k1" />);
+    wrap(ENTRY_PAGE, ENTRY_PATH);
     expect(await screen.findByTestId('knowledge-detail')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Helpful/ })).toBeNull();
-    expect(screen.queryByTestId('knowledge-publish')).toBeNull();
-    expect(screen.getByTestId('read-only-hint')).toBeTruthy();
+    expect((screen.getByTestId('knowledge-publish') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('knowledge-share') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('lists similar past RCAs of an event with what matched', async () => {
+  it('lists similar past RCAs of an event on the shared table, what matched in words, the whole row opening the entry', async () => {
     const similar: RcaKnowledgeSimilarView = { ...ENTRY, matchedOn: ['asset', 'reason'], relevance: 5 };
     reply = () => json(200, [similar]);
     wrap(<SimilarKnowledgePanel eventId="e1" />);
     const link = await screen.findByRole('link', { name: 'Extruder coupling failures' });
     expect(link.getAttribute('href')).toBe('/rca-knowledge-base/k1');
-    // page 30 ruling 18: what matched is a classification, the neutral status badge
-    expect(screen.getByText('same asset').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
+    // one value per cell: what matched in words, no codes
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Entry', 'Matched on', 'Record quality']);
+    expect(screen.getByText('Same asset, same reason').tagName).toBe('TD');
     expect(calls[0].url.pathname).toBe('/api/v2/rca-knowledge/similar');
     expect(calls[0].url.searchParams.get('eventId')).toBe('e1');
     // the default (the event page) keeps its own heading and region, and shows no lesson badge
@@ -233,7 +243,8 @@ describe('RCA knowledge base v2 screen', () => {
     expect(screen.queryByRole('heading', { name: 'Similar past investigations' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Similar past investigations' })).toBeNull();
     expect(screen.getByTestId('knowledge-lesson-status')).toHaveTextContent('Verified practice');
-    expect(screen.getByTestId('quality-score')).toHaveAttribute('data-tone', 'neutral');
+    expect(screen.getByTestId('quality-score')).toHaveTextContent('77 / 100');
+    expect(screen.getByTestId('quality-score')).not.toHaveAttribute('data-tone');
     unmount();
     reply = () => json(200, []);
     wrap(<SimilarKnowledgePanel eventId="e2" headingHidden emptyText="No similar past investigation found." />);
