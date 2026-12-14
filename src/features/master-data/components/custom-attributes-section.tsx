@@ -3,25 +3,19 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { Section } from '@/features/ux-kit/page-layout';
-import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { useToast } from '@/hooks/use-toast';
 import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
 import { ActionIcon } from '@/lib/icons';
 import type { AttributeDefinitionView } from '@/api/v2/types/administration';
 import { useCustomAttributes, useSetCustomAttribute, type AttributeRecordType, type AttributeRow } from '../api/use-custom-attributes';
 import { AttributeValueDialog } from './attribute-value-dialog';
-import { customAttributesHelp } from './record-extras-help';
 
 export interface CustomAttributesSectionProps {
   entityType: AttributeRecordType;
   entityId: string;
   canWrite: boolean;
-  /** opt-in: the card folds, closed (the asset page when the card has rows); framed and open by default (page 46 ruling 9) */
+  /** opt-in: the card folds, closed; framed and open by default (page 46 ruling 9) */
   collapsible?: boolean;
-  /** the record page's own name, read above the help's title ("Production unit") */
-  helpEyebrow?: string;
-  /** opt-in: the record page's own help instead of the shared one (the asset page, page 47 ruling 14) */
-  help?: CardHelpContent;
 }
 
 function useDisplayValue() {
@@ -79,10 +73,10 @@ function AttributesBody({ entityType, attributes, columns }: AttributesBodyProps
 
 /**
  * Plant-defined extra fields of a unit or asset (custom attributes): their values, editable by master-data
- * writers one at a time, in a framed card with its help (page 46). Which attributes exist is managed with the
- * attribute definitions.
+ * writers one at a time (the row's small edit button opens a one-field dialog), in a framed card. Which attributes exist
+ * is managed with the attribute definitions.
  */
-export function CustomAttributesSection({ entityType, entityId, canWrite, collapsible = false, helpEyebrow, help }: CustomAttributesSectionProps) {
+export function CustomAttributesSection({ entityType, entityId, canWrite, collapsible = false }: CustomAttributesSectionProps) {
   const { toast } = useToast();
   const attributes = useCustomAttributes(entityType, entityId);
   const setValue = useSetCustomAttribute(entityType, entityId);
@@ -99,7 +93,6 @@ export function CustomAttributesSection({ entityType, entityId, canWrite, collap
       title="Custom attributes"
       collapsible={collapsible}
       defaultOpen={collapsible ? false : undefined}
-      help={help ?? customAttributesHelp(entityType, helpEyebrow)}
     >
       <AttributesBody entityType={entityType} attributes={attributes} columns={columns} />
       {editing && (

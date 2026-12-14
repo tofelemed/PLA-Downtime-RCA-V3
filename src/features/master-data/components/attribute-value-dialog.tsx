@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
-import { focusFirstFieldOf } from '@/features/ux-kit/focus-first-field';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import type { AttributeDefinitionView as CustomAttributeDefinition } from '@/api/v2/types/administration';
 
@@ -53,8 +51,8 @@ function ValueInput({ definition, value, onChange }: { definition: CustomAttribu
       <Label htmlFor={id}>{definition.displayName}</Label>
       <Input
         id={id}
-       
         value={value}
+        title={definition.description ?? undefined}
         inputMode={definition.dataType === 'number' ? 'decimal' : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -62,32 +60,28 @@ function ValueInput({ definition, value, onChange }: { definition: CustomAttribu
   );
 }
 
-/** Edit one custom attribute value of a unit or asset (a short dialog: one field). */
+/** Edit one custom attribute value of a unit or asset: the shared dialog shell (P01 D6), one field; the attribute's meaning on hover. */
 export function AttributeValueDialog({ definition, value, saving, onSave, onClose }: AttributeValueDialogProps) {
   const [draft, setDraft] = useState(value);
   const invalidNumber = definition.dataType === 'number' && draft.trim() !== '' && Number.isNaN(Number(draft));
   const missing = definition.isRequired && draft.trim() === '';
+  const footer = (
+    <>
+      <Button variant="secondary" onClick={onClose}>
+        Cancel
+      </Button>
+      <Button disabled={saving || invalidNumber || missing} onClick={() => void onSave(draft).then(onClose, () => undefined)}>
+        Save
+      </Button>
+    </>
+  );
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[420px]" aria-describedby={undefined} onOpenAutoFocus={focusFirstFieldOf}>
-        <DialogHeader>
-          <div className="flex items-center gap-1.5">
-            <DialogTitle>Edit {definition.displayName}</DialogTitle>
-            {definition.description && <KpiInfo label={definition.displayName} text={definition.description} />}
-          </div>
-        </DialogHeader>
+    <DialogShell open onOpenChange={(open) => !open && onClose()} title={`Edit ${definition.displayName}`} footer={footer} testId="attribute-value-dialog">
+      <div className="space-y-2">
         <ValueInput definition={definition} value={draft} onChange={setDraft} />
         {invalidNumber && <p className="text-sm text-destructive">Enter a number.</p>}
         {missing && <p className="text-sm text-destructive">This attribute is required.</p>}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button disabled={saving || invalidNumber || missing} onClick={() => void onSave(draft).then(onClose, () => undefined)}>
-            Save
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </DialogShell>
   );
 }

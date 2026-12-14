@@ -3,30 +3,24 @@ import { useSites } from '@/api/v2/queries/reference-data';
 import { Button } from '@/features/ux-kit/controls/button';
 import { UNIT_STATUS_FILTER_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
 import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { ActionIcon } from '@/lib/icons';
 import type { MasterUnitView } from '../api/master-data-types';
 import { UNITS } from '../api/record-resource';
 import { useRecordPage } from '../api/use-record-queries';
-import { ListBand } from '../components/list-band';
-import { MasterDataLayout } from '../components/master-data-layout';
 import { listQueryOf, useListFilters } from '../hooks/use-list-filters';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
+import { ListFilterFields } from '../plant-equipment/list-filters';
+import { PlantEquipmentPage } from '../plant-equipment/plant-equipment-page';
 import { UnitTable } from './unit-table';
-import { unitsHelp } from './units-help';
 
-/** The units list's status words and the wider Status field they need (page 45 ruling 3). */
-const UNIT_STATUS = { labels: UNIT_STATUS_FILTER_LABELS, widthClass: 'sm:w-56' };
-
-/** "Add unit" (primary, code writers) or the read-only note, before the card's help (ruling 4). */
-function CardAction({ canWrite }: { canWrite: boolean }) {
-  if (!canWrite) return <ReadOnlyHint readOnly />;
+/** "New unit" top right (primary, master-data writers). */
+function NewUnit() {
   return (
-    <Button asChild size="sm">
+    <Button asChild>
       <Link to="/master-data/units/new">
         <ActionIcon.add aria-hidden="true" />
-        Add unit
+        New unit
       </Link>
     </Button>
   );
@@ -39,20 +33,20 @@ function useSitesToShow() {
 }
 
 /**
- * `/master-data/units` (page 45): eyebrow header, the area tabs, the band (search, status, sort in the URL), one framed
- * card "Unit list" with "Add unit" and its help.
+ * `/master-data/units` (Configuration › Plant & equipment › Production units, owner 14 Dec 2026): the tabs and "New unit"
+ * top right; one card with its three filters in the head (search, status, sort; in the URL) and the units table.
  */
 export function UnitsPage() {
   const { filters, update } = useListFilters();
   const canWrite = useMasterDataWriter();
   const units = useRecordPage<MasterUnitView>(UNITS, listQueryOf(filters));
   const sites = useSitesToShow();
+  const head = <ListFilterFields label="Units filters" filters={filters} onChange={update} searchLabel="Search units" statusLabels={UNIT_STATUS_FILTER_LABELS} testId="units-band" />;
   return (
-    <MasterDataLayout title="Production units" eyebrow="Configuration">
-      <ListBand label="Units scope" filters={filters} onChange={update} searchLabel="Search units" status={UNIT_STATUS} testId="units-band" />
-      <Section framed title="Unit list" actions={<CardAction canWrite={canWrite} />} help={unitsHelp({ showSite: sites !== null })} attributes={{ 'data-testid': 'units-card' }}>
+    <PlantEquipmentPage actions={canWrite ? <NewUnit /> : undefined} readOnly={!canWrite}>
+      <Section framed title="Production units" actions={head} attributes={{ 'data-testid': 'units-card' }}>
         <UnitTable units={units} filters={filters} sites={sites} />
       </Section>
-    </MasterDataLayout>
+    </PlantEquipmentPage>
   );
 }

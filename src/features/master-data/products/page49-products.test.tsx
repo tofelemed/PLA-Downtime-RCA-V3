@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { errorBody, jsonResponse, listPage, stubV2Fetch } from '@/test/v2-fetch';
 
@@ -29,10 +29,15 @@ function viewport(width: number) {
   }));
 }
 
+function Location() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}{location.search}</output>;
+}
 const show = (path = '/master-data/products') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
+        <Location />
         <ProductsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -40,7 +45,7 @@ const show = (path = '/master-data/products') =>
 
 const headers = () => within(screen.getByRole('table', { name: 'Products' })).getAllByRole('columnheader');
 
-// Page 49 (owner D24): eyebrow header, the list band, one framed card with its help, neutral availability, stacked rows, Ask 47.2
+/** Owner 14 Dec 2026: Configuration › Plant & equipment › Products; three filters in the card head; no "?". */
 describe('page 49 · Products list', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -52,60 +57,58 @@ describe('page 49 · Products list', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow and the title, no breadcrumb, no header action', async () => {
+  it('header: the eyebrow and "Plant & equipment", the Products tab current, "New product" top right', async () => {
     show();
     await screen.findByText('HDPE grade A');
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Configuration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Products' })).toBeInTheDocument();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Plant & equipment' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(within(header).queryByRole('link', { name: /Add product/ })).toBeNull();
+    const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
+    expect(within(tabs).getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page');
+    expect(within(header).getByRole('link', { name: /New product/ })).toHaveAttribute('href', '/master-data/products/new');
   });
 
-  it('band: search, Status and Sort, unlabelled', async () => {
-    show();
-    await screen.findByText('HDPE grade A');
-    const band = screen.getByRole('group', { name: 'Products scope' });
-    expect(within(band).getByRole('searchbox', { name: 'Search products' })).toBeInTheDocument();
-    expect((within(band).getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Active');
-    expect((within(band).getByRole('combobox', { name: 'Sort' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Code (A–Z)');
-    for (const word of ['Search', 'Status', 'Sort']) expect(screen.queryByText(word, { selector: 'label:not(.sr-only)' })).toBeNull();
-  });
-
-  it('card: "Add product" and one help in its head; the help keeps the sharing rule', async () => {
+  it('card head: search, Status and Sort, unlabelled; no help', async () => {
     show();
     await screen.findByText('HDPE grade A');
     const card = screen.getByTestId('products-card');
     expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
-    expect(within(card).getByRole('link', { name: /Add product/ })).toHaveAttribute('href', '/master-data/products/new');
-    const help = within(card).getAllByRole('button', { name: 'About this card: Products' });
-    expect(help).toHaveLength(1);
-    fireEvent.click(help[0]);
-    expect(within(screen.getByRole('dialog')).getByText(/Production profiles and plans use the plant's own products\./)).toBeInTheDocument();
+    const filters = within(card).getByRole('group', { name: 'Products filters' });
+    expect(within(filters).getByRole('searchbox', { name: 'Search products' })).toBeInTheDocument();
+    expect(within(filters).getByRole('combobox', { name: 'Status' })).toHaveDisplayValue('Active');
+    expect(within(filters).getByRole('combobox', { name: 'Sort' })).toHaveDisplayValue('Code (A–Z)');
+    for (const word of ['Search', 'Status', 'Sort']) expect(screen.queryByText(word, { selector: 'label:not(.sr-only)' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
-  it('cells: the code as an identifier, availability as neutral badges, no unit of measure column (6.4c)', async () => {
+  it('cells: the code as an identifier, the name plain, availability as neutral badges, no unit of measure column (6.4c)', async () => {
     show();
     const code = await screen.findByText('HD5502');
     expect(code).toHaveClass('font-mono');
     const table = screen.getByRole('table', { name: 'Products' });
+    expect(within(table).queryByRole('link')).toBeNull();
     expect(within(table).getAllByText('This plant only')[0]).toHaveAttribute('data-tone', 'neutral');
     expect(within(table).getByText('All plants of the organization')).toHaveAttribute('data-tone', 'neutral');
     expect(within(table).queryByRole('columnheader', { name: 'Unit of measure' })).toBeNull();
     expect(within(table).queryByText('—')).toBeNull();
   });
 
-  it('phone: one stacked column; the band folds into one button', async () => {
+  it('the whole row opens the product', async () => {
+    show();
+    fireEvent.click(await screen.findByText('HD6070'));
+    expect(screen.getByTestId('location')).toHaveTextContent('/master-data/products/p2');
+  });
+
+  it('phone: one stacked column', async () => {
     viewport(390);
     show();
-    await screen.findByText(/HDPE grade A/);
+    const first = (await screen.findAllByTestId('product-stacked'))[0];
     expect(headers()).toHaveLength(1);
-    const first = screen.getAllByTestId('product-stacked')[0];
-    expect(within(first).getByRole('link', { name: 'HDPE grade A · HD5502' })).toBeInTheDocument();
+    expect(first).toHaveTextContent('HDPE grade A · HD5502');
     // 6.4c: the quantity unit lives on each profile, so the phone line carries no unit of measure
     expect(within(first).getByText('This plant only')).toHaveAttribute('data-tone', 'neutral');
     expect(screen.queryByText(/Measured in|Unit of measure not set/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Products scope: Active · Code (A–Z)' })).toBeInTheDocument();
   });
 
   it('error: Retry, never the empty text', async () => {
@@ -119,11 +122,11 @@ describe('page 49 · Products list', () => {
     actAs('manager_approver');
     const { unmount } = show();
     await screen.findByText('HDPE grade A');
-    expect(screen.getByRole('link', { name: /Add product/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /New product/ })).toBeInTheDocument();
     unmount();
     actAs('production_accountant');
     show();
-    expect(screen.getByText('Your roles in this plant do not include Products.')).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include Plant & equipment.')).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
   });
 });

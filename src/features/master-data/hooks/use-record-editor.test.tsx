@@ -53,9 +53,12 @@ const createUnit = () => {
   show('/master-data/units/new');
   fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 9' } });
   fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-9' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create unit' }));
 };
 
+// owner 14 Dec 2026: a unit is created on a step form (its success / failure screens); an edit keeps the toast
 describe('useRecordEditor save feedback (DECISIONS 2026-10-22)', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -67,54 +70,45 @@ describe('useRecordEditor save feedback (DECISIONS 2026-10-22)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('ends a create in the result dialog: View, Add another, Back to list, Next', async () => {
+  it('ends a create on the success screen: View, Next, Add another, Back to list', async () => {
     createUnit();
-    const dialog = await screen.findByRole('dialog', { name: 'Unit created' });
-    expect(within(dialog).getByText('Extruder 9 (EXT-9)')).toBeTruthy();
-    expect(within(dialog).getByRole('link', { name: 'View unit' }).getAttribute('href')).toBe('/master-data/units/u9');
-    expect(within(dialog).getByRole('link', { name: 'Back to Production units' }).getAttribute('href')).toBe('/master-data/units');
-    const next = within(dialog).getByRole('link', { name: 'Next: Assets' });
-    expect(next.getAttribute('href')).toBe('/master-data/assets');
-    expect(document.activeElement).toBe(next);
+    const result = await screen.findByTestId('step-result-success');
+    expect(within(result).getByText('Unit created')).toBeTruthy();
+    expect(within(result).getByText('Extruder 9 (EXT-9)')).toBeTruthy();
+    expect(within(result).getByRole('link', { name: 'View unit' }).getAttribute('href')).toBe('/master-data/units/u9');
+    expect(within(result).getByRole('link', { name: 'Back to Production units' }).getAttribute('href')).toBe('/master-data/units');
+    expect(within(result).getByRole('link', { name: 'Next: Assets' }).getAttribute('href')).toBe('/master-data/assets');
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('"Add another" empties the form and stays on the create page', async () => {
+  it('"Add another" empties the form and stays on the create page, on its first step', async () => {
     createUnit();
-    const dialog = await screen.findByRole('dialog', { name: 'Unit created' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add another' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const result = await screen.findByTestId('step-result-success');
+    fireEvent.click(within(result).getByRole('button', { name: 'Add another' }));
+    expect(screen.queryByTestId('step-result-success')).toBeNull();
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('');
-    expect(screen.getByRole('heading', { level: 1, name: 'Create production unit' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'New unit' })).toBeTruthy();
   });
 
-  it('dismissing the dialog opens the new record instead of leaving a second Create possible', async () => {
-    createUnit();
-    const dialog = await screen.findByRole('dialog', { name: 'Unit created' });
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(await screen.findByText('Elsewhere')).toBeTruthy();
-  });
-
-  it('shows a refusal as one red alert with the field marked, and keeps the input', async () => {
+  it('shows a refusal on the failure screen; back on the form the field is marked and the input kept', async () => {
     postReply = () => jsonResponse(409, CODE_TAKEN);
     createUnit();
-    const alert = await screen.findByTestId('save-failure-alert');
-    expect(alert.querySelector('[data-code="MASTER_DATA_CODE_EXISTS"]')).toBeTruthy();
-    expect(screen.getAllByText(/This code is already used/).length).toBeGreaterThan(0);
+    expect(await screen.findByTestId('step-result-error')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('create-refused-back'));
+    await waitFor(() => expect(screen.getAllByText(/This code is already used/).length).toBeGreaterThan(0));
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Extruder 9');
-    expect(screen.queryByRole('dialog')).toBeNull();
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('ends an edit in a toast with the form clean again', async () => {
+  it('ends an edit in a toast and the facts again', async () => {
     show('/master-data/units/u1', '/master-data/units/:unitId');
+    fireEvent.click(await screen.findByTestId('unit-edit'));
     const description = await screen.findByLabelText(/^Description/);
     fireEvent.change(description, { target: { value: 'Edited' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Unit updated successfully' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled());
-    expect(screen.getByText('No changes to save.')).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await screen.findByTestId('unit-facts')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
   });
 
   it('keeps a toast and closes for dialogs without a page of their own (RCA cause)', async () => {

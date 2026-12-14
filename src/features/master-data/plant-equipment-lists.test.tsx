@@ -27,7 +27,7 @@ const show = (node: JSX.Element, path: string) =>
 const compactSearch = (box: HTMLElement) => expect(box).toHaveClass('h-8');
 const headers = (name: string) => within(screen.getByRole('table', { name })).getAllByRole('columnheader').map((cell) => cell.textContent);
 
-// Plant & equipment cleanup (25 Oct 2026): no header description, one card per list, one h-9 filter row
+// Plant & equipment cleanup (25 Oct 2026; owner 14 Dec 2026): no header description, one card per list, 32 px filters
 describe('Plant & equipment lists', () => {
   let empty = false;
   beforeEach(() => {
@@ -43,19 +43,19 @@ describe('Plant & equipment lists', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  // page 45: the filters in the page's band (36 px band controls), the list in the framed card "Unit list" with Add unit
-  it('units: no description, Search, Status and Sort h-9 in the band, the list in a card with Add unit', async () => {
+  // owner 14 Dec 2026: three filters in the card head, "New unit" top right
+  it('units: no description, Search, Status and Sort (32 px) in the card head, "New unit" top right', async () => {
     show(<UnitsPage />, '/master-data/units');
     await screen.findByText('Extruder 1');
     expect(screen.queryByText('Lines and units of the selected plant.')).toBeNull();
     const card = screen.getByTestId('units-card');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Unit list' })).toBeTruthy();
+    expect(within(card).getByRole('heading', { level: 2, name: 'Production units' })).toBeTruthy();
     expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
-    const band = screen.getByRole('group', { name: 'Units scope' });
+    const band = within(card).getByRole('group', { name: 'Units filters' });
     compactSearch(within(band).getByRole('searchbox', { name: 'Search units' }));
     expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveClass('h-8');
     expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-8');
-    expect(within(card).getByRole('link', { name: /Add unit/ })).toHaveAttribute('href', '/master-data/units/new');
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: /New unit/ })).toHaveAttribute('href', '/master-data/units/new');
   });
 
   it('units: Status is a column only when active and retired units are listed together', async () => {
@@ -76,36 +76,36 @@ describe('Plant & equipment lists', () => {
     expect(await screen.findByText('No unit matches the search.')).toBeTruthy();
   });
 
-  // page 47 ruling 4: the filters moved from the card into the band, the unit field still first, band controls at h-9
-  it('assets: the unit filter comes first in the band; the Unit column goes once one unit is chosen', async () => {
+  // owner 14 Dec 2026: four filters in one row on the left, the search first, then the unit
+  it('assets: the search then the unit filter in one row; the Unit column goes once one unit is chosen', async () => {
     show(<AssetsPage />, '/master-data/assets');
     await screen.findByText('Gearbox');
     expect(screen.queryByText('Equipment and instruments of the selected plant, each under a unit.')).toBeNull();
-    const band = screen.getByRole('group', { name: 'Assets scope' });
+    const band = screen.getByRole('group', { name: 'Assets filters' });
     const unit = within(band).getByRole('combobox', { name: 'Unit' });
     expect(unit.parentElement).toHaveClass('h-8');
     const search = within(band).getByRole('searchbox', { name: 'Search assets' });
-    expect(unit.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.compareDocumentPosition(unit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(headers('Assets')).toContain('Unit');
   });
 
-  it('assets: filtered to one unit, no Unit column; Add asset carries the unit', async () => {
+  it('assets: filtered to one unit, no Unit column; "New asset" carries the unit', async () => {
     show(<AssetsPage />, '/master-data/assets?unitId=u1');
     await screen.findByText('Gearbox');
     expect(headers('Assets')).not.toContain('Unit');
-    expect(screen.getByRole('link', { name: /Add asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
+    expect(screen.getByRole('link', { name: /New asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
   });
 
-  // page 49 rulings 2–4: the sharing rule is in the card's one help, the search in the band, availability a neutral badge
-  it('products: the sharing rule is in the card help; availability badges are neutral and do not wrap', async () => {
+  // owner 14 Dec 2026: no "?" on the card (no formula or hard rule), the filters in its head; availability a neutral badge
+  it('products: no card help; availability badges are neutral and do not wrap', async () => {
     show(<ProductsPage />, '/master-data/products');
     const badge = await screen.findByText('This plant only');
     expect(badge).toHaveClass('whitespace-nowrap');
     expect(badge).toHaveAttribute('data-tone', 'neutral');
     expect(screen.queryByText(/Products belong to the organization/)).toBeNull();
     const card = screen.getByTestId('products-card');
-    expect(within(card).getByRole('button', { name: 'About this card: Products' })).toBeTruthy();
-    compactSearch(within(screen.getByRole('group', { name: 'Products scope' })).getByRole('searchbox', { name: 'Search products' }));
-    expect(screen.getByRole('link', { name: /Add product/ })).toHaveAttribute('href', '/master-data/products/new');
+    expect(within(card).queryByRole('button', { name: 'About this card: Products' })).toBeNull();
+    compactSearch(within(card).getByRole('group', { name: 'Products filters' }).querySelector('input[type="search"]') as HTMLElement);
+    expect(screen.getByRole('link', { name: /New product/ })).toHaveAttribute('href', '/master-data/products/new');
   });
 });

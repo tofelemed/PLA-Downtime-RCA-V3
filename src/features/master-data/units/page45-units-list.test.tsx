@@ -62,37 +62,33 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
+/** Owner 14 Dec 2026: Configuration › Plant & equipment › Production units. */
 describe('page 45 units list', () => {
-  it('header: the eyebrow "Configuration" and the title, no breadcrumb and no "Add unit" in it', async () => {
+  it('header: the eyebrow "Configuration" and "Plant & equipment"; the tabs and "New unit" top right', async () => {
     show();
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Production units' });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Plant & equipment' });
     expect(heading.previousElementSibling).toHaveTextContent('Configuration');
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(within(heading.closest('header')!).queryByRole('link', { name: /Add unit/ })).toBeNull();
-    expect(document.title.startsWith('Configuration · Production units')).toBe(true);
-  });
-
-  it('area tabs: "Production units" is the current tab in the shared tab look', async () => {
-    show();
-    const tabs = await screen.findByRole('navigation', { name: 'Pages of this setup area' });
+    const header = heading.closest('header')!;
+    expect(within(header).getByRole('link', { name: /New unit/ })).toHaveAttribute('href', '/master-data/units/new');
+    const tabs = within(header).getByRole('navigation', { name: 'Pages of this setup area' });
     const current = within(tabs).getByRole('link', { name: 'Production units' });
     expect(current).toHaveAttribute('aria-current', 'page');
     expect(current.className).toContain('bg-surface-selected');
+    expect(document.title.startsWith('Configuration · Plant & equipment')).toBe(true);
   });
 
-  it('band: search, Status and Sort named by their options before the card; "Active and retired units" adds the Status column', async () => {
+  it('card head: search, Status and Sort named by their options; "Active and retired units" adds the Status column', async () => {
     show();
     await rowOf('HDPE Extruder 1');
-    const band = screen.getByRole('group', { name: 'Units scope' });
-    const card = screen.getByRole('region', { name: 'Unit list' });
-    expect(band.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(band).getByRole('searchbox', { name: 'Search units' })).toBeInTheDocument();
-    const status = within(band).getByRole('combobox', { name: 'Status' });
+    const card = screen.getByRole('region', { name: 'Production units' });
+    const filters = within(card).getByRole('group', { name: 'Units filters' });
+    expect(within(filters).getByRole('searchbox', { name: 'Search units' })).toBeInTheDocument();
+    const status = within(filters).getByRole('combobox', { name: 'Status' });
     expect(status).toHaveDisplayValue('Active units');
-    expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveDisplayValue('Code (A–Z)');
-    // no visible labels: the selects' labels are for screen readers only
+    expect(within(filters).getByRole('combobox', { name: 'Sort' })).toHaveDisplayValue('Code (A–Z)');
     for (const word of ['Search', 'Status', 'Sort']) {
-      const label = within(band).queryByText(word, { exact: true });
+      const label = within(filters).queryByText(word, { exact: true });
       expect(label === null || label.classList.contains('sr-only'), word).toBe(true);
     }
     expect(headers()).not.toContain('Status');
@@ -103,46 +99,30 @@ describe('page 45 units list', () => {
   });
 
   // a plant administrator writes units through its legacy manager_approver role, so the read-only branch is driven here
-  it('card: "Unit list" with "Add unit" and one help; a role that cannot write units gets the read-only note instead', async () => {
+  it('no "?" on the card; a role that cannot write units gets the read-only note instead of "New unit"', async () => {
     const { unmount } = show();
     await rowOf('HDPE Extruder 1');
-    const card = screen.getByRole('region', { name: 'Unit list' });
-    expect(card).toHaveAttribute('data-testid', 'units-card');
-    expect(within(card).getByRole('link', { name: /Add unit/ })).toHaveAttribute('href', '/master-data/units/new');
-    expect(within(card).getAllByRole('button', { name: /^About this card: / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Unit list']);
-    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Unit list' }));
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('About production units');
-    expect(dialog).toHaveTextContent('rate import files');
-    expect(dialog).toHaveTextContent('a unit with active assets cannot be retired');
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
     unmount();
     writer.canWrite = false;
     show();
     await rowOf('HDPE Extruder 1');
-    const readCard = screen.getByRole('region', { name: 'Unit list' });
-    expect(within(readCard).queryByRole('link', { name: /Add unit/ })).toBeNull();
-    expect(within(readCard).getByTestId('read-only-hint')).toHaveTextContent('Read-only');
+    expect(screen.queryByRole('link', { name: /New unit/ })).toBeNull();
+    expect(screen.getByTestId('read-only-hint')).toHaveTextContent('Read-only');
   });
 
-  it('cells: monospace code, "No description" for an empty one, no unit of measure column (6.4c), the whole description on hover', async () => {
+  it('columns: Code · Name · Live · Plant total, monospace code, the description on the name\'s hover, no Description column, one weight', async () => {
     show();
     const extruder = await rowOf('HDPE Extruder 1');
+    expect(headers()).toEqual(['Code', 'Name', 'Live', 'Plant total']);
     expect(within(extruder).getByText('Extruder1')).toHaveClass('font-mono');
-    expect(within(extruder).getByText(LONG)).toHaveAttribute('title', LONG);
-    // UI review 45.2: no fixed 448 px cap; the description takes the column's remaining width and is cut only when it overflows
-    expect(within(extruder).getByText(LONG)).not.toHaveClass('max-w-md');
-    expect(within(extruder).getByText(LONG)).toHaveClass('truncate', 'w-0', 'min-w-full');
-    expect(screen.getByRole('columnheader', { name: 'Description' })).toHaveStyle({ width: '100%' });
-    expect(within(extruder).getByRole('link', { name: 'HDPE Extruder 1' }).closest('td')).toHaveClass('whitespace-nowrap');
-    const blank = await rowOf('Blank unit');
-    expect(screen.queryByRole('columnheader', { name: 'Unit of measure' })).toBeNull();
-    expect(within(blank).getByText('No description')).toBeInTheDocument();
+    expect(within(extruder).getByText('HDPE Extruder 1')).toHaveAttribute('title', LONG);
+    expect(within(extruder).queryByRole('link')).toBeNull();
+    expect(extruder.querySelector('.font-medium, .font-semibold, .font-bold')).toBeNull();
   });
 
   it('Live column (7.8): "Not live", or "Live before the go-live gate (checks not run)" for a unit the migration made live', async () => {
     show();
-    await rowOf('HDPE Extruder 1');
-    expect(headers()).toContain('Live');
     expect(within(await rowOf('HDPE Extruder 1')).getByText('Not live')).toBeInTheDocument();
     expect(within(await rowOf('Blank unit')).getByText('Live before the go-live gate (checks not run)')).toBeInTheDocument();
   });
@@ -160,24 +140,20 @@ describe('page 45 units list', () => {
     expect(within(await rowOf('HDPE Extruder 1')).getByText('North yard')).toBeInTheDocument();
   });
 
-  it('row link: a row and its name open the unit with the list address as the way back', async () => {
+  it('the whole row opens the unit with the list address as the way back', async () => {
     show('/master-data/units?status=all');
     const row = await rowOf('HDPE Extruder 1');
-    const expected = `/master-data/units/u1?back=${encodeURIComponent('/master-data/units?status=all')}`;
-    expect(within(row).getByRole('link', { name: 'HDPE Extruder 1' })).toHaveAttribute('href', expected);
     fireEvent.click(within(row).getByText('Extruder1'));
-    expect(screen.getByTestId('location')).toHaveTextContent(expected);
+    expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/units/u1?back=${encodeURIComponent('/master-data/units?status=all')}`);
   });
 
-  it('phone: one stacked column per unit and the band folded to one summary button', async () => {
+  it('phone: one stacked column per unit', async () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     show();
     const row = await rowOf('HDPE Extruder 1');
     expect(headers()).toHaveLength(1);
     const text = row.textContent?.split(String.fromCharCode(160)).join(' ') ?? '';
-    for (const part of ['HDPE Extruder 1', 'Extruder1', LONG]) expect(text).toContain(part);
-    expect(text).not.toContain('Extruder1 · t');
-    expect(within(screen.getByRole('group', { name: 'Units scope' })).getByRole('button', { name: /Active units · Code \(A–Z\)/ })).toBeInTheDocument();
+    for (const part of ['HDPE Extruder 1', 'Extruder1']) expect(text).toContain(part);
   });
 
   it('empty texts: the actual reason; a refused request shows Retry and none of them', async () => {

@@ -13,17 +13,16 @@ export interface ActingPlantFieldProps {
   /** after a confirmed switch: reset the fields that depend on the plant (e.g. an asset's unit) */
   onSwitched?: () => void;
   /**
-   * opt-in (create forms): the field's sentence as a hint under it instead of the ⓘ beside the label (page 46 ruling 5:
-   * "The unit is created in this plant, the one selected in the header.")
+   * opt-in (create forms): the field's sentence on hover (owner 14 Dec 2026: no hint under fields; page 46 ruling 5: "The
+   * unit is created in this plant, the one selected in the header.")
    */
   hint?: string;
 }
 
 const ID = 'acting-plant';
-const HINT_ID = 'acting-plant-hint';
 
 /** "Organization › Plant" of the header selection. */
-function usePlantLabel(): string {
+export function usePlantLabel(): string {
   const { selection } = usePlantSelection();
   const plant = selection?.tenant?.name ?? 'No plant selected';
   return selection?.organization?.name ? `${selection.organization.name} › ${plant}` : plant;
@@ -79,12 +78,11 @@ export function ActingPlantField({ editable, onSwitched, hint }: ActingPlantFiel
     <div className="space-y-1.5">
       <Label htmlFor={ID}>Plant</Label>
       <Select value={currentId} onValueChange={choose} disabled={directory.isLoading}>
-        <SelectTrigger id={ID} aria-describedby={hint ? HINT_ID : undefined}>
+        <SelectTrigger id={ID} title={hint} className="w-72 max-w-full">
           <SelectValue placeholder={directory.isLoading ? 'Loading plants…' : 'Choose a plant'} />
         </SelectTrigger>
         <PlantOptions directory={directory} />
       </Select>
-      {hint && <p id={HINT_ID} className="text-xs text-muted-foreground">{hint}</p>}
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

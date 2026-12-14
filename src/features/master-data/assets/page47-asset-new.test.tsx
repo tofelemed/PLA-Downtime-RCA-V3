@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -32,8 +32,9 @@ const show = (path: string) =>
       </MemoryRouter>
     </QueryClientProvider>,
   );
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-// Page 47 (owner D24): no band on the new-asset page; Plant first without its ⓘ; criticality starts at "Not set" (Ask 47.1)
+/** Owner 14 Dec 2026: "Plant & equipment › New asset" is a step form; criticality starts at "Not set" (Ask 47.1). */
 describe('page 47 · New asset', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
@@ -42,42 +43,44 @@ describe('page 47 · New asset', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('no band; the Details card starts with Plant and has no Plant toggletip', async () => {
+  it('title and steps Identity · Classification · Make & location · Review; the first field is the plant', async () => {
     show('/master-data/assets/new');
-    expect(screen.getByRole('heading', { level: 1, name: 'Create asset' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Asset' })).toBeNull();
-    const card = screen.getByRole('heading', { level: 2, name: 'Details' }).closest('section') as HTMLElement;
-    const identity = within(card).getByRole('group', { name: 'Identity' });
-    const fields = within(identity).getAllByRole('combobox').concat(within(identity).getAllByRole('textbox'));
+    expect(screen.getByRole('heading', { level: 1, name: 'New asset' })).toBeInTheDocument();
+    for (const step of ['Identity', 'Classification', 'Make & location', 'Review']) expect(screen.getByText(step)).toBeInTheDocument();
+    const fields = screen.getAllByRole('combobox').concat(screen.getAllByRole('textbox'));
     const first = fields.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))[0];
     expect(first).toHaveAttribute('id', 'acting-plant');
     expect(screen.queryByRole('button', { name: 'About Plant' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  it('a new asset starts as Equipment, In operation (stored "Active") and criticality "Not set"; Create sends no criticality; the result dialog is unchanged', async () => {
+  it('Equipment, In operation (stored "Active"), criticality "Not set"; Create sends no criticality, then the success screen', async () => {
     show('/master-data/assets/new?unitId=u1');
-    expect(screen.getByRole('combobox', { name: 'Asset type' })).toHaveTextContent('Equipment');
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Main drive' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT1-Main' } });
+    next();
+    expect(await screen.findByRole('combobox', { name: 'Asset type' })).toHaveTextContent('Equipment');
     // UI review 47.6: the stored "Active" reads "In operation"; the body below still sends "Active"
     expect(screen.getByRole('combobox', { name: 'Operating status' })).toHaveTextContent('In operation');
     expect(screen.getByRole('combobox', { name: 'Criticality' })).toHaveTextContent('Not set');
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Main drive' } });
-    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT1-Main' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    next();
+    expect(screen.getByLabelText('Manufacturer')).toBeInTheDocument();
+    next();
+    expect(screen.getByTestId('asset-review')).toHaveTextContent('EXT1-Main');
+    fireEvent.click(screen.getByRole('button', { name: 'Create asset' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     const body = calls.find((call) => call.method === 'POST')?.body ?? {};
     expect(body.criticality ?? null).toBeNull();
-    expect(body).toMatchObject({ assetType: 'Equipment', status: 'Active', unitId: 'u1' });
-    const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('Asset created')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'View asset' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Add another' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Back to Assets' })).toBeInTheDocument();
+    expect(body).toMatchObject({ assetType: 'Equipment', status: 'Active', unitId: 'u1', code: 'EXT1-Main', name: 'Main drive' });
+    expect(await screen.findByTestId('step-result-success')).toHaveTextContent('Asset created');
+    expect(screen.getByRole('link', { name: 'View asset' })).toHaveAttribute('href', '/master-data/assets/a9');
+    expect(screen.getByRole('button', { name: 'Add another' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Assets' })).toHaveAttribute('href', '/master-data/assets');
   });
 
-  it('Cancel returns where the page was opened from', () => {
-    const back = `back=${encodeURIComponent('/master-data/units/u1')}`;
-    show(`/master-data/assets/new?unitId=u1&${back}`);
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/units/u1');
-    expect(screen.queryByTestId('page-back')).toBeNull();
+  it('a reader opening the address is told why, with no form', () => {
+    actAs('operator');
+    show('/master-data/assets/new');
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
   });
 });

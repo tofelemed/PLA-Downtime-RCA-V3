@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch } from '@/test/v2-fetch';
 
@@ -15,19 +15,24 @@ const { PlantNode } = await import('../hierarchy/plant-node');
 
 const ASSET = { id: 'a1', code: 'GB-1', name: 'Gearbox', unitId: 'u1', retiredAt: null, rowVersion: 1 };
 
+function Location() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}{location.search}</output>;
+}
 const show = (node: JSX.Element, path: string, route: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
+        <Location />
         <Routes>
           <Route path={route} element={node} />
+          <Route path="*" element={null} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 
 const fromUnit = `back=${encodeURIComponent('/master-data/units/u1')}`;
-const pagesRow = () => screen.getByRole('navigation', { name: 'Pages of this setup area' });
 
 // SETUP_UX_FIXES Phase 3: a record opened from a unit (or the hierarchy) returns there, and the area tab row stays
 describe('asset and unit pages return to where they were opened', () => {
@@ -38,34 +43,41 @@ describe('asset and unit pages return to where they were opened', () => {
     stubV2Fetch((call) => {
       if (call.url.pathname === '/api/v2/assets/a1') return jsonResponse(200, ASSET);
       if (call.url.pathname === '/api/v2/assets') return jsonResponse(200, listPage([ASSET]));
-      return undefined;
+      return jsonResponse(200, listPage([]));
     });
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  // page 47 ruling 1: no header back button; Cancel (and the band's way back on an asset) keep the targets
-  it('"Add asset" of a unit: Cancel returns to the unit; the tab row highlights Assets', () => {
+  it('"New asset" of a unit: the parent link and Cancel return to the unit', async () => {
     show(<AssetDetailPage />, `/master-data/assets/new?unitId=u1&${fromUnit}`, '/master-data/assets/new');
     expect(screen.queryByTestId('page-back')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/units/u1');
-    expect(within(pagesRow()).getByRole('link', { current: 'page' })).toHaveTextContent('Assets');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/units/u1');
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Production unit');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/master-data\/units\/u1$/));
   });
 
-  it('without an origin Cancel and the band go back to the asset list', async () => {
+  it('without an origin the parent reads "Plant & equipment" and Cancel goes back to the asset list', async () => {
     show(<AssetDetailPage />, '/master-data/assets/new', '/master-data/assets/new');
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/assets');
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant & equipment');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/assets');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/master-data\/assets$/));
   });
 
-  it('an asset opened from a unit: the band’s way back reads "Production unit"', async () => {
+  it('an asset opened from a unit: "Production unit › Gearbox", the parent returning to the unit', async () => {
     show(<AssetDetailPage />, `/master-data/assets/a1?${fromUnit}`, '/master-data/assets/:assetId');
-    const band = screen.getByRole('group', { name: 'Asset' });
-    expect(within(band).getByRole('link', { name: 'Production unit' })).toHaveAttribute('href', '/master-data/units/u1');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Gearbox' })).toBeInTheDocument();
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Production unit');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/units/u1');
   });
 
-  it('the unit page hands its address to "Add asset" and to the asset links', async () => {
+  it('the unit page hands its address to "New asset" and to the asset rows', async () => {
     show(<UnitAssetsSection unitId="u1" canAdd />, '/master-data/units/u1', '/master-data/units/:unitId');
-    expect(screen.getByRole('link', { name: 'Add asset' })).toHaveAttribute('href', `/master-data/assets/new?unitId=u1&${fromUnit}`);
-    expect(await screen.findByRole('link', { name: 'Gearbox' })).toHaveAttribute('href', `/master-data/assets/a1?${fromUnit}`);
+    expect(screen.getByRole('link', { name: 'New asset' })).toHaveAttribute('href', `/master-data/assets/new?unitId=u1&${fromUnit}`);
+    const row = await screen.findByRole('row', { name: /Gearbox/ });
+    fireEvent.click(within(row).getByText('Gearbox'));
+    expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/assets/a1?${fromUnit}`);
   });
 
   it('the plant hierarchy hands its address to "Add unit", like its asset adds', () => {
@@ -79,10 +91,10 @@ describe('asset and unit pages return to where they were opened', () => {
     expect(screen.getByRole('link', { name: 'Add unit to Marun HDPE' })).toHaveAttribute('href', `/master-data/units/new?back=${encodeURIComponent('/setup/hierarchy')}`);
   });
 
-  // page 46: the new-unit page has no back button (eyebrow header); Cancel keeps the way back
-  it('"Add unit" in the plant hierarchy returns to the hierarchy', () => {
+  it('"Add unit" in the plant hierarchy: the new-unit parent link reads "Plant hierarchy"', () => {
     show(<UnitDetailPage />, `/master-data/units/new?back=${encodeURIComponent('/setup/hierarchy')}`, '/master-data/units/new');
     expect(screen.queryByTestId('page-back')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/setup/hierarchy');
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant hierarchy');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/setup/hierarchy');
   });
 });

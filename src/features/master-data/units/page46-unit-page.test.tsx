@@ -51,9 +51,12 @@ const show = (path = '/master-data/units/u1') =>
       </MemoryRouter>
     </QueryClientProvider>,
   );
-const band = () => screen.getByRole('group', { name: 'Production unit' });
 const details = () => screen.getByRole('region', { name: 'Details' });
-const ready = () => screen.findByRole('textbox', { name: /^Name/ });
+const ready = () => screen.findByTestId('unit-facts');
+const edit = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  return screen.findByRole('textbox', { name: /^Name/ });
+};
 const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
 
 beforeEach(() => {
@@ -84,108 +87,88 @@ afterEach(() => {
   else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
 });
 
+/** Owner 14 Dec 2026: "Plant & equipment › <unit>", facts as label + value rows, Edit / Retire top right. */
 describe('page 46 unit page', () => {
-  it('P5 review I7: a saved unit shows "Counts in plant total" read-only and sends a change, with its reason, for approval', async () => {
+  it('P5 review I7: "Counts in plant total" is a fact; "Request change" sends the opposite setting, with its reason, for approval', async () => {
     show();
     await ready();
     expect(screen.queryByRole('switch', { name: 'Counts in plant total' })).toBeNull();
     const part = screen.getByTestId('plant-total-change');
-    expect(part).toHaveTextContent('Counts in plant total: Yes');
-    fireEvent.click(within(part).getByRole('button', { name: 'Request: leave out of plant total' }));
-    const send = within(part).getByRole('button', { name: 'Send for approval' });
+    expect(part).toHaveTextContent('Yes');
+    fireEvent.click(within(part).getByRole('button', { name: 'Request change' }));
+    const dialog = await screen.findByTestId('plant-total-dialog');
+    expect(dialog).toHaveTextContent('Leave out of the plant total');
+    const send = within(dialog).getByRole('button', { name: 'Send for approval' });
     expect(send).toBeDisabled();
-    fireEvent.change(within(part).getByRole('textbox', { name: 'Why' }), { target: { value: 'Extruder1 measures it again' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Why/ }), { target: { value: 'Extruder1 measures it again' } });
     fireEvent.click(send);
-    await within(part).findByText('Change sent for approval.');
+    expect(await within(part).findByText('Sent for approval')).toBeInTheDocument();
     const post = calls.find((call) => call.method === 'POST' && call.url.pathname === '/api/v2/unit-plant-total-versions');
     expect(post?.body).toMatchObject({ unitId: 'u1', countsInPlantTotal: false, reason: 'Extruder1 measures it again' });
     expect(calls.some((call) => call.method === 'PATCH')).toBe(false);
   });
 
-  it('header: the eyebrow "Configuration" and "Production unit", no breadcrumb or back button; the tab names the unit', async () => {
+  it('header: "Plant & equipment › HDPE Extruder 1" with its status; Retire and Edit top right; the tab names the unit', async () => {
     show();
     await ready();
-    const heading = screen.getByRole('heading', { level: 1, name: 'Production unit' });
-    expect(heading.previousElementSibling).toHaveTextContent('Configuration');
+    const heading = screen.getByRole('heading', { level: 1, name: 'HDPE Extruder 1' });
+    const header = heading.closest('header')!;
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant & equipment');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/units');
+    expect(within(header).getByText('Active')).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Retire unit' })).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Back to/ })).toBeNull();
     expect(document.title.startsWith('HDPE Extruder 1 · Production unit')).toBe(true);
   });
 
-  it('band: the unit selector, its status, Retire and the way back to where it was opened', async () => {
-    const first = show();
+  it('parent link: the list as it was left, or the plant hierarchy', async () => {
+    const first = show(`/master-data/units/u1?back=${encodeURIComponent('/master-data/units?status=all')}`);
     await ready();
-    expect(within(band()).getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', 'HDPE Extruder 1');
-    expect(within(band()).getByText('Active')).toBeInTheDocument();
-    // UI review 46.8: the badge is centred on the field, not on the band's bottom line
-    expect(within(band()).getByTestId('record-badge')).toHaveClass('self-center');
-    expect(within(band()).getByRole('button', { name: 'Retire unit' })).toBeInTheDocument();
-    const back = within(band()).getByRole('link', { name: 'Production units' });
-    expect(back).toHaveAttribute('href', '/master-data/units');
-    expect(back.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/master-data/units?status=all');
     first.unmount();
-    const second = show(`/master-data/units/u1?back=${encodeURIComponent('/master-data/units?status=all')}`);
-    await ready();
-    expect(within(band()).getByRole('link', { name: 'Production units' })).toHaveAttribute('href', '/master-data/units?status=all');
-    second.unmount();
     show(`/master-data/units/u1?back=${encodeURIComponent('/setup/hierarchy')}`);
     await ready();
-    expect(within(band()).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/setup/hierarchy');
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Plant hierarchy');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/setup/hierarchy');
   });
 
   it('retire confirm (7.1, F08): the shifts and periods after now are removed and history stays', async () => {
     show();
     await ready();
-    fireEvent.click(within(band()).getByRole('button', { name: 'Retire unit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retire unit' }));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Its shifts and periods after now are removed; history stays.');
   });
 
-  it('band (7.8): the unit’s live state beside its status, "Not live" for a unit never marked live', async () => {
+  it('facts: code, site with its zone and day start, the live state (7.8), the description; no "?"', async () => {
     show();
-    expect(await screen.findByTestId('unit-live')).toHaveTextContent('Not live');
+    const facts = await ready();
+    expect(within(facts).getByText('Extruder1')).toHaveClass('font-mono');
+    expect(await within(facts).findByText('HDPE plant (default) · Asia/Tehran · production day starts 06:00')).toBeInTheDocument();
+    expect(within(facts).getByText('Not live')).toBeInTheDocument();
+    expect(within(facts).getByText(DESCRIPTION)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
-  it('selector: choosing another unit opens its page and keeps the way back', async () => {
-    const backTo = encodeURIComponent('/master-data/units?status=all');
-    show(`/master-data/units/u1?back=${backTo}`);
-    await ready();
-    fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'EXT-Line2' }));
-    expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/units/u2?back=${backTo}`);
+  it('Edit: the form with Name, Code, Site and Description, the code hint on hover; no Capacity or Unit of measure (6.4c)', async () => {
+    show();
+    await edit();
+    const form = within(details()).getByRole('form', { name: 'Edit production unit' });
+    for (const label of [/^Name/, /^Code/, /^Description/]) expect(within(form).getByLabelText(label)).toBeInTheDocument();
+    expect(within(form).getByLabelText(/^Code/)).toHaveAttribute('title', expect.stringContaining('Rate import files name the unit by this code.'));
+    expect(within(form).queryByText(/Rate import files name the unit/)).toBeNull();
+    const site = await within(form).findByRole('combobox', { name: 'Site' });
+    expect(site).toHaveAttribute('title', 'Asia/Tehran · production day starts 06:00');
+    for (const label of [/Capacity/, /Ideal cycle time/, /Unit of measure/]) expect(within(form).queryByLabelText(label)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
-  it('details card: one help, the part "Unit", no plant line or info buttons, the code and site hints', async () => {
+  it('Save changes waits for an edit, saying why; an edit sends only that field and the facts come back', async () => {
     show();
-    await ready();
-    expect(within(details()).getAllByRole('button', { name: /^About this card: / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Details']);
-    // owner D27, UI review 46.5: the form spans the card, as the asset form does
-    expect(within(details()).getByRole('form', { name: 'Edit production unit' })).not.toHaveClass('max-w-2xl');
-    const part = within(details()).getByRole('group', { name: 'Unit' });
-    for (const label of [/^Name/, /^Code/, /^Description/]) expect(within(part).getByLabelText(label)).toBeInTheDocument();
-    expect(await within(part).findByRole('combobox', { name: 'Site' })).toBeInTheDocument();
-    expect(screen.queryByText('Marun › HDPE plant')).toBeNull();
-    expect(within(details()).queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
-    expect(within(part).getByText(/Rate import files name the unit by this code\./)).toBeInTheDocument();
-    expect(await within(part).findByText('Asia/Tehran · production day starts 06:00')).toBeInTheDocument();
-    fireEvent.click(within(part).getByRole('combobox', { name: 'Site' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'North yard' }));
-    expect(await within(part).findByText('Asia/Dubai · production day starts 07:00')).toBeInTheDocument();
-  });
-
-  it('6.4c: no Capacity, Ideal cycle time or Unit of measure field and no legacy part (profiles own them)', async () => {
-    show();
-    await ready();
-    expect(within(details()).queryByRole('button', { name: 'Legacy values' })).toBeNull();
-    for (const label of [/Capacity/, /Ideal cycle time/, /Unit of measure/]) expect(within(details()).queryByLabelText(label)).toBeNull();
-  });
-
-  it('buttons: Save changes disabled with its reason after it; an edit enables it and sends only that field', async () => {
-    show();
-    await ready();
+    await edit();
     const save = within(details()).getByRole('button', { name: 'Save changes' });
     expect(save).toBeDisabled();
-    const reason = within(details()).getByText('No changes to save.');
-    expect(save.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(details()).getByText('No changes to save.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: 'Changed' } });
     expect(save).toBeEnabled();
     fireEvent.click(save);
@@ -193,18 +176,27 @@ describe('page 46 unit page', () => {
     const patch = calls.find((call) => call.method === 'PATCH');
     expect(patch?.body).toEqual({ description: 'Changed' });
     expect(patch?.headers.get('If-Match')).toBe('"2"');
+    expect(await screen.findByTestId('unit-facts')).toBeInTheDocument();
   });
 
-  it('assets card: framed with "Add asset" and one help; criticality a neutral badge; "Not set" for a missing type', async () => {
+  it('Cancel with no edit returns to the facts', async () => {
+    show();
+    await edit();
+    fireEvent.click(within(details()).getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByTestId('unit-facts')).toBeInTheDocument();
+  });
+
+  it('assets card: "New asset" (sm, grey); criticality a neutral badge; the whole row opens the asset with the unit as the way back', async () => {
     show();
     const card = await screen.findByRole('region', { name: 'Assets of this unit' });
-    expect(card).toHaveAttribute('data-testid', 'unit-assets-card');
-    expect(within(card).getByRole('link', { name: /Add asset/ })).toBeInTheDocument();
-    expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
+    expect(within(card).getByRole('link', { name: /New asset/ })).toHaveAttribute('href', `/master-data/assets/new?unitId=u1&back=${encodeURIComponent('/master-data/units/u1')}`);
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
     const main = await within(card).findByRole('row', { name: /Main drive and gearbox/ });
     expect(within(main).getByText('High').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
     expect(within(main).getByText('EXT1-Main')).toHaveClass('font-mono');
     expect(within(within(card).getByRole('row', { name: /Spare motor/ })).getAllByText('Not set').length).toBeGreaterThan(0);
+    fireEvent.click(within(main).getByText('Main drive and gearbox'));
+    expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/assets/a1?back=${encodeURIComponent('/master-data/units/u1')}`);
   });
 
   it('assets card at 390: one stacked column', async () => {
@@ -222,39 +214,37 @@ describe('page 46 unit page', () => {
     expect(screen.queryByRole('heading', { name: 'Data source mappings' })).toBeNull();
   });
 
-  it('extras: the custom attributes card, open, with its value; no data source mappings card (P8 8.1d)', async () => {
+  it('extras: the custom attributes card, open, with its value and no "?"', async () => {
     world.extras = true;
     show();
     const attributes = await screen.findByRole('region', { name: 'Custom attributes' });
-    // open, not collapsible: the only popup control is the card's "?"
-    expect(attributes.querySelector('[aria-expanded]:not([aria-label^="About this card"])')).toBeNull();
+    expect(attributes.querySelector('[aria-expanded]')).toBeNull();
     expect(await within(attributes).findByText('Not set')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Data source mappings' })).toBeNull();
   });
 
-  it('read-only: values as text, no Save, no Retire, no Add asset', async () => {
+  it('read-only: the facts, no Edit, no Retire, no Request change, no New asset; the reason on the card\'s "!"', async () => {
     writer.value = false;
     show();
-    await screen.findByRole('group', { name: 'Name' });
+    await ready();
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Retire unit' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Add asset/ })).toBeNull();
+    for (const name of ['Edit', 'Retire unit', 'Request change']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByRole('link', { name: /New asset/ })).toBeNull();
+    expect(screen.getByTestId('unit-notice')).toHaveAccessibleName(/master-data administrators change them/);
   });
 
-  it('retired: "Retired" and "Restore unit" in the band, the form as text', async () => {
+  it('retired: "Retired" and "Restore unit" top right, no Edit', async () => {
     world.retired = true;
     show();
-    expect(await within(await screen.findByRole('group', { name: 'Production unit' })).findByRole('button', { name: 'Restore unit' })).toBeInTheDocument();
-    expect(within(band()).getByText('Retired')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: /^Name/ })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Restore unit' })).toBeInTheDocument();
+    expect(within(screen.getByRole('heading', { level: 1 }).closest('header')!).getByText('Retired')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
-  it('refusal: the page name under the eyebrow, not the unit name', async () => {
+  it('refusal: the entry name under the eyebrow, not the unit name', async () => {
     actAs('manager_approver');
     show();
     expect(screen.getByText('Configuration')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Production unit' })).toBeInTheDocument();
-    expect(screen.getByText('Your roles in this plant do not include Production unit.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Plant & equipment' })).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include Plant & equipment.')).toBeInTheDocument();
   });
 });

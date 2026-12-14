@@ -1,16 +1,17 @@
 import { useSiteList } from '@/api/v2/queries/sites';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import type { SiteV2View } from '@/api/v2/types/sites';
 import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
+import { FormField } from '@/features/ux-kit/form-field';
 import { ReadOnlyField } from '../components/read-only-field';
 
 /** The default-site choice: sends `siteId: null` (radix selects take no empty value). */
 const DEFAULT = '__default__';
 
-const HINT_ID = 'siteId-hint';
+/** The words of the plant-wide clock when the plant shows no sites (one site: no choice). */
+export const PLANT_CLOCK_LABEL = 'Plant time zone and production day';
 
 export interface SiteSelectProps {
   /** the unit's site; '' = the plant's default site */
@@ -61,11 +62,22 @@ function chosenSiteOf(sites: readonly SiteV2View[], value: string): ChosenSite {
   return { current: value, site, label: site?.name ?? '' };
 }
 
+/** The unit's site as a fact: "Site · HDPE plant (default)", or with no site choice the plant's clock. */
+export function useSiteFact(value: string): { label: string; value: string } {
+  const showsSites = useShowsSites();
+  const sites = useSiteList();
+  const chosen = chosenSiteOf(sites.items, value);
+  const hint = useSiteHint(chosen.site);
+  if (!showsSites) return { label: PLANT_CLOCK_LABEL, value: hint ?? '' };
+  return { label: 'Site', value: hint ? `${chosen.label} · ${hint}` : chosen.label };
+}
+
 /**
  * Site of a production unit among the sites of the selected plant (`GET /v2/sites`). The default site is the
  * first choice and is stored as "no site" (null); a unit already saved on the default site by id keeps it until
- * another choice is made. The hint says what the chosen site sets. A plant that shows no sites (`useShowsSites`) has no
- * choice: the same words stand as the plant's, and the unit keeps the site it is saved on.
+ * another choice is made. What the chosen site sets is on hover (owner 14 Dec 2026: no hint under fields). A plant that
+ * shows no sites (`useShowsSites`) has no choice: the same words stand as the plant's, and the unit keeps the site it is
+ * saved on.
  */
 export function SiteSelect({ value, onChange, disabled, asText }: SiteSelectProps) {
   const showsSites = useShowsSites();
@@ -74,13 +86,12 @@ export function SiteSelect({ value, onChange, disabled, asText }: SiteSelectProp
   const chosen = chosenSiteOf(sites.items, value);
   const defaultLabel = chosenSiteOf(sites.items, '').label;
   const hint = useSiteHint(chosen.site);
-  if (!showsSites) return hint ? <ReadOnlyField label="Plant time zone and production day" value={hint} /> : null;
+  if (!showsSites) return hint ? <ReadOnlyField label={PLANT_CLOCK_LABEL} value={hint} /> : null;
   if (asText) return <ReadOnlyField label="Site" value={chosen.label} />;
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor="siteId">Site</Label>
+    <FormField id="siteId" label="Site">
       <Select value={chosen.current} onValueChange={(next) => onChange(next === DEFAULT ? '' : next)} disabled={disabled}>
-        <SelectTrigger id="siteId" aria-describedby={hint ? HINT_ID : undefined}>
+        <SelectTrigger id="siteId" title={hint ?? undefined} className="w-64 max-w-full">
           <SelectValue placeholder={sites.isLoading ? 'Loading sites…' : 'Default site'} />
         </SelectTrigger>
         <SelectContent>
@@ -92,7 +103,6 @@ export function SiteSelect({ value, onChange, disabled, asText }: SiteSelectProp
           ))}
         </SelectContent>
       </Select>
-      {hint && <p id={HINT_ID} className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </FormField>
   );
 }

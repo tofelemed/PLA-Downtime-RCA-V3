@@ -1,128 +1,79 @@
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { DataState } from '@/features/ux-kit/data-state';
-import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { Section } from '@/features/ux-kit/page-layout';
+import { StepForm, useSteps } from '@/features/ux-kit/step-form';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import type { MasterAssetView } from '../api/master-data-types';
 import { ASSETS } from '../api/record-resource';
-import { useRecordDetail } from '../api/use-record-queries';
-import { MasterDataLayout } from '../components/master-data-layout';
-import { RecordExtras } from '../components/record-extras';
+import type { RecordListLink } from '../hooks/record-save-result';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { useRecordBack } from '../hooks/use-record-back';
-import { useRecordEditor } from '../hooks/use-record-editor';
-import type { RecordListLink } from '../hooks/record-save-result';
-import { changedFields } from '../model/changed-fields';
-import { AssetBand } from './asset-band';
-import { AssetForm } from './asset-form';
+import { refusedOutcome, stepOfFields, useCreatedOutcome } from '../plant-equipment/create-outcome';
+import { PlantEquipmentRecordPage, recordParentOf } from '../plant-equipment/plant-equipment-page';
+import { useStepCreate } from '../plant-equipment/use-step-create';
+import { ASSET_STEP_FIELDS, assetCreateSteps } from './asset-create-steps';
 import { assetBodyOf, assetDraftOf, validateAsset, type AssetBody, type AssetDraft } from './asset-form-model';
-import { assetAttributesHelp, assetDetailsHelp } from './asset-help';
-import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
-import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { AssetRecord } from './asset-record';
 
 const LIST = { to: '/master-data/assets', label: 'Assets' };
-/** opened from a unit's asset list or the plant hierarchy: the band's way back and Cancel return there */
+/** opened from a unit's asset list or the plant hierarchy: the parent link, Cancel and "Back to" return there */
 const ORIGINS = [
   { prefix: '/master-data/units', label: 'Production unit' },
   { prefix: '/setup/hierarchy', label: 'Plant hierarchy' },
 ];
-const EYEBROW = 'Configuration';
+const assetPath = (id: string) => `/master-data/assets/${id}`;
 
-interface AssetEditorProps {
-  asset: MasterAssetView | null;
-  unitId?: string;
-  back: RecordListLink;
-  /** hears whether the form holds unsaved edits (the band asks before opening another asset) */
-  onDirtyChange?: (dirty: boolean) => void;
-}
-
-function AssetEditor({ asset, unitId, back, onDirtyChange }: AssetEditorProps) {
-  const canWrite = useMasterDataWriter();
-  const editor = useRecordEditor<AssetDraft, MasterAssetView, AssetBody, Partial<AssetBody>>({
-    source: ASSETS,
-    record: asset,
-    initial: assetDraftOf(asset, unitId),
-    validate: validateAsset,
-    toCreate: assetBodyOf,
-    toChange: (draft, stored) => changedFields(assetBodyOf(draft), stored),
-    kind: 'Asset',
-    detailPath: (id) => `/master-data/assets/${id}`,
-    list: back,
-  });
-  useEffect(() => onDirtyChange?.(editor.dirty), [editor.dirty, onDirtyChange]);
-  // leaving the record (another asset chosen) leaves nothing unsaved behind
-  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+/**
+ * `/master-data/assets/new` (optionally `?unitId=`, owner 14 Dec 2026): a step form — identity, classification, make and
+ * location, review — then the success screen (View asset, the next setup page, Add another, the way back) or the failure
+ * screen. The body is the create body as before (a new asset starts as Equipment, Active, criticality not set).
+ */
+function NewAssetForm({ back, unitId }: { back: RecordListLink; unitId: string }) {
+  const navigate = useNavigate();
+  const form = useStepCreate<AssetDraft, MasterAssetView, AssetBody>({ source: ASSETS, initial: assetDraftOf(null, unitId), validate: validateAsset, toCreate: assetBodyOf });
+  const steps = assetCreateSteps(form);
+  const state = useSteps(steps.length);
+  const addAnother = () => {
+    form.addAnother();
+    state.goTo(0);
+  };
+  const backToForm = () => {
+    form.clearFailure();
+    state.goTo(stepOfFields(ASSET_STEP_FIELDS, steps.map((step) => step.key), form.errors));
+  };
+  const created = useCreatedOutcome({ source: ASSETS, kind: 'Asset', created: form.created, detailPath: assetPath, list: back, onAddAnother: addAnother });
+  const cancel = async () => {
+    if (await form.confirmLeave()) navigate(back.to);
+  };
   return (
-    <div className="space-y-4">
-      {editor.alert}
-      <AssetForm
-        draft={editor.draft}
-        errors={editor.errors}
-        onChange={editor.patch}
-        onSave={() => void editor.save()}
-        saving={editor.saving}
-        dirty={editor.dirty}
-        isNew={asset === null}
-        readOnly={!canWrite || asset?.retiredAt != null}
-        cancelTo={back.to}
-      />
-      {editor.dialog}
-    </div>
+    <StepForm
+      testId="asset-form"
+      steps={steps}
+      state={state}
+      submitLabel="Create asset"
+      onSubmit={() => void form.save()}
+      submitting={form.saving}
+      onCancel={() => void cancel()}
+      outcome={created ?? refusedOutcome(form.failure, 'Asset', backToForm)}
+    />
   );
 }
 
-/** `/master-data/assets/new` (optionally `?unitId=`): no band, nothing is chosen yet (ruling 18). */
-function NewAssetPage({ back }: { back: RecordListLink }) {
+/** "Plant & equipment › New asset" for master-data writers; anyone else who opens the address reads why not. */
+function NewAssetPage({ back, parent }: { back: RecordListLink; parent: RecordListLink }) {
   const [params] = useLatestSearchParams();
   const canWrite = useMasterDataWriter();
   return (
-    <MasterDataLayout title="Create asset" eyebrow={EYEBROW} alsoAllowed={canWrite}>
-      <Section framed title="Details" help={assetDetailsHelp({ isNew: true })}>
-        <AssetEditor asset={null} unitId={params.get('unitId') ?? ''} back={back} />
-      </Section>
-    </MasterDataLayout>
+    <PlantEquipmentRecordPage title="New asset" parent={parent} alsoAllowed={canWrite}>
+      {canWrite ? <NewAssetForm back={back} unitId={params.get('unitId') ?? ''} /> : <DataState state="no-permission" detail="Your roles in this plant read assets; master-data writers add them." />}
+    </PlantEquipmentRecordPage>
   );
 }
 
-/**
- * The Details card (Retire / Restore sit in the band, owner D27), then the record extras (rulings 11, 14, 15): one note
- * when both are empty, otherwise the two cards, folded only when they have rows (UI review 46.4).
- */
-function AssetCards({ asset, back, onDirtyChange }: { asset: MasterAssetView; back: RecordListLink; onDirtyChange: (dirty: boolean) => void }) {
-  const canWrite = useMasterDataWriter();
-  return (
-    <>
-      <Section framed title="Details" help={assetDetailsHelp({ isNew: false })}>
-        <AssetEditor asset={asset} back={back} onDirtyChange={onDirtyChange} />
-      </Section>
-      <RecordExtras entityType="Asset" entityId={asset.id} canWrite={canWrite} fold helps={{ attributes: assetAttributesHelp() }} />
-    </>
-  );
-}
-
-/**
- * `/master-data/assets/new` and `/master-data/assets/:assetId` (page 47): the eyebrow and "Asset", the object band naming
- * the asset with its way back (`?back=` names the unit or hierarchy page it was opened from), then the cards.
- */
+/** `/master-data/assets/new` and `/master-data/assets/:assetId` (Configuration › Plant & equipment). */
 export function AssetDetailPage() {
   const { assetId } = useParams<{ assetId: string }>();
-  const canWrite = useMasterDataWriter();
-  const query = useRecordDetail<MasterAssetView>(ASSETS, assetId ?? null);
-  const asset = query.data ?? null;
   const back = useRecordBack(LIST, ORIGINS);
-  const [dirty, setDirty] = useState(false);
-  if (!assetId) return <NewAssetPage back={back} />;
-  const tabTitle = asset ? `${codeNameLabel(asset)} · Asset` : 'Asset';
-  return (
-    <MasterDataLayout title="Asset" eyebrow={EYEBROW} alsoAllowed={canWrite} tabTitle={tabTitle}>
-      <AssetBand asset={asset} back={back} failed={query.isError} dirty={dirty} />
-      {asset ? (
-        <AssetCards key={asset.id} asset={asset} back={back} onDirtyChange={setDirty} />
-      ) : query.isError ? (
-        <FriendlyErrorAlert error={query.error} onRetry={() => void query.refetch()} />
-      ) : (
-        <DataState state="loading" />
-      )}
-    </MasterDataLayout>
-  );
+  const parent = recordParentOf(back, LIST);
+  if (!assetId) return <NewAssetPage back={back} parent={parent} />;
+  return <AssetRecord assetId={assetId} back={back} parent={parent} />;
 }

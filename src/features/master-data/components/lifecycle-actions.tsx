@@ -37,14 +37,14 @@ export function LifecycleActions({ source, id, retired, kind, name, retireNote }
   };
   if (retired) {
     return (
-      <Button variant="outline" disabled={restore.isPending} onClick={() => void run(restore, `${capitalize(kind)} restored`).catch(() => undefined)}>
+      <Button variant="secondary" disabled={restore.isPending} onClick={() => void run(restore, `${capitalize(kind)} restored`).catch(() => undefined)}>
         Restore {kind}
       </Button>
     );
   }
   return (
     <ConfirmDialog
-      trigger={<Button variant="outline">Retire {kind}</Button>}
+      trigger={<Button variant="secondary">Retire {kind}</Button>}
       title={`Retire ${name}?`}
       description={retireNote}
       confirmLabel={`Retire ${kind}`}

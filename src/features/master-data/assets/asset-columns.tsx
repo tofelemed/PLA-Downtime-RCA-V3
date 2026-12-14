@@ -1,6 +1,5 @@
 import { StackedCell, type DataTableColumn, type StackedLine } from '@/features/ux-kit/data-table';
 import type { MasterAssetView } from '../api/master-data-types';
-import { RecordLink } from '../components/record-link';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import { NotSet } from '../components/not-set';
 import { CriticalityBadge } from './asset-cells';
@@ -16,18 +15,14 @@ export interface AssetColumnContext {
   /** from 640 px the wide table, below it one stacked column */
   wide: boolean;
   unitName: (unitId: string) => string;
-  /** warms the asset's page on hover or focus */
-  prefetch: (assetId: string) => void;
 }
 
 const NOT_SET = <NotSet />;
-const assetPath = (asset: MasterAssetView) => `/master-data/assets/${asset.id}`;
-
-/** From 640 px: today's columns in today's order (page 47 ruling 6), the code as an identifier, "Not set" for absence. */
+/** From 640 px (page 47 ruling 6): the code as an identifier, "Not set" for absence; the whole row opens the asset (owner 14 Dec 2026). */
 function wideColumns(context: AssetColumnContext): Column[] {
   const columns: Column[] = [
-    { id: 'code', header: 'Code', nowrap: true, cell: (asset) => <span className="font-mono text-xs">{asset.code}</span> },
-    { id: 'name', header: 'Name', cell: (asset) => <RecordLink to={assetPath(asset)} onPrefetch={() => context.prefetch(asset.id)}>{asset.name}</RecordLink> },
+    { id: 'code', header: 'Code', nowrap: true, cell: (asset) => <span className="font-mono">{asset.code}</span> },
+    { id: 'name', header: 'Name', cell: (asset) => asset.name },
   ];
   if (context.showUnit) columns.push({ id: 'unit', header: 'Unit', cell: (asset) => context.unitName(asset.unitId) });
   columns.push(
@@ -48,11 +43,11 @@ function badgesOf(asset: MasterAssetView, showStatus: boolean) {
   );
 }
 
-/** Below 640 px (ruling 7): "Name · CODE" as the row's link; the unit (across units) and type; the badges. */
+/** Below 640 px (ruling 7): "Name · CODE"; the unit (across units) and type; the badges. */
 function stackedLines(asset: MasterAssetView, context: AssetColumnContext): StackedLine[] {
   const facts = [context.showUnit ? context.unitName(asset.unitId) : null, asset.assetType].filter((fact): fact is string => Boolean(fact));
   return [
-    { parts: [<RecordLink key="name" to={assetPath(asset)} onPrefetch={() => context.prefetch(asset.id)}>{codeNameLabel(asset)}</RecordLink>] },
+    { parts: [codeNameLabel(asset)] },
     { parts: facts, tone: 'muted' },
     { parts: [], badge: badgesOf(asset, context.showStatus) },
   ];
