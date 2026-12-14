@@ -25,7 +25,7 @@ vi.mock('@/api/v2/queries/administration-audit', () => ({
 const { AuditEntryPage } = await import('./audit-entry-page');
 
 describe('Audit entry page', () => {
-  it('shows the entry in plain terms, without record ids or the raw payload', () => {
+  it('shows the entry in plain terms, the change as before / after rows, without record ids or the raw payload', () => {
     actAs('SuperAdmin');
     render(
       <MemoryRouter initialEntries={['/audit/e1']}>
@@ -40,5 +40,7 @@ describe('Audit entry page', () => {
     expect(screen.queryByText('Record reference')).toBeNull();
     expect(screen.queryByText('7f3c2a10-0000-4000-8000-000000000001')).toBeNull();
     expect(screen.queryByText(/"before"/)).toBeNull();
+    // owner 14 Dec 2026: the recorded change is shown whole, as a Field · Before · After table
+    expect(screen.getByRole('row', { name: /Name/ })).toHaveTextContent('NameAB');
   });
 });

@@ -28,34 +28,38 @@ const { BrandingSection } = await import('./branding-section');
 /** The form's unsaved-changes guard needs the router (page 62 ruling 13). */
 const render = (node: ReactElement) => renderPlain(<MemoryRouter>{node}</MemoryRouter>);
 
+/** Opens a card's edit dialog (owner 14 Dec 2026: label + value cards, Edit opens the card's fields). */
+const edit = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
 describe('branding form (settings audit, 21 Oct 2026)', () => {
   it('saves a cleared subtitle as empty instead of bringing the default back', () => {
     render(<BrandingSection />);
+    edit('Edit name');
     fireEvent.change(screen.getByLabelText(/Subtitle/), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(submit).toHaveBeenCalledWith(expect.objectContaining({ appSubtitle: '' }));
   });
 
-  it('the colour fields are disabled and say why: colours come from the design system (owner D3 / D4-3)', () => {
+  it('the colours are shown, not edited, and say why; their stored values travel back unchanged (owner D3 / D4-3)', () => {
     submit.mockClear();
     render(<BrandingSection />);
-    for (const label of [/Primary color/, /Secondary color/, /Frame background opacity/]) {
-      const field = screen.getByLabelText(label);
-      expect(field).toBeDisabled();
-      const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '');
-      expect(described.join(' ')).toContain('Colors come from the Traverse design system');
-    }
-    expect(screen.queryByText(/primary color is used by buttons/i)).toBeNull();
+    const colors = screen.getByTestId('branding-card-colors');
+    expect(colors).toHaveTextContent('#2563eb');
+    expect(colors).toHaveTextContent('#ec4899');
+    expect(screen.getByRole('button', { name: 'Colors come from the Traverse design system.' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Primary color/)).toBeNull();
     // the stored values travel back unchanged: the API contract is untouched
+    edit('Edit name');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ primaryColor: '#2563eb', secondaryColor: '#ec4899' }));
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ primaryColor: '#2563eb', secondaryColor: '#ec4899', logoSize: 32 }));
   });
 
   it('shows the server limits on the size fields', () => {
     render(<BrandingSection />);
+    edit('Edit logo frame');
     const size = screen.getByLabelText(/Logo size/);
     fireEvent.change(size, { target: { value: '4' } });
     expect(screen.getByText('Enter 8–256.')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Frame background opacity/)).toHaveAttribute('max', '1');
+    expect(size).toHaveAttribute('max', '256');
   });
 });

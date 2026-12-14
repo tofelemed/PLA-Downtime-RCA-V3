@@ -31,30 +31,46 @@ afterEach(() => {
 });
 
 describe('page 63: the Audit log', () => {
-  it('header: eyebrow and title, no button in it; the view row, no foot strip', async () => {
+  it('header: eyebrow and title, the views top right; a link\'s own dates show "Clear dates"; no foot strip', async () => {
     show();
     const header = (await screen.findByRole('heading', { level: 1, name: 'Audit log' })).closest('header') as HTMLElement;
     expect(within(header).getByText('Administration')).toBeInTheDocument();
-    expect(within(header).queryByRole('button')).toBeNull();
-    const views = screen.getByRole('navigation', { name: 'Audit log views' });
+    expect(within(header).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual(['Clear dates']);
+    const views = within(header).getByRole('navigation', { name: 'Audit log views' });
     expect(within(views).getByRole('link', { name: 'Entries' })).toHaveAttribute('aria-current', 'page');
     expect(within(views).getByRole('link', { name: 'Work summary' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
-  it('the band: period on line 1; search, Action, Record and the switch on line 2; Export at the end; no labels', async () => {
+  it('the window: the link\'s dates until "Clear dates"; then the header window, no date fields on the page', async () => {
     show();
-    const band = await screen.findByRole('group', { name: 'Audit scope' });
-    expect(within(band).getByLabelText('From')).toBeInTheDocument();
-    const line2 = within(band).getByRole('group', { name: 'Entry filters' });
+    await waitFor(() => expect(entryCalls().length).toBeGreaterThan(0));
+    expect(entryCalls()[0].url.searchParams.get('from')).toBe('2026-10-14T20:30:00.000Z');
+    expect(screen.queryByLabelText('From')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Clear dates/ }));
+    await waitFor(() => expect(where.current).not.toContain('from='));
+    await waitFor(() => expect(entryCalls().at(-1)?.url.searchParams.get('from')).not.toBe('2026-10-14T20:30:00.000Z'));
+    expect(screen.queryByRole('button', { name: /Clear dates/ })).toBeNull();
+  });
+
+  it('the filter row: search first, User, Action, Record and the switch, no labels; Export small and grey in the list card head', async () => {
+    show();
+    const row = await screen.findByRole('group', { name: 'Entry filters' });
     // UI review 63.10: a placeholder that fits; the accessible name stays whole
-    expect(within(line2).getByRole('searchbox', { name: 'Search actions, records and details' })).toHaveAttribute('placeholder', 'Search entries');
-    await waitFor(() => expect(within(line2).getByRole('combobox', { name: 'Action' })).toHaveTextContent('All actions'));
-    expect(within(line2).getByRole('combobox', { name: 'Record' })).toHaveTextContent('All records');
-    expect(within(line2).getByRole('switch', { name: 'Include sign-ins and views' })).not.toBeChecked();
-    expect(within(band).getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
-    expect(screen.queryByText('Action', { selector: 'label' })).toBeNull();
-    expect(screen.queryByText('Record', { selector: 'label' })).toBeNull();
+    expect(within(row).getByRole('searchbox', { name: 'Search actions, records and details' })).toHaveAttribute('placeholder', 'Search entries');
+    await waitFor(() => expect(within(row).getByRole('combobox', { name: 'Action' })).toHaveTextContent('All actions'));
+    expect(within(row).getByRole('combobox', { name: 'User' })).toHaveTextContent('All users');
+    expect(within(row).getByRole('combobox', { name: 'Record' })).toHaveTextContent('All records');
+    expect(within(row).getByRole('switch', { name: 'Include sign-ins and views' })).not.toBeChecked();
+    const head = within(screen.getByTestId('audit-entries')).getByTestId('section-head-end');
+    expect(within(head).getByRole('button', { name: 'Export CSV' })).toHaveClass('h-7');
+    ['Action', 'Record', 'User'].forEach((name) => expect(screen.queryByText(name, { selector: 'label' })).toBeNull());
+  });
+
+  it('a picked user asks for that actor\'s entries (owner 14 Dec 2026)', async () => {
+    show('&user=reza');
+    await waitFor(() => expect(entryCalls().at(-1)?.url.searchParams.getAll('userIds')).toEqual(['reza']));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'User' })).toHaveTextContent('Reza'));
   });
 
   it('changes first: the list asks for the period’s actions but sign-ins; the switch asks for everything', async () => {
@@ -66,26 +82,13 @@ describe('page 63: the Audit log', () => {
     await waitFor(() => expect(entryCalls().at(-1)?.url.searchParams.getAll('actions')).toEqual([]));
   });
 
-  it('phone: the folded band says "Changes only" while the switch is off (UI review 63.3)', async () => {
-    vi.stubGlobal('matchMedia', viewportMatcher(390));
-    show();
-    expect(await screen.findByRole('button', { name: /\d{1,2}\s\w{3} – \d{1,2}\s\w{3} · All actions · All records · Changes only/ })).toBeInTheDocument();
-  });
-
-  it('phone: with the switch on, the folded band leaves "Changes only" out', async () => {
-    vi.stubGlobal('matchMedia', viewportMatcher(390));
-    show('&signins=1');
-    const button = await screen.findByRole('button', { name: /\d{1,2}\s\w{3} – \d{1,2}\s\w{3} · All actions · All records/ });
-    expect(button).not.toHaveAccessibleName(/Changes only/);
-  });
-
-  it('Export stays in place: disabled with its reason when the period holds only sign-ins and views (UI review 63.9)', async () => {
+  it('Export stays in place: disabled with its reason when the window holds only sign-ins and views (UI review 63.9)', async () => {
     calls = stubAudit({ summary: SIGN_INS_ONLY });
     show();
-    const band = await screen.findByRole('group', { name: 'Audit scope' });
-    await waitFor(() => expect(within(band).getByText('Nothing to export for these filters.')).toBeInTheDocument());
-    const reason = within(band).getByText('Nothing to export for these filters.');
-    const exportButton = within(band).getByRole('button', { name: /Export CSV/ });
+    const card = await screen.findByTestId('audit-entries');
+    await waitFor(() => expect(within(card).getByText('Nothing to export for these filters.')).toBeInTheDocument());
+    const reason = within(card).getByText('Nothing to export for these filters.');
+    const exportButton = within(card).getByRole('button', { name: /Export CSV/ });
     expect(exportButton).toBeDisabled();
     expect(exportButton).toHaveAttribute('aria-describedby', reason.id);
     expect(entryCalls()).toHaveLength(0);
@@ -96,50 +99,49 @@ describe('page 63: the Audit log', () => {
     await waitFor(() => expect(entryCalls().at(-1)?.url.searchParams.getAll('actions')).toEqual(['LOGIN']));
   });
 
-  it('activity: the server’s total in words, Show charts, the help in plant days', async () => {
+  it('activity: the server’s total in the card head (what it holds on hover), Show charts, the help in plant days', async () => {
     show();
     const activity = await screen.findByTestId('audit-activity');
-    // UI review 63.3: the count says what it holds, where the number is
-    expect(await within(activity).findByText('2,206 entries in this period, sign-ins and views included')).toBeInTheDocument();
+    const total = await within(activity).findByTestId('audit-total');
+    expect(total).toHaveTextContent('2,206 entries');
+    expect(total).toHaveAttribute('title', 'Every entry in the window, sign-ins and views included');
     expect(within(activity).getByRole('button', { name: 'Show charts' })).toBeInTheDocument();
     fireEvent.click(within(activity).getByRole('button', { name: 'About this card: Activity' }));
     const help = await screen.findByRole('dialog', { name: 'About activity' });
-    expect(help).toHaveTextContent('plant days');
+    expect(help).toHaveTextContent('plant day');
     expect(help).not.toHaveTextContent('UTC days');
   });
 
-  it('the entries card is titled "Entry list" and keeps its help last (UI review 63.2)', async () => {
+  it('the entries card is titled "Entry list": its "?" then Export at the head\'s end (owner 14 Dec 2026)', async () => {
     show();
     const card = await screen.findByTestId('audit-entries');
     expect(within(card).getByRole('heading', { name: 'Entry list' })).not.toHaveClass('sr-only');
-    const head = within(card).getByTestId('section-head');
-    expect(within(head).getAllByRole('button').at(-1)).toHaveAccessibleName('About this card: Entry list');
+    const end = within(card).getByTestId('section-head-end');
+    expect(within(end).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim())).toEqual(['About this card: Entry list', 'Export CSV']);
     fireEvent.click(within(card).getByRole('button', { name: 'About this card: Entry list' }));
     const help = await screen.findByRole('dialog', { name: 'About the entry list' });
-    for (const text of ['kept 30 days', 'at most 10,000 rows', 'History']) expect(help).toHaveTextContent(text);
+    for (const text of ['kept 30 days', 'at most 10,000 rows']) expect(help).toHaveTextContent(text);
   });
 
-  it('wide rows: neutral action badge, the task linked, a session as text, "Not recorded", the full summary on hover', async () => {
+  it('wide rows: one value per cell (time, user, action, record type, record, summary), no links; "Not recorded"; the full summary on hover', async () => {
     show();
     const task = await screen.findByRole('row', { name: /Replace seal/ });
     expect(within(task).getByText('Created').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
-    const link = within(task).getByRole('link', { name: /Task · Replace seal/ });
-    expect(link).toHaveAttribute('href', '/tasks/t1');
-    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(task).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([expect.any(String), 'HDPE-TRAIN administrator', 'Created', 'Task', 'Replace seal', '']);
+    expect(within(task).queryByRole('link')).toBeNull();
     const session = screen.getByRole('row', { name: /Signed in/ });
-    expect(within(session).queryByRole('link')).toBeNull();
     expect(within(session).getByText('User session')).toBeInTheDocument();
     expect(screen.getByText('Not recorded')).toBeInTheDocument();
     const long = screen.getByText(/^Changed plant settings of Marun HDPE/);
     expect(long).toHaveAttribute('title', long.textContent);
   });
 
-  it('wide rows say each fact once: the name beside the record type, the summary only what is left (UI review 63.4)', async () => {
+  it('wide rows say each fact once: the name in its own cell, the summary only what is left (UI review 63.4)', async () => {
     show();
     const task = await screen.findByRole('row', { name: /Replace seal/ });
     expect(task).not.toHaveTextContent(/Created task/);
     const added = screen.getByRole('row', { name: /Added action to investigation/ });
-    expect(within(added).getByRole('link', { name: /^Investigation/ })).toHaveAttribute('href', '/rca/c1');
+    expect(within(added).getByText('Investigation')).toBeInTheDocument();
     expect(within(added).getByText(/^Added action to investigation · Re-calibrate/)).toBeInTheDocument();
   });
 
@@ -147,7 +149,8 @@ describe('page 63: the Audit log', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
     show();
     const period = await screen.findByRole('row', { name: /14 Nov day/ });
-    expect(within(period).getByText('Production period · 14 Nov day')).toBeInTheDocument();
+    expect(within(period).getByText('Production period')).toBeInTheDocument();
+    expect(within(period).getByText('14 Nov day')).toBeInTheDocument();
     const record = screen.getByRole('combobox', { name: 'Record' });
     fireEvent.keyDown(record, { key: 'Enter' });
     expect(await screen.findByRole('option', { name: 'Production period' })).toBeInTheDocument();

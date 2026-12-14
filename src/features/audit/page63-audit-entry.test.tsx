@@ -17,20 +17,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('page 63: an audit entry', () => {
-  it('eyebrow and "Audit entry"; the band returns to the list as left and opens the record; the facts, no id', async () => {
+  it('"Audit log › Created · Task", the parent the list as left; "Open task" top right; the facts, no id', async () => {
     const view = renderAt(<AuditEntryPage />, '/audit/e1?back=%2Faudit%3Fentity%3DTask', '/audit/:entryId');
-    const header = (await screen.findByRole('heading', { level: 1, name: 'Audit entry' })).closest('header') as HTMLElement;
-    expect(within(header).getByText('Administration')).toBeInTheDocument();
-    const band = await screen.findByRole('group', { name: 'Audit entry' });
-    expect(within(band).getByRole('link', { name: /Audit log/ })).toHaveAttribute('href', '/audit?entity=Task');
-    const record = within(band).getByRole('link', { name: /Task/ });
-    expect(record).toHaveAttribute('href', '/tasks/t1');
-    expect(record.querySelector('[data-exit-glyph]')).not.toBeNull();
-    const card = (await screen.findByRole('heading', { name: 'Entry' })).closest('section') as HTMLElement;
-    for (const term of ['Time', 'User', 'Summary']) expect(within(card).getByText(term, { selector: 'dt' })).toBeInTheDocument();
+    const header = (await screen.findByRole('heading', { level: 1, name: 'Created · Task' })).closest('header') as HTMLElement;
+    expect(within(header).getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/audit?entity=Task');
+    expect(within(header).getByRole('link', { name: 'Open task' })).toHaveAttribute('href', '/tasks/t1');
+    const card = screen.getByTestId('audit-entry-facts');
+    for (const term of ['Time', 'User', 'Record', 'Summary']) expect(within(card).getByText(term, { selector: 'dt' })).toBeInTheDocument();
     expect(within(card).getByText(TASK_ENTRY.message as string)).toBeInTheDocument();
+    expect(within(card).getByText('Replace seal')).toBeInTheDocument();
     expect(looksLikeRawId(view.container.textContent ?? '')).toBe(false);
     expect(screen.queryByText(TASK_ENTRY.entityId as string)).toBeNull();
+    expect(screen.queryByTestId('audit-entry-change')).toBeNull();
   });
 
   it('refusal: a production engineer is refused the entry under "Administration", in the current words (fix round 6)', () => {
@@ -42,25 +40,19 @@ describe('page 63: an audit entry', () => {
     expect(screen.queryByText(/permission/)).toBeNull();
   });
 
-  it('the band names the entry: the action badge and the record type first, "Audit log ↗" last; the card leaves them out (UI review 63.7)', async () => {
-    renderAt(<AuditEntryPage />, '/audit/e1', '/audit/:entryId');
-    const band = await screen.findByRole('group', { name: 'Audit entry' });
-    const badge = within(band).getByText('Created').closest('[data-tone]') as HTMLElement;
-    expect(badge).toHaveAttribute('data-tone', 'neutral');
-    const record = within(band).getByRole('link', { name: /Task/ });
-    const exit = within(band).getByRole('link', { name: /Audit log/ });
-    expect(badge.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(record.compareDocumentPosition(exit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const card = (await screen.findByRole('heading', { name: 'Entry' })).closest('section') as HTMLElement;
-    expect(within(card).queryByText('Action', { selector: 'dt' })).toBeNull();
-    expect(within(card).queryByText('Record type', { selector: 'dt' })).toBeNull();
+  it('a recorded change: Field · Before · After, one row per field, nothing left out; other recorded facts with the entry', async () => {
+    renderAt(<AuditEntryPage />, '/audit/e2', '/audit/:entryId');
+    const change = await screen.findByTestId('audit-entry-change');
+    expect(within(change).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Field', 'Before', 'After']);
+    const week = within(change).getByRole('row', { name: /Week start/ });
+    expect(within(week).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Week start', 'monday', 'saturday']);
+    expect(within(within(change).getByRole('row', { name: /Timezone/ })).getByText('Not set')).toBeInTheDocument();
+    expect(within(screen.getByTestId('audit-entry-facts')).getByText('10.0.0.7')).toBeInTheDocument();
   });
 
-  it('an entry whose record has no page names its type as text in the band', async () => {
+  it('an entry whose record has no page: no Open button; the action and type in the title', async () => {
     renderAt(<AuditEntryPage />, '/audit/e4', '/audit/:entryId');
-    const band = await screen.findByRole('group', { name: 'Audit entry' });
-    expect(within(band).getByText('Signed in').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
-    expect(within(band).getByText('User session')).toBeInTheDocument();
-    expect(within(band).getAllByRole('link')).toHaveLength(1);
+    const header = (await screen.findByRole('heading', { level: 1, name: 'Signed in · User session' })).closest('header') as HTMLElement;
+    expect(within(header).getAllByRole('link')).toHaveLength(1);
   });
 });

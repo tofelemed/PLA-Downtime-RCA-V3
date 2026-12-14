@@ -56,8 +56,8 @@ describe('attribute return navigation', () => {
       createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
     };
     open('/admin/attributes/attribute-1');
-    // page 62 ruling 14: the band's "Custom attributes ↗" exit replaces the breadcrumb
-    fireEvent.click(screen.getByRole('link', { name: /Custom attributes/ }));
+    // owner 14 Dec 2026: "Admin panel › Grade", the parent opens the list at the attribute's level
+    fireEvent.click(screen.getByRole('link', { name: 'Admin panel' }));
     expect(screen.getByTestId('destination').textContent).toBe('/admin?tab=attributes&level=Asset');
   });
 

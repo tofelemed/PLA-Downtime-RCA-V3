@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '@/features/users/page60-test-world';
 import { actAs } from '@/test/acting-user';
 import { stubAdmin } from '../page62-test-fixtures';
@@ -15,16 +15,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('page 62: branding', () => {
-  it('titled parts at 40 px; the colour reason once; Save at the foot, Reset apart', async () => {
+  it('four label + value cards; Edit (small, grey) opens a card\'s fields in a dialog; the colors are shown with one "!"', async () => {
     renderAt(<BrandingSection />, '/admin?tab=branding', '/admin');
-    const card = (await screen.findByRole('heading', { name: 'Branding' })).closest('section') as HTMLElement;
-    for (const part of ['Name', 'Logo and browser icon', 'Logo frame', 'Colors']) expect(within(card).getByRole('group', { name: part })).toBeInTheDocument();
-    expect(within(card).getAllByText('Colors come from the Traverse design system.')).toHaveLength(1);
-    expect(card).not.toHaveTextContent(/colour/i);
-    for (const label of [/Primary color/, /Secondary color/, /Frame background opacity/]) expect(within(card).getByLabelText(label)).toBeDisabled();
-    expect(within(card).getByLabelText(/Application name/)).toHaveClass('h-8');
-    const buttons = within(card).getAllByRole('button').map((button) => button.textContent?.trim());
-    expect(buttons.indexOf('Reset to defaults')).toBeGreaterThan(buttons.indexOf('Save changes'));
-    expect(within(card).getByRole('button', { name: 'About this card: Branding' })).toBeInTheDocument();
+    const grid = await screen.findByTestId('branding');
+    for (const title of ['Name', 'Logo and browser icon', 'Logo frame', 'Colors']) expect(within(grid).getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(grid).not.toHaveTextContent(/colour/i);
+    const colors = within(grid).getByTestId('branding-card-colors');
+    expect(within(colors).getByRole('button', { name: 'Colors come from the Traverse design system.' })).toBeInTheDocument();
+    expect(within(colors).queryByRole('button', { name: /^Edit/ })).toBeNull();
+    expect(within(grid).getByRole('button', { name: 'About this card: Logo frame' })).toBeInTheDocument();
+    fireEvent.click(within(grid).getByRole('button', { name: 'Edit name' }));
+    const dialog = await screen.findByRole('dialog', { name: /Name/ });
+    expect(within(dialog).getByLabelText(/Application name/)).toHaveClass('h-8');
+    expect(within(dialog).getByLabelText(/Application name/)).toHaveValue('Traverse Forge');
   });
 });

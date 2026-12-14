@@ -1,15 +1,14 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
-import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
+import { AreaTabs, Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { activeAdminTab, adminTabHref, visibleAdminTabs, type AdminTab, type AdminTabSpec } from './model/admin-tabs';
 import { PageGate } from './shared/page-gate';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { plantSettingsTarget } from '@/features/settings/plant-settings-target';
+import { BrandingReset } from './branding/branding-reset';
 
 const AttributeDefinitionsPanel = lazy(() => import('./attributes/attribute-definitions-panel').then((m) => ({ default: m.AttributeDefinitionsPanel })));
 const BrandingSection = lazy(() => import('./branding/branding-section').then((m) => ({ default: m.BrandingSection })));
@@ -30,23 +29,10 @@ function TabBody({ tab }: { tab: AdminTab }) {
   return <BrandingSection />;
 }
 
-/** The Admin panel's tabs as links in the shared tab look; none when the reader has one tab (ruling 2). */
-function AdminTabRow({ tabs, current, level }: { tabs: readonly AdminTabSpec[]; current: AdminTab; level: string | null }) {
-  const ref = useSelectedInView<HTMLElement>(current);
-  if (tabs.length < 2) return null;
-  return (
-    <nav ref={ref} aria-label="Admin panel" className={TAB_ROW_CLASSES.nav}>
-      <ul className={TAB_ROW_CLASSES.list}>
-        {tabs.map(({ key, label }) => (
-          <li key={key} className={TAB_ROW_CLASSES.item}>
-            <Link to={adminTabHref(key, level)} aria-current={key === current ? 'page' : undefined} className={tabLinkClass(key === current)}>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+/** The Admin panel's tabs top right in the header (owner 14 Dec 2026); none when the reader has one tab (ruling 2). */
+function AdminTabs({ tabs, current, level }: { tabs: readonly AdminTabSpec[]; current: AdminTab; level: string | null }) {
+  const links = tabs.map(({ key, label }) => ({ key, label, to: adminTabHref(key, level), testId: `admin-tab-${key}` }));
+  return <AreaTabs tabs={links} current={current} inHeader label="Admin panel" />;
 }
 
 /**
@@ -69,21 +55,27 @@ export function AdminPage() {
   );
 }
 
+/**
+ * "Administration" + "Admin panel", the tabs top right with the tab's page action before them (Branding: Reset to
+ * defaults, grey); the tab's cards below, no tab row or band under the header (owner 14 Dec 2026).
+ */
 function AdminScreen() {
   const capabilities = useCapabilities();
   const [params] = useLatestSearchParams();
   const tabs = visibleAdminTabs(capabilities);
   const active = activeAdminTab(params.get('tab'), tabs);
-  const level = params.get('level');
+  const actions = active ? (
+    <>
+      {active.key === 'branding' && <BrandingReset />}
+      <AdminTabs tabs={tabs} current={active.key} level={params.get('level')} />
+    </>
+  ) : undefined;
   return (
     <Page width="wide">
-      <PageHeader eyebrow="Administration" title={pageNameOf('/admin')} />
-      {active && <AdminTabRow tabs={tabs} current={active.key} level={level} />}
+      <PageHeader eyebrow="Administration" title={pageNameOf('/admin')} breadcrumbs={false} actions={actions} />
       {active && (
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-          <div className="space-y-4">
-            <TabBody tab={active.key} />
-          </div>
+          <TabBody tab={active.key} />
         </Suspense>
       )}
     </Page>
