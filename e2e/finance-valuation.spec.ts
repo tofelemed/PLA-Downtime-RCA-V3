@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { confirmDialog, fillDateTime } from './personas/support/codes-finance-ui';
+import { revealStep } from './test-utils/step-form';
 import { expectRefused, expectSodDisabled } from './personas/support/hidden-controls';
 import { ADMINS, sessionOf } from './personas/support/manager-users';
 import { authenticate } from './test-utils/api-helpers';
@@ -67,17 +68,21 @@ test.describe('Finance — valuation policy approval', () => {
     await expect(page.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false', { timeout: 20_000 });
 
     await page.getByTestId('policy-new').click();
+    // the new version is a step form (Valuation view · Economic view · Start · Review)
+    await revealStep(page.getByRole('textbox', { name: 'Starts date', exact: true }));
     await fillDateTime(page, 'Starts', '2099-01-01T00:00');
+    await revealStep(page.locator('#policyNotes'));
     await page.fill('#policyNotes', notes);
-    await page.getByTestId('policy-save').click();
-    // saving ends in the result dialog; View opens the version's page
-    await page.getByRole('dialog', { name: /^Version \d+ saved \(not approved\)$/ }).getByRole('link', { name: 'View policy version' }).click({ timeout: 20_000 });
+    await revealStep(page.getByTestId('policy-steps-submit'));
+    await page.getByTestId('policy-steps-submit').click();
+    // saving ends on the result screen; View opens the version's page
+    await page.getByRole('link', { name: 'View policy version' }).click({ timeout: 20_000 });
     const row = page.getByTestId('policy-detail');
     await expect(row).toHaveAttribute('data-status', 'unapproved', { timeout: 20_000 });
-    await expect(row).toContainText('You');
+    await expect(row).toContainText('(you)');
 
     // the author sees Approve disabled with the separation-of-duties reason; the server refuses her own approval
-    await expectSodDisabled(row.getByTestId('policy-approve-start'));
+    await expectSodDisabled(page.getByTestId('policy-approve-start'));
     const drafted = (await policiesOf(author)).find((policy) => policy.notes === notes);
     expectRefused(await call(author, 'POST', `/v2/valuation-policies/${drafted?.id}/approve`, {}, { 'Idempotency-Key': randomUUID() }), 'SEPARATION_OF_DUTIES');
     const created = (await policiesOf(author)).find((policy) => policy.notes === notes);

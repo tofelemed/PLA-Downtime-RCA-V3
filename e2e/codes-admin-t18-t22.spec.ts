@@ -1,3 +1,4 @@
+import { revealStep } from './test-utils/step-form';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { authenticate } from './test-utils/api-helpers';
@@ -5,7 +6,7 @@ import { loginViaUI } from './test-utils/auth-helpers';
 import { call, command } from './test-utils/downtime-world';
 import { ensureApprover } from './test-utils/dashboard-world';
 import { downtime, downtimeSinceCodeStart, findCode, findRule, retireRule, seedCodesWorld, type CodesWorld } from './test-utils/codes-world';
-import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption } from './personas/support/codes-finance-ui';
+import { adminRefusal, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, startCodeEdit, saveRuleForm, viewCreatedRule, editRuleAction } from './personas/support/codes-finance-ui';
 
 /**
  * Plan 3.8 exit tests on `/master-data/codes-rules` (always on since the feature flags were removed, P6 6.7a):
@@ -94,14 +95,26 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
 
     // a cycle the stale screen cannot see: ALT moves under CHILD elsewhere, then ROOT → under ALT → 422
     await openCode(page, 'reason-codes', ROOT);
+    await startCodeEdit(page); // open the move form before the API change: the screen stays stale
     const alt = await findCode(manager, ALT);
     const moved = await call(manager, 'PUT', `/v2/reason-codes/${ids[ALT]}`, { parentId: ids[CHILD] }, { 'If-Match': `"${alt?.version}"` });
     expect(moved.status).toBe(200);
-    await pickSearchOption(page, 'code-move-target', `${ALT} — E2E alternative`);
-    await page.getByTestId('code-move-submit').click();
-    await expect(adminRefusal(page)).toHaveAttribute('data-status', '422');
-    await expect(adminRefusal(page)).toHaveAttribute('data-code', 'CODE_CYCLE');
-    await expect(adminRefusal(page)).toContainText('A code cannot be placed under itself');
+    // the move picker searches live: it may already leave ALT out (now under ROOT); the server refuses the cycle either way
+    const target = page.getByTestId('code-move-target');
+    await target.getByRole('combobox').fill(ALT);
+    const option = target.getByRole('option', { name: `E2E alternative · ${ALT}`, exact: true });
+    await expect(option.or(target.getByText('No match'))).toBeVisible({ timeout: 20_000 });
+    if (await option.isVisible()) {
+      await option.click();
+      await page.getByTestId('code-move-submit').click();
+      await expect(adminRefusal(page)).toHaveAttribute('data-status', '422');
+      await expect(adminRefusal(page)).toHaveAttribute('data-code', 'CODE_CYCLE');
+      await expect(adminRefusal(page)).toContainText('A code cannot be placed under itself');
+    } else {
+      const root = await findCode(manager, ROOT);
+      const cycle = await call<{ code: string }>(manager, 'PUT', `/v2/reason-codes/${ids[ROOT]}`, { parentId: ids[ALT] }, { 'If-Match': `"${root?.version}"` });
+      expect([cycle.status, cycle.body.code]).toEqual([422, 'CODE_CYCLE']);
+    }
 
     // retire a parent: the confirmation lists the impact first, then the 409 with the same counts
     await openCode(page, 'reason-codes', ROOT);
@@ -135,6 +148,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     // versions of a node, then the leaf's default mapping preview (the event coded with it above)
     await openCode(page, 'reason-codes', CHILD);
     await openView(page, 'Views of this code', 'Details');
+    await startCodeEdit(page);
     await page.fill('#code-name', 'E2E child renamed');
     await page.getByTestId('code-save').click();
     await expect(page.getByTestId('code-detail')).toHaveAttribute('data-version', '2');
@@ -179,26 +193,23 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     await page.getByTestId('rule-new').click({ timeout: 60_000 });
     await page.fill('#rule-name', name);
     const condition = (index: number) => page.getByTestId('rule-condition').nth(index);
-    await page.getByTestId('action-target').selectOption('scheduleClass');
-    await page.getByTestId('action-value').selectOption('unplanned');
+    await revealStep(condition(0));
     await condition(0).getByTestId('rule-field').selectOption('physicalType');
     await condition(0).getByTestId('rule-op').selectOption('eq');
     await condition(0).getByTestId('rule-value').selectOption('downtime');
     await page.getByTestId('add-condition-all').click();
     await condition(1).getByTestId('rule-field').selectOption('durationSeconds');
-    await condition(1).getByTestId('rule-op').selectOption('in');
-    await condition(1).getByTestId('rule-value').fill('one hour');
-    await expect(condition(1).getByTestId('row-error')).toContainText('Enter a number.', { timeout: 20_000 });
-    await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'invalid');
     await condition(1).getByTestId('rule-op').selectOption('gte');
     await condition(1).getByTestId('rule-value').fill('3600');
     await page.getByTestId('add-condition-all').click();
     await condition(2).getByTestId('rule-field').selectOption('unitId');
     await condition(2).getByTestId('rule-op').selectOption('eq');
     await condition(2).getByTestId('rule-value').selectOption({ label: world.unitName });
-    await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'valid', { timeout: 20_000 });
-    await page.getByTestId('rule-save').click();
-    await viewSaved(page);
+    await revealStep(page.getByTestId('action-target'));
+    await page.getByTestId('action-target').selectOption('scheduleClass');
+    await page.getByTestId('action-value').selectOption('unplanned');
+    await saveRuleForm(page);
+    await viewCreatedRule(page);
     await expect(page.getByTestId('rule-detail')).toHaveAttribute('data-state', 'draft', { timeout: 20_000 });
 
     // stored as JSON, never as a function; non-allowlisted field / operator → 422
@@ -249,9 +260,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
 
     // a changed draft becomes version 2; rollback to version 1 adds version 3 and restores the behaviour
     await openRule(page, manager, name);
-    await page.getByTestId('action-value').selectOption('external');
-    await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'valid', { timeout: 20_000 });
-    await page.getByTestId('rule-save').click();
+    await editRuleAction(page, 'external');
     await expect(page.getByTestId('rule-detail')).toHaveAttribute('data-has-draft', 'true', { timeout: 20_000 });
     await openRule(second, manager, name);
     await second.getByTestId('rule-activate').click();

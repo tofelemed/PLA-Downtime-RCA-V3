@@ -2271,3 +2271,13 @@ The owner reviewed Recurring causes, Cause portfolio, Knowledge base, Work-order
 10. New task keeps Status, starting empty (stored as Open by the server).
 
 Also noted: New task needs assignee and priority picked (no defaults); Bad actors' failure-mode filter on the stops drill is a later follow-up.
+
+## 2026-12-15 — Phase-end e2e findings fixed (owner)
+
+The owner asked for both findings of the phase-end e2e run to be fixed:
+
+1. **Shift generation is one batch per plant.** A crew-rotation change, a calendar publication and the hourly top-up regenerate ~90 days of shift instances for every unit of the site. They did it one unit at a time (a transaction, lock, read, delete and insert per unit), so on a 253-unit test plant a rotation change took 95–215 s and a plant calendar publication about 120 s. `CalendarMaterializerService` now stores all units in one transaction: the units' advisory locks in one statement (fixed order), their stored rows in one read, the per-unit plans in memory (unchanged rules, moved to `calendar/instance-write-plan.ts`), then chunked deletes and inserts. Units on the same published calendar share one generated schedule; parsed plant dates and zone timelines are cached in memory (bounded); unchanged days are found by comparing the hashed fields directly instead of hashing each day. Response shapes and stored hashes unchanged. The change was CPU-bound (no slow query): see the timings below.
+2. **A link's units stay on the PLA pages.** The header selection loading in after the page opened was read as a plant switch and cleared the link's `units=` (a one-day drill then showed every unit). It now counts as the arrival (`use-header-unit-sync.ts`). Links already kept their own dates (`from`/`to` with a non-preset `window` override the header on that page), so the header window needed no change.
+3. **Found by the phase-end e2e run and fixed (no behaviour change intended):** the Calendars list no longer keeps the previous calendar's versions clickable while the chosen one loads (a click there opened the plant calendar's version, so a "new version" landed on the plant); the plan "Edit draft" form is keyed by its version only, so the reload after its own save no longer remounts it and loses the "Draft version N saved" result; leaving a code or rule edit keeps the view chosen meanwhile instead of resetting it.
+
+Timings on the 253-unit e2e plant, a crew-rotation change: 66 s before (95–215 s under e2e load), 11–15 s after (about 37 s for the first change after a restart, while caches warm).

@@ -6,6 +6,7 @@ import { zonedInstant } from '../test-utils/plant-time';
 import { AISHA, HANNAH, NOAH, SETUP_MANAGER, apiSession } from './support/engineer-users';
 import { seedEngineerWorld, type EngineerWorld } from './support/engineer-world';
 import { expectHidden, expectRefused } from './support/hidden-controls';
+import { revealStep } from '../test-utils/step-form';
 
 /**
  * Production engineer persona — journey 1 (PLAN03 draft plan on /planning) and the planning refusals
@@ -71,21 +72,25 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
     await page.fill('#planName', planName);
     await page.selectOption('#planUnit', { label: world.unitName });
 
-    // validation: an empty window and no plan target are refused before anything reaches the server
-    await page.getByTestId('plan-save').click();
-    await expect(page.getByTestId('field-planFrom')).toContainText('Enter the window start');
-    await expect(page.getByTestId('field-error-headerTarget')).toContainText('needs a plan target');
+    // validation (step form): each step's Next stays closed and says why until its fields pass; nothing reaches the server
+    const next = page.getByTestId('plan-form-next');
+    await expect(next).toBeDisabled();
+    await expect(next).toHaveAccessibleDescription(/Enter the window start/);
     await fillPlantDateTime(page, 'Window start', local(nextDay));
     await fillPlantDateTime(page, 'Window end', local(dayStart)); // page 35: "(exclusive)" is the field's hint now
-    await page.getByTestId('plan-save').click();
-    await expect(page.getByTestId('field-planTo')).toContainText('The window end must be after the start');
+    await expect(next).toBeDisabled();
+    await expect(next).toHaveAccessibleDescription(/The window end must be after the start/);
     expect(await findPlan((await apiSession(NOAH)).token, planName)).toBeNull();
 
     await fillPlantDateTime(page, 'Window start', local(dayStart));
     await fillPlantDateTime(page, 'Window end', local(nextDay));
+    await revealStep(page.locator('#headerTarget'));
     await page.fill('#headerTarget', '1000');
-    await page.selectOption('#slice-0-product', { label: `${world.productName} (${world.productCode})` });
-    await page.getByTestId('plan-save').click();
+    await revealStep(page.locator('#slice-0-product'));
+    await page.selectOption('#slice-0-product', { label: `${world.productName} · ${world.productCode}` });
+    await revealStep(page.getByTestId('plan-form-submit'));
+    await page.getByTestId('plan-form-submit').click();
+    await page.getByTestId('plan-saved-open').click();
     await expect(page.getByTestId('plan-detail')).toBeVisible();
     await expect(page.getByTestId('plan-detail').getByTestId('version-state').first()).toHaveAttribute('data-state', 'draft');
     expect(await previewTargets(page)).toEqual(['300', '300', '400']);

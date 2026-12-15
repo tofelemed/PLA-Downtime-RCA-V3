@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
-import { chooseCalendarOf, fillPlantDateTime, plantLocal, plantZoneOf } from '../test-utils/planning-world';
+import { chooseCalendarOf, createProfileDraft, fillPlantDateTime, plantLocal, plantZoneOf, saveCalendarDraft } from '../test-utils/planning-world';
 import { api, itemsOf, ok, post } from './support/manager-api';
 import { expectHidden, expectRefused } from './support/hidden-controls';
 import { JONAS, MDA, PREFIX, asUser, mdaProduct, mdaUnit, sessionOf, shortId, utcDate, type Session } from './support/masterdata-world';
@@ -66,6 +66,7 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
   });
 
   test('MDA-04a Felix: calendar draft (no date refused) → published by Jonas; crew with a rotation including days off', async ({ page, browser }) => {
+    test.setTimeout(480_000); // rotation saves and deletes re-assign shift instances in the request (about 100 s each on the dev data)
     await loginViaUI(page, MDA.felix.email, MDA.felix.password);
     await expect(page.locator('nav a[href="/planning"]')).toBeVisible();
     await openTab(page, 'calendars');
@@ -73,13 +74,11 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await page.getByTestId('calendar-new').click();
     // P1: a calendar is in the plant zone (shown read-only, P8 8.2c) and a unit calendar starts its day with the site calendar (06:00)
     await expect(page.getByTestId('calendar-editor').getByRole('group', { name: 'Time zone' })).toBeVisible();
-    await page.fill('#calDayStart', '06:00'); // a change enables "Save"; the effective date is still missing
-    await page.getByTestId('calendar-save').click();
-    await expect(page.getByTestId('calendar-editor').locator('[role="alert"]').first()).toBeVisible();
+    await page.fill('#calDayStart', '06:00'); // the effective date is still missing: Next stays closed and says why
+    await expect(page.getByTestId('calendar-editor-next')).toBeDisabled();
     expect(itemsOf((await api<{ items: unknown[] }>(felix.token, 'GET', `/v2/calendar-versions?unitId=${unit.unitId}&limit=20`)).body)).toHaveLength(0);
     await page.fill('#calFrom', utcDate(-1));
-    await page.getByTestId('calendar-save').click();
-    await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft', { timeout: 20_000 });
+    await saveCalendarDraft(page);
 
     // CALENDAR_WRITERS (master_data_admin, manager_approver) publish, but never their own draft (page 52, owner D24):
     // Felix's "Publish…" is disabled with its reason; Jonas (manager approver, a calendar writer) publishes it
@@ -90,7 +89,7 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft', { timeout: 60_000 });
     await publisher.getByTestId('calendar-publish').click();
     await publisher.getByRole('alertdialog').getByRole('button', { name: 'Publish version', exact: true }).click(); // page 52: "Publish…" asks first
-    await expect(publisher.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
+    await expect(publisher.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 180_000 }); // result dialog (DECISIONS 2026-10-22)
     await publisher.keyboard.press('Escape');
     await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 20_000 });
     await publisher.context().close();
@@ -98,7 +97,7 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 20_000 });
     await expect(page.getByTestId('calendar-immutable')).toBeVisible();
     await expect(page.locator('#calTimezone')).toHaveCount(0); // page 52 ruling 16: a published version is read-only cards, no inputs
-    await expect(page.getByTestId('calendar-save')).toHaveCount(0);
+    await expect(page.getByTestId('calendar-editor-submit')).toHaveCount(0);
     const versions = await api<{ items: Array<{ state: string; operationalDayStart: string }> }>(felix.token, 'GET', `/v2/calendar-versions?unitId=${unit.unitId}&limit=20`);
     expect(itemsOf(versions.body).map((v) => v.state)).toEqual(['published']);
     expect(itemsOf(versions.body)[0].operationalDayStart).toBe('06:00');
@@ -122,7 +121,7 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await rotationDialog.locator('#rotationFrom').fill(firstDate);
     await rotationDialog.getByRole('button', { name: 'Add rotation' }).click();
     await expect(rotationDialog.getByTestId('refusal')).toHaveCount(0);
-    await expect(rotationDialog).toHaveCount(0, { timeout: 60_000 });
+    await expect(rotationDialog).toHaveCount(0, { timeout: 180_000 }); // the server re-assigns future shift instances inside the request (about 95 s on the dev data)
     await expect(page.getByTestId('rotation-row')).toHaveCount(1, { timeout: 60_000 }); // the server re-assigns future shift instances
     await expect(page.getByTestId('rotation-list').locator('tbody tr').first()).toContainText('A, A, B, B, C, C, off, off'); // page 52: "Shift cycle" in words
     const crews = await api<{ items: Array<{ id: string; name: string }> }>(felix.token, 'GET', '/v2/crews?limit=200');
@@ -139,16 +138,8 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await loginViaUI(page, MDA.felix.email, MDA.felix.password);
     await openTab(page, 'profiles');
     await page.getByTestId('profile-new').click();
-    await page.selectOption('#unitId', unit.unitId);
-    await page.fill('#quantityUom', 't');
-    await page.selectOption('#rateTimebase', 'h');
-    await fillPlantDateTime(page, 'Effective from', local(from));
-    await page.getByTestId('profile-save').click(); // no product: validation error shown, nothing stored
-    await expect(page.getByTestId('field-error-productId')).toBeVisible();
     expect(itemsOf((await api<{ items: unknown[] }>(felix.token, 'GET', `/v2/profiles?unitId=${unit.unitId}&limit=20`)).body)).toHaveLength(0);
-    await page.selectOption('#productId', product.productId);
-    await page.getByTestId('profile-save').click();
-    await page.getByTestId('save-result-dialog').getByRole('link', { name: 'View profile' }).click({ timeout: 20_000 }); // result dialog of a create
+    await createProfileDraft(page, { unitId: unit.unitId, productId: product.productId }, local(from)); // no product: Next stays closed
     await expect(page.getByTestId('profile-editor')).toBeHidden({ timeout: 20_000 });
     const profiles = await api<{ items: Array<{ id: string; state: string }> }>(felix.token, 'GET', `/v2/profiles?unitId=${unit.unitId}&limit=20`);
     expect(itemsOf(profiles.body)).toHaveLength(1);

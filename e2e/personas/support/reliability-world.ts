@@ -6,7 +6,9 @@ import { expect, type Page } from '@playwright/test';
 import { authenticate } from '../../test-utils/api-helpers';
 import { loginViaUI } from '../../test-utils/auth-helpers';
 import { call, command } from '../../test-utils/downtime-world';
-import { backToList, eventRowOf, fillPlantTime } from './event-hub-ui';
+import { backToList, eventRowOf, fillPlantTime, openSavedEvent, showCurrentStops, submitEventForm } from './event-hub-ui';
+import { revealStep } from '../../test-utils/step-form';
+import { pageTimeZone } from '../../test-utils/plant-time';
 
 /**
  * Shared world of the RELIABILITY ENGINEER persona journeys (docs/DEMO_PERSONAS.md): the four
@@ -146,8 +148,7 @@ export async function createEventViaUi(page: Page, input: NewEventInput): Promis
   await page.getByRole('link', { name: 'New event' }).click();
   const form = page.getByTestId('event-form');
   await expect(form).toBeVisible();
-  const hint = await form.getByText(/^Plant clock \(/).first().textContent();
-  const timezone = /\((.+)\)/.exec(hint ?? '')?.[1] ?? 'UTC';
+  const timezone = await pageTimeZone(page);
   await form.locator('#unitId').selectOption({ label: input.unitName });
   await form.locator('#physicalType').selectOption('downtime');
   await fillPlantTime(form, 'Start', plantLocal(input.startIso, timezone));
@@ -155,15 +156,15 @@ export async function createEventViaUi(page: Page, input: NewEventInput): Promis
     await form.getByTestId('interval-mode-duration').click();
     await form.locator('#durationMinutes').fill(String(input.durationMinutes));
   }
+  await revealStep(form.locator('#scheduleClass'));
   await form.locator('#scheduleClass').selectOption(input.scheduleClass);
+  await revealStep(form.locator('#description'));
   await form.locator('#description').fill(input.description);
-  const created = page.waitForResponse((response) => response.request().method() === 'POST' && /\/v2\/production-events$/.test(response.url().split('?')[0]));
-  await form.getByRole('button', { name: 'Save' }).click();
-  const response = await created;
+  const response = await submitEventForm(form, 'Create event');
   expect(response.status(), await response.text()).toBe(201);
   const body = (await response.json()) as { id: string };
-  await expect(form).toBeHidden();
-  // the save opens the new event's page; the journeys open it from the list instead
+  // the result screen opens the new event's page; the journeys open it from the list instead
+  await openSavedEvent(page);
   const detail = page.getByTestId('event-detail');
   await expect(detail.getByText(input.description).first()).toBeVisible();
   await backToList(page);
@@ -174,6 +175,7 @@ export const stopCard = (page: Page, id: string) => page.locator(`[data-testid="
 export const eventRow = (page: Page, id: string) => eventRowOf(page, id);
 
 export async function openStop(page: Page, stopId: string): Promise<void> {
+  await showCurrentStops(page);
   await stopCard(page, stopId).getByRole('link', { name: 'Open' }).click();
   await expect(page.getByTestId('event-detail')).toBeVisible();
 }

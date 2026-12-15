@@ -90,7 +90,7 @@ test.describe('Master data admin — finance drafts, refusals and persistence', 
     await expect(page.locator('nav a[href="/connectivity"]')).toHaveCount(0);
     await page.goto('/rca');
     await expect(page.getByTestId('rca-v2')).toBeVisible({ timeout: 60_000 });
-    await expectHidden(page.getByTestId('new-case'));
+    await expect(page.getByTestId('new-case')).toBeDisabled(); // offered greyed out with the reason on hover (owner P03 point 1)
     await page.screenshot({ path: test.info().outputPath('mda-05b-rca-no-create.png') });
     const hiro = await sessionOf(MDA.hiro);
     expectRefused(await post(hiro.token, '/v2/rcas', { title }), 'FORBIDDEN_ROLE');
@@ -142,15 +142,15 @@ test.describe('Master data admin — finance drafts, refusals and persistence', 
 
     await loginViaUI(page, MDA.felix.email, MDA.felix.password);
     await page.goto('/master-data/units');
-    await expect(page.getByRole('heading', { level: 1, name: 'Production units' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Plant & equipment' })).toBeVisible({ timeout: 60_000 });
     await page.getByRole('searchbox', { name: 'Search units' }).fill(units[0].code);
-    await expect(page.getByRole('link', { name: units[0].name, exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: units[0].name, exact: true })).toBeVisible();
     // the reason tree starts collapsed: the code is found with the library search; the rule opens on its own page
     await openLibrary(page, 'reason-codes', root);
     await expect(page.locator(`[data-testid="code-match"][data-code="${root}"]`)).toBeVisible({ timeout: 30_000 });
     await openRule(page, felix.token, rule?.name ?? '');
-    // page 50: the rule page's h1 is "Rule"; the rule's name is in the band and the browser tab ("<rule> · Rule")
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rule');
+    // owner 14 Dec 2026: the rule page's h1 is the rule's name; the browser tab reads "<rule> · Rule"
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(rule?.name ?? '');
     const ruleName = (rule?.name ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     await expect(page).toHaveTitle(new RegExp(`^${ruleName} · Rule`)); // redesign: verify on run
     // page 52 ruling 2: crews are the Crews view of Calendars & crews (`?view=crews`), no longer under the versions

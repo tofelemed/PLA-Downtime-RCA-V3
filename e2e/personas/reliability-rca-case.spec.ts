@@ -21,6 +21,7 @@ import {
   waitForRecommendation,
   type RelSession,
 } from './support/reliability-world';
+import { showCurrentStops } from './support/event-hub-ui';
 import { MANAGERS } from './support/manager-users';
 import { acceptInvestigation, ensureCauseCode, finishActions, prepareInvestigation } from './support/rca-workflow';
 
@@ -85,6 +86,8 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     expect(recommendation).toMatchObject({ trigger: 'duration', provisional: true, state: 'open' });
     const before = await call<{ items: unknown[] }>(viktor.token, 'GET', `/v2/rcas?q=${encodeURIComponent(caseTitle)}`);
     expect(before.body.items).toHaveLength(0); // recommend-only policy: no case opened by automation
+
+    await showCurrentStops(page);
 
     await expect(stopCard(page, world.stopId)).toBeVisible();
     await openStop(page, world.stopId);

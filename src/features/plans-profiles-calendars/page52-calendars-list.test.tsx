@@ -63,6 +63,18 @@ describe('page 52 — Calendars & crews list', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'HDPE Extruder 1 · EXT1'));
   });
 
+  it('choosing a unit never leaves the plant calendar\'s versions clickable under its name while its own list loads', async () => {
+    const reads = readsOf(world());
+    const pending = new Promise<Response>(() => undefined);
+    stubV2Fetch((call) => (call.url.searchParams.get('unitId') === 'u1' ? (pending as unknown as Response) : reads(call)));
+    openAt('/setup/calendars');
+    expect(await screen.findByTestId('calendar-version-row')).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Calendar of' }), { target: { value: 'Extruder 1' } });
+    fireEvent.click(await screen.findByRole('option', { name: /HDPE Extruder 1/ }));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'HDPE Extruder 1 · EXT1'));
+    expect(screen.queryByTestId('calendar-version-row')).toBeNull();
+  });
+
   it('a plant with two sites names the site calendar (owner 11 Dec 2026)', async () => {
     start(world({ site: [], unit: {}, own: [], sites: [{ id: 's1', name: 'HDPE plant', isDefault: true }, { id: 's2', name: 'North yard', isDefault: false }] }));
     openAt('/setup/calendars');

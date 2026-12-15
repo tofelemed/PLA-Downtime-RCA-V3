@@ -2,7 +2,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { loginViaUI } from '../../test-utils/auth-helpers';
 import { call, command, PLANTS, plantTrigger, selectPlant, type ApiErrorBody } from './admin-helpers';
-import { eventRowOf } from './event-hub-ui';
+import { eventRowOf, expectUnitApplied } from './event-hub-ui';
+import { pageTimeZone } from '../../test-utils/plant-time';
 
 /**
  * Shared world of the VIEWER persona journeys (docs/DEMO_PERSONAS.md): four users whose home plant is
@@ -131,7 +132,10 @@ export async function unitsOf(token: string, plantId: string): Promise<UnitView[
 export async function openHub(page: Page, unitName: string | null): Promise<void> {
   await page.goto('/events');
   await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-  if (unitName) await chooseUnit(page, unitName);
+  if (unitName) {
+    await chooseUnit(page, unitName);
+    await expectUnitApplied(page);
+  }
 }
 
 /** Ticks one unit in the band's units search field (page 29: "Show all units" lists them; the tick applies when the list closes). */
@@ -146,13 +150,8 @@ export async function chooseUnit(page: Page, unitName: string, filterTestId = 'f
 export const eventRow = (page: Page, id: string): Locator => eventRowOf(page, id);
 export const currentStop = (page: Page, id: string): Locator => page.locator(`[data-testid="current-stop"][data-event-id="${id}"]`);
 
-/** The timezone the Event Hub form types in, read from its own hint ("Plant clock (Europe/…)", page 31). */
-export async function plantTimezoneOf(form: Locator): Promise<string> {
-  const hint = await form.getByText(/Plant clock \(/).first().textContent();
-  const match = /Plant clock \(([^)]+)\)/.exec(hint ?? '');
-  if (!match) throw new Error(`no plant-clock hint in the form: ${hint}`);
-  return match[1];
-}
+/** The plant time zone the Event Hub form types in (the form no longer prints it; read from the plant clock). */
+export const plantTimezoneOf = (form: Locator): Promise<string> => pageTimeZone(form.page());
 
 /** `datetime-local` value of an instant on the plant clock. */
 export function plantLocal(date: Date, timeZone: string): string {

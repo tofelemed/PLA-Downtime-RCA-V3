@@ -4,6 +4,7 @@ import { loginViaUI } from './test-utils/auth-helpers';
 import { call, command } from './test-utils/downtime-world';
 import { seedRcaWorld, waitForRecommendation, type RcaWorld } from './test-utils/rca-world';
 import { acceptInvestigation, addCodedRootCause, finishActions, moveCase, prepareInvestigation } from './personas/support/rca-workflow';
+import { showCurrentStops } from './personas/support/event-hub-ui';
 
 /**
  * Plan 3.9 journey on `/events` and `/rca` (always on since the feature flags were removed, P6 6.7a):
@@ -38,6 +39,7 @@ async function openStop(page: Page): Promise<void> {
   await units.getByRole('option', { name: world.unitName, exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(units.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', world.unitName);
+  await showCurrentStops(page);
   await page.locator(`[data-testid="current-stop"][data-event-id="${world.stopId}"]`).getByRole('link', { name: 'Open' }).click();
   await expect(page.getByTestId('event-detail')).toBeVisible();
 }

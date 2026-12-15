@@ -42,13 +42,20 @@ export function zoneOffsetAt(zone: string, instant: Date): number {
  * a spring-forward gap contributes no time, a fall-back hour is counted twice — once per offset — and a
  * day is as long as it really is (23 or 25 h, never forced to 24 h).
  */
+/** Timelines already built, by zone and wall range (bounded: a few ranges per plant are in use at a time). */
+const TIMELINES_MAX = 256;
+const builtTimelines = new Map<string, ZoneTimeline>();
+
 export class ZoneTimeline {
   private constructor(
     readonly zone: string,
     private readonly segments: OffsetSegment[],
   ) {}
 
-  /** Timeline covering the wall-clock range `[wallFrom, wallTo)` with a margin on both sides. */
+  /**
+   * Timeline covering the wall-clock range `[wallFrom, wallTo)` with a margin on both sides. A timeline never changes,
+   * so one built for the same zone and range is reused (every unit of a plant asks for the same one).
+   */
   static forWallRange(
     zone: string,
     wallFrom: number,
@@ -57,11 +64,17 @@ export class ZoneTimeline {
     if (!isValidTimeZone(zone)) {
       throw new RangeError(`unknown IANA time zone ${zone}`);
     }
+    const key = `${zone}|${wallFrom}|${wallTo}`;
+    const known = builtTimelines.get(key);
+    if (known) return known;
     const iana = IANAZone.create(zone);
-    return new ZoneTimeline(
+    const timeline = new ZoneTimeline(
       zone,
       buildSegments(iana, wallFrom - MARGIN_MS, wallTo + MARGIN_MS),
     );
+    if (builtTimelines.size >= TIMELINES_MAX) builtTimelines.clear();
+    builtTimelines.set(key, timeline);
+    return timeline;
   }
 
   /** Offset (minutes) in force at a UTC instant. */

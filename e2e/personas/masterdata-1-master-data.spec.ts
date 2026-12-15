@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { api, itemsOf } from './support/manager-api';
 import { DEMO_PLANT_ID, MDA, NOAH, PREFIX, chooseOption, expectToast, sessionOf, shortId } from './support/masterdata-world';
+import { backFromRefusal, openPlantEquipmentList, openRecordFromList, startEdit, submitCreate, viewCreated } from './support/plant-equipment-ui';
+import { revealStep } from '../test-utils/step-form';
 
 /**
  * Master data admin persona — journey 1 (/master-data) and journey 8 (user lists):
@@ -43,19 +45,17 @@ const product = { name: `${PREFIX}Product ${suffix}`, code: `${PREFIX}P-${suffix
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
-async function openSection(page: Page, path: string, heading: string): Promise<void> {
-  await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible({ timeout: 60_000 });
+/** A list of Configuration › Plant & equipment: the page title is the entry's, each list has its own search field. */
+const SEARCH_OF: Record<string, string> = { '/master-data/units': 'Search units', '/master-data/assets': 'Search assets', '/master-data/products': 'Search products' };
+async function openSection(page: Page, path: string, list: string): Promise<void> {
+  expect(list).toBeTruthy();
+  await openPlantEquipmentList(page, path, SEARCH_OF[path]);
 }
 
 /** Opens a record from its list by searching its code (the list pages 20 rows; search narrows it). */
 async function openFromList(page: Page, search: string, code: string, name: string): Promise<void> {
-  await page.getByRole('searchbox', { name: search }).fill(code);
-  await page.getByRole('link', { name, exact: true }).click();
-  // pages 46, 47, 49: the record page's h1 is its kind ("Production unit", "Asset", "Product"); the band field names the
-  // record: the unit's and the asset's name, the product's "code — name"
-  const bandField = page.getByPlaceholder(name, { exact: true }).or(page.getByPlaceholder(`${code} — ${name}`, { exact: true }));
-  await expect(bandField).toBeVisible({ timeout: 30_000 });
+  await openRecordFromList(page, search, code, name);
+  await startEdit(page);
 }
 
 test.describe('Master data admin — Master Data screen and user lists', () => {
@@ -68,23 +68,22 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     for (const href of ['/users', '/permissions', '/connectivity', '/admin?tab=settings', '/audit']) await expect(page.locator(`nav a[href="${href}"]`)).toHaveCount(0);
 
     await openSection(page, '/master-data/units', 'Production units');
-    await page.getByRole('link', { name: 'Add unit' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Create production unit' })).toBeVisible();
+    await page.getByRole('link', { name: 'New unit' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'New unit' })).toBeVisible();
     // page 46: the create form's Plant part is a select showing the plant chosen in the header
-    await expect(page.getByRole('combobox', { name: 'Plant', exact: true })).toContainText('HDPE'); // redesign: verify on run
+    await expect(page.getByText('HDPE').first()).toBeVisible();
 
     // validation: an existing code is refused on the code field (server check, 409 MASTER_DATA_CODE_EXISTS)
     await page.locator('#name').fill(unit.name);
     await page.locator('#code').fill('unit100');
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the alert and the field both say it
+    await submitCreate(page, 'Create unit');
+    await backFromRefusal(page);
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // Back returns to the refused field
 
     await page.locator('#code').fill(unit.code);
     await page.locator('#description').fill('created by the master data admin persona');
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Unit created' }).getByRole('link', { name: 'View unit' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Production unit' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', unit.name);
+    await submitCreate(page, 'Create unit');
+    await viewCreated(page, unit.name);
 
     const charlotte = await sessionOf(MDA.charlotte);
     const units = await api<UnitRecord[]>(charlotte.token, 'GET', '/units');
@@ -104,24 +103,21 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     expect(byId.body.code).toBe(unit.code);
 
     await page.reload();
-    await expect(page.locator('#description')).toHaveValue('edited by the master data admin persona', { timeout: 30_000 });
+    await expect(page.getByText('edited by the master data admin persona').first()).toBeVisible({ timeout: 30_000 }); // the Details card shows the stored value
     await page.screenshot({ path: test.info().outputPath('mda-01a-unit.png'), fullPage: true });
   });
 
   test('MDA-01b Charlotte: an asset under the new unit, edited and verified', async ({ page }) => {
     await loginViaUI(page, MDA.charlotte.email, MDA.charlotte.password);
     await openSection(page, '/master-data/assets', 'Assets');
-    await page.getByRole('link', { name: 'Add asset' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Create asset' })).toBeVisible();
+    await page.getByRole('link', { name: 'New asset' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'New asset' })).toBeVisible();
     await page.locator('#name').fill(asset.name);
     await page.locator('#code').fill(asset.code);
-    await chooseOption(page, page.getByRole('combobox', { name: /Production unit/ }), `${unit.code} — ${unit.name}`);
+    await chooseOption(page, page.getByRole('combobox', { name: /Production unit/ }), `${unit.name} · ${unit.code}`);
     await page.locator('#description').fill('created by the master data admin persona');
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Asset created' }).getByRole('link', { name: 'View asset' }).click();
-    // page 47: the asset page's h1 is "Asset"; the band field shows the asset's name
-    await expect(page.getByRole('heading', { level: 1, name: 'Asset' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toHaveAttribute('placeholder', asset.name);
+    await submitCreate(page, 'Create asset');
+    await viewCreated(page, asset.name);
 
     const charlotte = await sessionOf(MDA.charlotte);
     const assets = await api<AssetRecord[]>(charlotte.token, 'GET', '/assets');
@@ -146,26 +142,25 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     expect(existing.length).toBeGreaterThan(0);
     await loginViaUI(page, MDA.charlotte.email, MDA.charlotte.password);
     await openSection(page, '/master-data/products', 'Products');
-    await page.getByRole('link', { name: 'Add product' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Create product' })).toBeVisible();
+    await page.getByRole('link', { name: 'New product' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'New product' })).toBeVisible();
 
     await page.locator('#name').fill(product.name);
     await page.locator('#code').fill(existing[0].code);
     // page 49 (Ask 49.2): no availability is preselected; Create stops on "Choose who can use the product." without one
     const organizationWide = page.getByRole('radio', { name: /^All plants of the organization/ });
+    await revealStep(organizationWide);
     await organizationWide.click();
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the alert and the field both say it
+    await submitCreate(page, 'Create product');
+    await backFromRefusal(page);
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // Back returns to the refused field
 
     await page.locator('#code').fill(product.code);
+    await revealStep(page.locator('#description'));
     await page.locator('#description').fill('created by the master data admin persona');
-    await expect(organizationWide).toBeChecked();
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Product created' }).getByRole('link', { name: 'View product' }).click();
-    // page 49: the product page's h1 is "Product"; the band field shows "code — name" and the badges who can use it
-    await expect(page.getByRole('heading', { level: 1, name: 'Product' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Product', exact: true })).toHaveAttribute('placeholder', `${product.code} — ${product.name}`);
-    await expect(page.getByTestId('product-band-badges')).toContainText('All plants of the organization');
+    await submitCreate(page, 'Create product');
+    await viewCreated(page, product.name);
+    await expect(page.getByText('All plants of the organization').first()).toBeVisible();
 
     const products = await api<ProductRecord[]>(charlotte.token, 'GET', '/products');
     const stored = itemsOf(products.body).find((entry) => entry.code === product.code);
@@ -184,7 +179,7 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
 
     await openSection(page, '/master-data/products', 'Products');
     await page.getByRole('searchbox', { name: 'Search products' }).fill(product.code);
-    await expect(page.getByRole('link', { name: product.name, exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: product.name, exact: true })).toBeVisible();
   });
 
   test('MDA-01d Noah (Engineer): no Master Data menu, the page refuses, POST /units is 403, reads still work', async ({ page }) => {
@@ -193,7 +188,7 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     await expect(page.locator('nav a[href="/master-data"]')).toHaveCount(0);
     await page.goto('/master-data');
     // Ask 43.1: /master-data redirects to the Setup guide (reads stay open); the write refusal is the server's 403 below
-    await expect(page.getByRole('heading', { level: 1, name: 'Equipment setup guide' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Setup guide' })).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: test.info().outputPath('mda-01d-engineer-refused.png') });
     const noah = await sessionOf(NOAH);
     const refused = await api<{ code: string }>(noah.token, 'POST', '/units', { name: `${PREFIX}refused ${suffix}`, code: `${PREFIX}REFUSED-${suffix}`, tenantId: noah.tenantId });
@@ -213,10 +208,14 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     expect(itemsOf(assignable.body).map((user) => user.name)).toContain(MDA.charlotte.name);
 
     await loginViaUI(page, MDA.charlotte.email, MDA.charlotte.password);
-    // the task page's assignee picker reads the v2 user directory (any member may read it)
-    const [directoryRequest] = await Promise.all([page.waitForResponse((r) => r.url().includes('/v2/users/directory')), page.goto('/tasks/new')]);
-    expect(directoryRequest.status()).toBe(200);
+    await page.goto('/tasks/new');
     await expect(page.getByRole('heading', { name: 'New task', level: 1 })).toBeVisible();
+    // the assignee is on the Assignment step (Next waits for a title); leaving without Create stores nothing
+    await page.getByLabel('Title').fill(`${PREFIX}task not saved`);
+    // the Assignment step's assignee picker reads the v2 user directory (any member may read it)
+    const directory = page.waitForResponse((r) => r.url().includes('/v2/users/directory'));
+    await revealStep(page.getByLabel('Assignee'));
+    expect((await directory).status()).toBe(200);
     await page.getByLabel('Assignee').click();
     await expect(page.getByRole('option', { name: MDA.charlotte.name, exact: true })).toBeVisible();
     expect(await page.getByRole('option').count()).toBeGreaterThan(1);

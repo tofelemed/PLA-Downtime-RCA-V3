@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { call } from './downtime-world';
 
 /**
@@ -27,4 +28,22 @@ export function zonedInstant(date: string, time: string, timeZone: string): numb
 /** The start of the plant's operational day `date` (06:00 plant time, the worlds' calendars). */
 export async function plantDayStart(token: string, tenantId: string, date: string, time = '06:00'): Promise<number> {
   return zonedInstant(date, time, await plantTimeZone(token, tenantId));
+}
+
+/**
+ * The plant time zone a signed-in page works in, from `GET /v2/plant-clock` with the page's own session and selected
+ * plant (the event form no longer prints a "Plant clock (…)" hint, owner 13 Dec 2026).
+ */
+export async function pageTimeZone(page: Page): Promise<string> {
+  const zone = await page.evaluate(async () => {
+    const auth = JSON.parse(localStorage.getItem('proact_auth_state') ?? 'null') as { tokens?: { accessToken?: string }; user?: { id?: string } } | null;
+    const selection = JSON.parse(localStorage.getItem(`proact.plantSelection.${auth?.user?.id ?? ''}`) ?? 'null') as { tenant?: { id?: string } } | null;
+    const headers: Record<string, string> = { Authorization: `Bearer ${auth?.tokens?.accessToken ?? ''}` };
+    if (selection?.tenant?.id) headers['X-Tenant-Id'] = selection.tenant.id;
+    const response = await fetch('/api/v2/plant-clock', { headers });
+    const body = (await response.json()) as { data?: { timeZone?: string }; timeZone?: string };
+    return body.data?.timeZone ?? body.timeZone ?? null;
+  });
+  if (!zone) throw new Error('plant clock: no time zone');
+  return zone;
 }

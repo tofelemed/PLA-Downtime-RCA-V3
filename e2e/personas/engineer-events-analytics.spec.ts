@@ -4,7 +4,8 @@ import { call, command } from '../test-utils/downtime-world';
 import { scopeUrl } from '../test-utils/pla-world';
 import { AISHA, HANNAH, SAMUEL, SETUP_MANAGER, apiSession, type Session } from './support/engineer-users';
 import { approvePeriod, event, seedEngineerWorld, submitManualLine, until, type EngineerWorld } from './support/engineer-world';
-import { backToList, eventRowOf, openEventRow, pickReasonCode } from './support/event-hub-ui';
+import { backToList, eventRowOf, openEventRow, openSavedEvent, pickReasonCode, submitEventForm } from './support/event-hub-ui';
+import { revealStep } from '../test-utils/step-form';
 
 /**
  * Production engineer persona — event coding on the v2 Event Hub (journey 4) and the analytics screens
@@ -34,7 +35,7 @@ async function openHub(page: Page): Promise<void> {
   await page.getByRole('option', { name: world.unitName, exact: true }).click();
   await page.keyboard.press('Escape');
   // the day under analysis is three days back: pick "Last 7 days" explicitly (the remembered window may differ)
-  await page.getByTestId('event-window').selectOption('preset:7d');
+  await page.getByRole('combobox', { name: 'Time window' }).selectOption('7d');
   await expect(row(page, world.stops.a)).toBeVisible({ timeout: 30_000 });
 }
 
@@ -69,11 +70,14 @@ test.describe('Engineer — event coding and analytics (journeys 4 and 6)', () =
     const detail = page.getByTestId('event-detail');
     await detail.getByRole('button', { name: 'Edit / code' }).click();
     const form = page.getByTestId('event-form');
-    await pickReasonCode(form.locator('#reasonCodeId'), world.reasons.feed, world.suffix);
+    // step form: Details (schedule class), then Reason, then Save on the Review (an open stop lists no periods yet)
+    await revealStep(form.locator('#scheduleClass'));
     await form.locator('#scheduleClass').selectOption('unplanned');
-    await expect(form.getByTestId('impacted-periods')).toBeVisible();
-    await form.getByRole('button', { name: 'Save' }).click();
-    await expect(form).toBeHidden();
+    await revealStep(form.locator('#reasonCodeId'));
+    await pickReasonCode(form.locator('#reasonCodeId'), world.reasons.feed, world.suffix);
+    const saved = await submitEventForm(form, 'Save');
+    expect(saved.ok()).toBe(true);
+    await openSavedEvent(page);
     await expect(detail.getByLabel('Coding state: Coded')).toBeVisible();
     await backToList(page);
     await expect(row(page, world.stops.a).getByTestId('event-reason')).toContainText('feed interruption');
@@ -118,13 +122,14 @@ test.describe('Engineer — event coding and analytics (journeys 4 and 6)', () =
     await capacity;
     await expect(waterfall).toHaveAttribute('data-ledger', 'capacity');
     await expect(waterfall).toHaveAttribute('data-closes', 'true');
-    await page.getByTestId('tab-trends').click();
+    // PLA trends and loss breakdown are pages of their own (sidebar), not tabs: the same scope opens them
+    await page.goto(scopeUrl('/pla-analytics/trends', [world.unitId], window(), '&series=residual'));
     const shiftTrend = page.waitForRequest((request) => request.url().includes('/v2/reports/reconciliation-trend') && new URL(request.url()).searchParams.get('groupBy') === 'shift');
     await page.getByTestId('trend-by').selectOption('shift');
     await shiftTrend;
-    await expect(page.getByTestId('residual-bucket')).toHaveCount(3);
-    await page.getByTestId('tab-losses').click();
-    await expect(page.getByTestId('loss-tree')).toBeVisible();
+    await expect(page.getByTestId('residual-trend')).toHaveAttribute('data-group-by', 'shift', { timeout: 60_000 });
+    await page.goto(scopeUrl('/pla-analytics/losses', [world.unitId], window()));
+    await expect(page.getByTestId('loss-tree')).toBeVisible({ timeout: 60_000 });
     expect(writes).toEqual([]); // KPI03: reading analytics writes nothing
     await page.screenshot({ path: test.info().outputPath('engineer-pla-analytics.png') });
   });
@@ -143,8 +148,8 @@ test.describe('Engineer — event coding and analytics (journeys 4 and 6)', () =
     await page.goto(`/downtime?${params.toString()}`);
     await expect(page.getByTestId('downtime-analysis')).toBeVisible({ timeout: 60_000 });
     await expect(tile(page, 'downtime_total')).toHaveAttribute('data-value', '9000', { timeout: 60_000 });
-    await expect(tile(page, 'downtime_total').getByTestId('kpi-value')).toHaveText('2 h 30 min');
-    await expect(tile(page, 'stop_count').getByTestId('kpi-value')).toHaveText('3');
+    await expect(tile(page, 'downtime_total').getByTestId('kpi-card-value')).toHaveText('2 h 30 min');
+    await expect(tile(page, 'stop_count').getByTestId('kpi-card-value')).toHaveText('3');
     // pages 13–16: the Pareto and its drill are on Causes & Pareto (reasons view), the trend grouping on Trends & comparisons
     await page.goto(`/downtime/causes?${params.toString()}&analysis=reasons`);
     await expect(bar(page, world.reasons.motor)).toHaveAttribute('data-value', '5400', { timeout: 60_000 });
@@ -169,8 +174,8 @@ test.describe('Engineer — event coding and analytics (journeys 4 and 6)', () =
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', world.unitId);
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-run-ids', /^[0-9a-f-]{36}$/);
-    await page.getByTestId('report-type').selectOption('management');
-    await page.getByTestId('report-view').selectOption('exports');
+    // each report type is a sub page of Reports (owner 13 Dec 2026): Management › Exports, same scope
+    await page.goto(scopeUrl('/reports/management', [world.unitId], shiftC, '&approved=1&view=exports'));
     await expect(page.getByTestId('export-period-summary-start')).toBeEnabled({ timeout: 30_000 });
     const accepted = page.waitForResponse((response) => response.url().endsWith('/v2/exports') && response.request().method() === 'POST');
     await page.getByTestId('export-period-summary-start').click();

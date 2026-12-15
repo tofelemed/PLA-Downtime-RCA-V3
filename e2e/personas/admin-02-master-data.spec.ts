@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PLANTS, PREFIX, USERS, apiLogin, call, expectToast, note, selectPlant, signIn, suffix } from './support/admin-helpers';
+import { backFromRefusal, openPlantEquipmentList, openRecordFromList, startEdit, submitCreate, viewCreated } from './support/plant-equipment-ui';
+import { revealStep } from '../test-utils/step-form';
 
 /**
  * Admin persona — journey 3: Master Data (/master-data/units, /master-data/products). Helena (SuperAdmin) creates a unit and a
@@ -23,19 +25,14 @@ interface ProductRecord {
   tenantId?: string | null;
 }
 
-async function openSection(page: Page, path: string, heading: string): Promise<void> {
-  await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible({ timeout: 60_000 });
-}
+/** A list of Configuration › Plant & equipment: the page title is the entry's, each list has its own search field. */
+const SEARCH_OF: Record<string, string> = { '/master-data/units': 'Search units', '/master-data/products': 'Search products' };
+const openSection = (page: Page, path: string) => openPlantEquipmentList(page, path, SEARCH_OF[path]);
 
-/** Opens a record from its list by searching its code (the list pages 20 rows; search narrows it). */
+/** Opens a record from its list by searching its code; its page's title is its name, Edit opens the form. */
 async function openFromList(page: Page, search: string, code: string, name: string): Promise<void> {
-  await page.getByRole('searchbox', { name: search }).fill(code);
-  await page.getByRole('link', { name, exact: true }).click();
-  // pages 46, 47, 49: the record page's h1 is its kind ("Production unit", "Asset", "Product"); the band field names the
-  // record: the unit's and the asset's name, the product's "code — name"
-  const bandField = page.getByPlaceholder(name, { exact: true }).or(page.getByPlaceholder(`${code} — ${name}`, { exact: true }));
-  await expect(bandField).toBeVisible({ timeout: 30_000 });
+  await openRecordFromList(page, search, code, name);
+  await startEdit(page);
 }
 
 test.describe('ADM-03 Master data for Demo Plant 2', () => {
@@ -46,24 +43,23 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     const code = `${PREFIX}U-${id}`;
     await signIn(page, USERS.helena);
     await selectPlant(page, PLANTS.demo2);
-    await openSection(page, '/master-data/units', 'Production units');
-    await page.getByRole('link', { name: 'Add unit' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Create production unit' })).toBeVisible();
-    // page 46: the create form's Plant part is a select showing the plant chosen in the header
-    await expect(page.getByRole('combobox', { name: 'Plant', exact: true })).toContainText('Demo Plant 2'); // redesign: verify on run
+    await openSection(page, '/master-data/units');
+    await page.getByRole('link', { name: 'New unit' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'New unit' })).toBeVisible();
+    // the create form names the plant chosen in the header
+    await expect(page.getByText('Demo Plant 2').first()).toBeVisible();
 
-    // validation: a code that already exists in the plant is refused on the code field
+    // validation: a code that already exists in the plant is refused; Back returns to the code field with the message
     await page.locator('#name').fill(name);
     await page.locator('#code').fill('DP2-LINE-1');
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the field error and the form summary
+    await submitCreate(page, 'Create unit');
+    await backFromRefusal(page);
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible();
 
     await page.locator('#code').fill(code);
     await page.locator('#description').fill('created by the admin persona journey');
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Unit created' }).getByRole('link', { name: 'View unit' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Production unit' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', name);
+    await submitCreate(page, 'Create unit');
+    await viewCreated(page, name);
 
     const helena = await apiLogin(USERS.helena);
     const units = await call<UnitRecord[]>(helena.token, 'GET', '/units');
@@ -73,7 +69,7 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     expect(created?.name).toBe(name);
 
     // edit: description changes, code and plant stay
-    await openSection(page, '/master-data/units', 'Production units');
+    await openSection(page, '/master-data/units');
     await openFromList(page, 'Search units', code, name);
     await page.locator('#description').fill('edited by the admin persona journey');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -85,7 +81,7 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
 
     // persists after reload
     await page.reload();
-    await expect(page.locator('#description')).toHaveValue('edited by the admin persona journey', { timeout: 30_000 });
+    await expect(page.getByText('edited by the admin persona journey').first()).toBeVisible({ timeout: 30_000 }); // the Details card shows the stored value
     await page.screenshot({ path: test.info().outputPath('adm-03a-unit.png'), fullPage: true });
   });
 
@@ -96,27 +92,26 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     const code = `${PREFIX}P-${id}`;
     await signIn(page, USERS.helena);
     await selectPlant(page, PLANTS.demo2);
-    await openSection(page, '/master-data/products', 'Products');
-    await page.getByRole('link', { name: 'Add product' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Create product' })).toBeVisible();
+    await openSection(page, '/master-data/products');
+    await page.getByRole('link', { name: 'New product' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'New product' })).toBeVisible();
 
     // validation: duplicate code (a product of Demo Plant 2 seeded by the persona seeder)
     await page.locator('#name').fill(name);
     await page.locator('#code').fill('DP2-PROD-A');
-    // page 49 (Ask 49.2): no availability is preselected; Create stops on "Choose who can use the product." without one
+    // page 49 (Ask 49.2): no availability is preselected; Next waits for one
     const organizationWide = page.getByRole('radio', { name: /^All plants of the organization/ });
+    await revealStep(organizationWide);
     await organizationWide.click();
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the field error and the form summary
+    await submitCreate(page, 'Create product');
+    await backFromRefusal(page);
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible();
 
     await page.locator('#code').fill(code);
+    await revealStep(page.locator('#description'));
     await page.locator('#description').fill('created by the admin persona journey');
-    await expect(organizationWide).toBeChecked();
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Product created' }).getByRole('link', { name: 'View product' }).click();
-    // page 49: the product page's h1 is "Product"; the band field shows "code — name"
-    await expect(page.getByRole('heading', { level: 1, name: 'Product' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Product', exact: true })).toHaveAttribute('placeholder', `${code} — ${name}`);
+    await submitCreate(page, 'Create product');
+    await viewCreated(page, name);
 
     const helena = await apiLogin(USERS.helena);
     const products = await call<ProductRecord[]>(helena.token, 'GET', '/products');
@@ -129,7 +124,7 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
       `"All plants of the organization" stores the product on the organisation of the selected plant (organizationId=${created?.organizationId}, tenantId=${created?.tenantId ?? 'null'}); "This plant only" keeps it to Demo Plant 2. Since page 49 neither is preselected.`,
     );
 
-    await openSection(page, '/master-data/products', 'Products');
+    await openSection(page, '/master-data/products');
     await openFromList(page, 'Search products', code, name);
     await page.locator('#description').fill('edited by the admin persona journey');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -140,14 +135,14 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     expect(byId.body.name).toBe(name);
 
     await page.reload();
-    await expect(page.locator('#description')).toHaveValue('edited by the admin persona journey', { timeout: 30_000 });
+    await expect(page.getByText('edited by the admin persona journey').first()).toBeVisible({ timeout: 30_000 }); // the Details card shows the stored value
     await page.screenshot({ path: test.info().outputPath('adm-03b-product.png'), fullPage: true });
   });
 
   test('ADM-03c OrgAdmin of Partner Org reaches Master Data but only its own hierarchy', async ({ page }) => {
     await signIn(page, USERS.lucas);
-    await openSection(page, '/master-data/units', 'Production units');
-    await expect(page.getByRole('link', { name: 'Partner Line 1', exact: true })).toBeVisible();
+    await openSection(page, '/master-data/units');
+    await expect(page.getByRole('cell', { name: 'Partner Line 1', exact: true })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'DP2-LINE-1', exact: true })).toHaveCount(0);
     const lucas = await apiLogin(USERS.lucas);
     const units = await call<UnitRecord[]>(lucas.token, 'GET', '/units');

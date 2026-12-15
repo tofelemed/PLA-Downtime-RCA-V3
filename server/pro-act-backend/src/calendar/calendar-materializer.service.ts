@@ -5,7 +5,7 @@ import { assignCrews } from '../domain/calendar/crew-rotation';
 import { GeneratedShift } from '../domain/calendar/calendar.types';
 import { instancesHash } from '../domain/calendar/schedule-metrics';
 import { generateShifts } from '../domain/calendar/shift-generator';
-import { addDays, datesInRange } from '../domain/calendar/wall-clock';
+import { addDays } from '../domain/calendar/wall-clock';
 import { PlantClock } from '../domain/time/plant-clock';
 import {
   asUnprocessable,
@@ -21,7 +21,7 @@ import { CrewRotationsLoader } from './crew-rotations.loader';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { ShiftInstance } from './entities/shift-instance.entity';
 import { Site } from './entities/site.entity';
-import { shortenTransitionDays } from './transition-days';
+import { planUnitWrites, type TransitionPlan } from './instance-write-plan';
 
 /** A generated row before it is stored. */
 export type InstanceRow = GeneratedShift & { calendarVersionId: string };
@@ -51,7 +51,11 @@ export interface UnitMaterialization {
   shortenedDates: string[];
 }
 
+/** the shared rows of every unit that follows the site calendar (no published version of its own) */
+const SITE_CALENDAR = 'site';
 const INSERT_CHUNK = 500;
+/** ids per DELETE (well under the 65 535 bind parameters of one statement) */
+const DELETE_CHUNK = 1000;
 
 /**
  * Stores shift instances (plan 2.1 step 4): generates what the published versions say for each unit and
@@ -59,7 +63,7 @@ const INSERT_CHUNK = 500;
  * missing date, or — from `replaceFrom` on — replaces the rows when their content hash differs. Equal
  * hashes write nothing, so regeneration is idempotent. A day start moved earlier shortens the transition day (the
  * stored date before the earlier start, even outside the range) instead of overlapping it (P4 review #3). One
- * transaction per unit under an advisory lock.
+ * transaction for all units, each under its advisory lock.
  */
 @Injectable()
 export class CalendarMaterializerService {
@@ -74,7 +78,7 @@ export class CalendarMaterializerService {
     return clock.operationalDateAt(now);
   }
 
-  /** Runs inside `manager`'s transaction when one is given (publication), else one per unit. */
+  /** Runs inside `manager`'s transaction when one is given (publication), else in one of its own. */
   async materialize(
     request: MaterializeRequest,
     manager: EntityManager = this.instances.manager,
@@ -88,15 +92,24 @@ export class CalendarMaterializerService {
     const plantZone = await asPlantClockUnprocessable(() =>
       loadPlantZone(manager, request.site.tenantId),
     );
-    const results: UnitMaterialization[] = [];
+    // units without a version of their own get the site calendar's rows: generated and crewed once, then shared
+    const byCalendar = new Map<string, InstanceRow[]>();
+    const generated = new Map<string, InstanceRow[]>();
     for (const unitId of request.unitIds) {
-      const generated = asUnprocessable(() =>
-        this.generate(published, unitId, { ...request, plantZone }),
-      );
-      const rows = assignCrews(generated, rotations);
-      results.push(await this.store(manager, request, unitId, rows));
+      const key = published.some((v) => v.unitId === unitId)
+        ? unitId
+        : SITE_CALENDAR;
+      let rows = byCalendar.get(key);
+      if (!rows) {
+        const own = asUnprocessable(() =>
+          this.generate(published, unitId, { ...request, plantZone }),
+        );
+        rows = assignCrews(own, rotations);
+        byCalendar.set(key, rows);
+      }
+      generated.set(unitId, rows);
     }
-    return results;
+    return this.storeAll(manager, request, generated);
   }
 
   /** Instances the published versions give a unit for `[from, to]` in the plant zone, without storing anything. */
@@ -142,15 +155,19 @@ export class CalendarMaterializerService {
     return manager.find(CalendarVersion, { where });
   }
 
-  private async store(
+  /**
+   * All units in one transaction (each under its advisory lock, taken in one order): their stored rows in one read,
+   * the per-unit plans in memory, then one pass of deletes, shortened rows and inserts. A plant of many units writes
+   * in a few statements instead of a transaction per unit.
+   */
+  private async storeAll(
     manager: EntityManager,
     request: MaterializeRequest,
-    unitId: string,
-    generated: InstanceRow[],
-  ): Promise<UnitMaterialization> {
+    generated: Map<string, InstanceRow[]>,
+  ): Promise<UnitMaterialization[]> {
     try {
       return await manager.transaction((inner) =>
-        this.storeUnit(inner, request, unitId, generated),
+        this.storeUnits(inner, request, generated),
       );
     } catch (error: unknown) {
       if (!isExclusionViolation(error)) throw error;
@@ -161,33 +178,33 @@ export class CalendarMaterializerService {
     }
   }
 
-  private async storeUnit(
+  private async storeUnits(
     manager: EntityManager,
     request: MaterializeRequest,
-    unitId: string,
-    generated: InstanceRow[],
-  ): Promise<UnitMaterialization> {
-    await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
-      `shift_instances:${unitId}`,
-    ]);
-    const stored = await manager.find(ShiftInstance, {
-      where: {
-        unitId,
-        localDate: Between(addDays(request.from, -1), addDays(request.to, 1)),
-      },
-      order: { utcStart: 'ASC' },
-    });
-    const inRange = stored.filter(
-      (row) => row.localDate >= request.from && row.localDate <= request.to,
+    generated: Map<string, InstanceRow[]>,
+  ): Promise<UnitMaterialization[]> {
+    const unitIds = [...generated.keys()];
+    if (unitIds.length === 0) return [];
+    await lockUnits(manager, unitIds);
+    const stored = groupByUnit(
+      await manager.find(ShiftInstance, {
+        where: {
+          unitId: In(unitIds),
+          localDate: Between(addDays(request.from, -1), addDays(request.to, 1)),
+        },
+        order: { utcStart: 'ASC' },
+      }),
     );
-    const own = shortenTransitionDays(generated).filter(isRow);
-    const plan = withTransitions(
-      planWrites(request, inRange, own),
-      stored,
-      request,
-    );
-    await writePlan(manager, plan, request, unitId);
-    return {
+    const plans = unitIds.map((unitId) => ({
+      unitId,
+      plan: planUnitWrites(
+        request,
+        stored.get(unitId) ?? [],
+        generated.get(unitId) ?? [],
+      ),
+    }));
+    await writePlans(manager, plans, request);
+    return plans.map(({ unitId, plan }) => ({
       unitId,
       from: request.from,
       to: request.to,
@@ -196,163 +213,54 @@ export class CalendarMaterializerService {
       unchangedDates: plan.unchangedDates,
       hash: instancesHash(plan.final),
       shortenedDates: plan.shortenedDates,
-    };
+    }));
   }
 }
 
-interface WritePlan {
-  deleteIds: string[];
-  insert: InstanceRow[];
-  final: InstanceRow[];
-  unchangedDates: number;
+/** The units' advisory locks in one statement, in a fixed order (no two runs wait on each other the other way round). */
+async function lockUnits(
+  manager: EntityManager,
+  unitIds: string[],
+): Promise<void> {
+  const keys = [...new Set(unitIds)]
+    .map((id) => `shift_instances:${id}`)
+    .sort();
+  await manager.query(
+    'SELECT pg_advisory_xact_lock(hashtext(k)) FROM (SELECT k FROM unnest($1::text[]) AS k ORDER BY k) AS ordered',
+    [keys],
+  );
 }
 
-type InstanceEnd = Pick<InstanceRow, 'utcEnd' | 'localEnd' | 'utcOffsetEnd'>;
-
-interface TransitionPlan extends WritePlan {
-  /** stored rows that stay but end earlier */
-  shorten: Array<{ id: string; end: InstanceEnd }>;
-  shortenedDates: string[];
-}
-
-const isRow = <T>(row: T | null): row is T => row !== null;
-
-/**
- * The transition rule over what stays stored (the dates on each side of the range and the kept dates) and what is
- * inserted (P4 review #3): a day start moved earlier shortens the earlier date instead of aborting with
- * INSTANCE_OVERLAP. A stored row is shortened in place (or deleted when nothing is left); an inserted row is
- * shortened before it is written.
- */
-function withTransitions(
-  plan: WritePlan,
-  stored: ShiftInstance[],
-  request: MaterializeRequest,
-): TransitionPlan {
-  const deleted = new Set(plan.deleteIds);
-  const staying = stored.filter((row) => !deleted.has(row.id));
-  const rows = [...staying.map(rowOf), ...plan.insert];
-  const result = shortenTransitionDays(rows);
-  const next: TransitionPlan = {
-    ...plan,
-    deleteIds: [...plan.deleteIds],
-    insert: result.slice(staying.length).filter(isRow),
-    shorten: [],
-    shortenedDates: [],
-  };
-  staying.forEach((entity, i) => {
-    const row = result[i];
-    if (row === rows[i]) return;
-    if (row === null) next.deleteIds.push(entity.id);
-    else next.shorten.push({ id: entity.id, end: endOf(row) });
-    next.shortenedDates.push(entity.localDate);
-  });
-  next.shortenedDates = [...new Set(next.shortenedDates)].sort();
-  next.final = rowsInRange(result.filter(isRow), request);
-  return next;
+function groupByUnit(rows: ShiftInstance[]): Map<string, ShiftInstance[]> {
+  const map = new Map<string, ShiftInstance[]>();
+  for (const row of rows) {
+    const list = map.get(row.unitId);
+    if (list) list.push(row);
+    else map.set(row.unitId, [row]);
+  }
+  return map;
 }
 
 /** Deletes first, then the shortened rows, then the inserts: no write meets a row it replaces. */
-async function writePlan(
+async function writePlans(
   manager: EntityManager,
-  plan: TransitionPlan,
+  plans: Array<{ unitId: string; plan: TransitionPlan }>,
   request: MaterializeRequest,
-  unitId: string,
 ): Promise<void> {
-  if (plan.deleteIds.length)
-    await manager.delete(ShiftInstance, plan.deleteIds);
-  for (const edit of plan.shorten) {
+  const deleteIds = plans.flatMap(({ plan }) => plan.deleteIds);
+  for (let i = 0; i < deleteIds.length; i += DELETE_CHUNK)
+    await manager.delete(ShiftInstance, deleteIds.slice(i, i + DELETE_CHUNK));
+  for (const edit of plans.flatMap(({ plan }) => plan.shorten)) {
     await manager.update(ShiftInstance, edit.id, {
       ...edit.end,
       updatedBy: request.actorId,
     });
   }
-  for (let i = 0; i < plan.insert.length; i += INSERT_CHUNK) {
-    const chunk = plan.insert.slice(i, i + INSERT_CHUNK);
-    await manager.insert(
-      ShiftInstance,
-      chunk.map((row) => toEntity(row, request, unitId)),
-    );
-  }
-}
-
-const endOf = (row: InstanceRow): InstanceEnd => ({
-  utcEnd: row.utcEnd,
-  localEnd: row.localEnd,
-  utcOffsetEnd: row.utcOffsetEnd,
-});
-
-const rowsInRange = (rows: InstanceRow[], request: MaterializeRequest) =>
-  rows
-    .filter((r) => r.localDate >= request.from && r.localDate <= request.to)
-    .sort((a, b) => a.utcStart.getTime() - b.utcStart.getTime());
-
-/** Per date: keep (past or equal), fill (missing) or replace (from `replaceFrom`, when different). */
-function planWrites(
-  request: MaterializeRequest,
-  stored: ShiftInstance[],
-  generated: InstanceRow[],
-): WritePlan {
-  const storedByDate = groupByDate(stored.map(rowOf));
-  const idsByDate = groupIds(stored);
-  const generatedByDate = groupByDate(generated);
-  const plan: WritePlan = {
-    deleteIds: [],
-    insert: [],
-    final: [],
-    unchangedDates: 0,
-  };
-  for (const date of datesInRange(request.from, request.to)) {
-    const current = storedByDate.get(date) ?? [];
-    const next = generatedByDate.get(date) ?? [];
-    const replaceable =
-      request.replaceFrom !== null && date >= request.replaceFrom;
-    const missing = current.length === 0;
-    if (
-      (!replaceable && !missing) ||
-      instancesHash(current) === instancesHash(next)
-    ) {
-      plan.final.push(...current);
-      if (current.length || next.length) plan.unchangedDates += 1;
-      continue;
-    }
-    plan.deleteIds.push(...(idsByDate.get(date) ?? []));
-    plan.insert.push(...next);
-    plan.final.push(...next);
-  }
-  return plan;
-}
-
-function groupByDate(rows: InstanceRow[]): Map<string, InstanceRow[]> {
-  const map = new Map<string, InstanceRow[]>();
-  for (const row of rows)
-    map.set(row.localDate, [...(map.get(row.localDate) ?? []), row]);
-  return map;
-}
-
-function groupIds(rows: ShiftInstance[]): Map<string, string[]> {
-  const map = new Map<string, string[]>();
-  for (const row of rows)
-    map.set(row.localDate, [...(map.get(row.localDate) ?? []), row.id]);
-  return map;
-}
-
-/** Stored row in the generator's shape (for hashing and the final view). */
-export function rowOf(entity: ShiftInstance): InstanceRow {
-  return {
-    calendarVersionId: entity.calendarVersionId,
-    localDate: entity.localDate,
-    shiftName: entity.shiftName,
-    utcStart: new Date(entity.utcStart),
-    utcEnd: new Date(entity.utcEnd),
-    utcOffsetStart: entity.utcOffsetStart,
-    utcOffsetEnd: entity.utcOffsetEnd,
-    localStart: entity.localStart,
-    localEnd: entity.localEnd,
-    isExcluded: entity.isExcluded,
-    exclusionKind: entity.exclusionKind,
-    exclusionReason: entity.exclusionReason,
-    crewId: entity.crewId,
-  };
+  const inserts = plans.flatMap(({ unitId, plan }) =>
+    plan.insert.map((row) => toEntity(row, request, unitId)),
+  );
+  for (let i = 0; i < inserts.length; i += INSERT_CHUNK)
+    await manager.insert(ShiftInstance, inserts.slice(i, i + INSERT_CHUNK));
 }
 
 function toEntity(

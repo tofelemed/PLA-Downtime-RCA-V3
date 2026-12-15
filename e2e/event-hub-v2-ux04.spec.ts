@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { authenticate } from './test-utils/api-helpers';
+import { revealStep } from './test-utils/step-form';
 import { loginViaUI } from './test-utils/auth-helpers';
-import { backToList, eventRowOf, fillPlantTime, openEventRow, pickReasonCode } from './personas/support/event-hub-ui';
+import { backToList, codeReasonViaForm, eventRowOf, expectUnitApplied, fillPlantTime, openEventRow, showCurrentStops } from './personas/support/event-hub-ui';
 
 /**
  * Plan 3.2 exit test — UX04 operator journey on the v2 Event Hub (flag `v2.eventHub` switched on through
@@ -65,20 +66,13 @@ async function openHub(page: Page, unitName: string): Promise<void> {
   await page.getByTestId('filter-units').getByRole('button', { name: 'Show all units' }).click();
   await page.getByRole('option', { name: unitName, exact: true }).click();
   await page.keyboard.press('Escape');
+  await expectUnitApplied(page);
 }
 
 const row = (page: Page, id: string) => eventRowOf(page, id);
 const stop = (page: Page, id: string) => page.locator(`[data-testid="current-stop"][data-event-id="${id}"]`);
 
-async function codeReason(page: Page, reasonId: string, search: string): Promise<void> {
-  const drawer = page.getByTestId('event-detail');
-  await drawer.getByRole('button', { name: 'Edit / code' }).click();
-  const form = page.getByTestId('event-form');
-  await pickReasonCode(form.locator('#reasonCodeId'), reasonId, search);
-  await expect(form.getByTestId('impacted-periods')).toBeVisible();
-  await form.getByRole('button', { name: 'Save' }).click();
-  await expect(form).toBeHidden();
-}
+const codeReason = codeReasonViaForm;
 
 test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
   test.beforeAll(async () => {
@@ -99,6 +93,7 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
   });
 
   test('unit → current stop → code → split → recode → close; list follows realtime', async ({ page }) => {
+    test.setTimeout(240_000); // step forms and the realtime checks take longer than the 30 s default
     const created = await command<EventBody>(world.operator, '/v2/production-events', { unitId: world.unitId, startTime: iso(-40 * MINUTE), physicalType: 'downtime' });
     expect(created.status).toBe(201);
     const stopId = created.body.id;
@@ -113,9 +108,10 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
     await expect.poll(() => listCalls.some((url) => new URL(url).searchParams.getAll('unitIds').includes(world.unitId))).toBe(true);
     expect(listCalls.every((url) => !new URL(url).searchParams.has('tenantId'))).toBe(true);
 
+    await expect(page.getByRole('dialog')).toHaveCount(0); // nothing opens by itself
+    await showCurrentStops(page);
     await expect(stop(page, stopId)).toBeVisible();
     await expect(stop(page, stopId).getByTestId('current-stop-elapsed')).toHaveText(/^Ongoing \d+ (s|min|h|d)/);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('event-hub-v2.png'), fullPage: true });
     await stop(page, stopId).getByRole('link', { name: 'Open' }).click();
     await codeReason(page, world.reasonA, world.suffix);
@@ -144,6 +140,7 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
     await backToList(page);
     await expect(row(page, running!.id).getByTestId('event-reason')).toContainText('Motor trip');
 
+    await showCurrentStops(page);
     await stop(page, running!.id).getByRole('button', { name: 'Close stop' }).click();
     const close = page.getByTestId('close-dialog');
     await close.locator('#close-reason').fill('motor reset');
@@ -167,6 +164,7 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
     await openHub(page, world.unitName);
     await openEventRow(page, eventId);
     await page.getByTestId('event-detail').getByRole('button', { name: 'Edit / code' }).click();
+    await revealStep(page.getByTestId('event-form').locator('#description'));
     await page.getByTestId('event-form').locator('#description').fill('mine: belt slipped');
 
     // someone else edits while this tab reconnects
@@ -179,14 +177,16 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
     const form = page.getByTestId('event-form');
     await expect(form.getByTestId('draft-restored')).toBeVisible();
     await expect(form.getByTestId('server-changed')).toBeVisible();
+    await revealStep(form.locator('#description'));
     await expect(form.locator('#description')).toHaveValue('mine: belt slipped');
 
-    await form.getByRole('button', { name: 'Save' }).click();
+    await revealStep(form.getByRole('button', { name: 'Save', exact: true }));
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
     const conflict = page.getByTestId('conflict-dialog');
     await expect(conflict).toBeVisible();
     await expect(conflict).toContainText('theirs');
     await conflict.getByRole('button', { name: 'Apply my changes to the latest' }).click();
-    await expect(form).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open event', exact: true })).toBeVisible();
     const saved = await call<EventBody>(world.operator, 'GET', `/v2/production-events/${eventId}`);
     expect(saved.body.description).toBe('mine: belt slipped');
     expect(saved.body.rowVersion).toBeGreaterThan(theirs.body.rowVersion);
@@ -204,7 +204,8 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
     // E-4: the duration is an explicit alternative to the end; an unreadable duration is flagged
     await form.getByTestId('interval-mode-duration').click();
     await form.locator('#durationMinutes').fill('soon');
-    await form.getByRole('button', { name: 'Save' }).click();
+    // Next on the Time step shows the step's field messages and stays
+    await form.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(form.getByTestId('error-durationMinutes')).toBeVisible();
     // the form is a page: "Keep draft and close" returns to the list
     await form.getByRole('button', { name: 'Keep draft and close' }).click();

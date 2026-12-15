@@ -237,6 +237,26 @@ describe('page 35 — plan form, step-wise (owner 13 Dec 2026)', () => {
     expect((await screen.findByTestId('step-result-success')).textContent).toContain('Version 2 created as a draft');
   });
 
+  it('the saved result stays after the draft reloads with its new row version (the form is not remounted)', async () => {
+    const draft = { ...DRAFT2, periodsGeneratedAt: null };
+    const bumped = { ...draft, rowVersion: draft.rowVersion + 1 };
+    let saved = false;
+    calls = stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => {
+      if (call.method === 'PATCH') {
+        saved = true;
+        return jsonResponse(200, bumped);
+      }
+      return saved && call.method === 'GET' && call.url.pathname.endsWith('/versions/2') ? jsonResponse(200, bumped) : undefined;
+    });
+    open('/planning/plans/p1/versions/2/edit');
+    await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
+    await toReview();
+    save('Save draft');
+    expect((await screen.findByTestId('step-result-success')).textContent).toContain('Draft version 2 saved');
+    await waitFor(() => expect(calls.filter((call) => call.method === 'GET' && call.url.pathname.endsWith('/versions/2')).length).toBeGreaterThan(1));
+    expect(screen.getByTestId('step-result-success').textContent).toContain('Draft version 2 saved');
+  });
+
   it('a later draft keeps the plan’s unit: no Unit field, the stored unit still sent; a version 1 draft keeps its Unit (35.11, owner D28)', async () => {
     const draft = { ...DRAFT2, periodsGeneratedAt: null };
     calls = stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => (call.method === 'PATCH' ? jsonResponse(200, draft) : undefined));

@@ -56,7 +56,8 @@ function LoadedVersionForm({ kind, plan, version, back }: LoadedProps) {
       ) : refs.loading ? (
         <DataState state="loading" />
       ) : (
-        <PlanForm key={`${version.id}-${version.rowVersion}`} mode={{ kind, plan, version }} refs={refs} cancelTo={back} />
+        // keyed by the version only: the refetch after this form's own save must not remount it and lose its result
+        <PlanForm key={version.id} mode={{ kind, plan, version }} refs={refs} cancelTo={back} />
       )}
     </>
   );

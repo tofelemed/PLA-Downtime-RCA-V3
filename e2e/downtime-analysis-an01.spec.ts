@@ -71,9 +71,9 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
 
     // KPI tiles: the unit's union downtime (90 + 30 + 15 min) and occurrences; unknown → lower-bound note
     await expect(tile(page, 'downtime_total')).toHaveAttribute('data-value', '8100');
-    await expect(tile(page, 'downtime_total').getByTestId('kpi-value')).toHaveText('2 h 15 min');
-    await expect(tile(page, 'unknown_time').getByTestId('kpi-value')).toHaveText('15 min');
-    await expect(tile(page, 'stop_count').getByTestId('kpi-value')).toHaveText('4');
+    await expect(tile(page, 'downtime_total').getByTestId('kpi-card-value')).toHaveText('2 h 15 min');
+    await expect(tile(page, 'unknown_time').getByTestId('kpi-card-value')).toHaveText('15 min');
+    await expect(tile(page, 'stop_count').getByTestId('kpi-card-value')).toHaveText('4');
     await expect(page.getByTestId('unknown-lower-bound')).toBeVisible();
     // the page snapshot states approval once, on its first snapshot card (page 13 rulings 8, 9)
     await expect(page.getByTestId('snapshot-runs')).toContainText('Provisional');

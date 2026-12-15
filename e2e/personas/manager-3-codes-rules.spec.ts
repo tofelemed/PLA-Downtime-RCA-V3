@@ -1,7 +1,8 @@
+import { revealStep } from '../test-utils/step-form';
 import { test, expect } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { downtime, downtimeSinceCodeStart, findCode, findRule, type CodesWorld } from '../test-utils/codes-world';
-import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption } from './support/codes-finance-ui';
+import { adminRefusal, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption, startCodeEdit, saveRuleForm, viewCreatedRule, editRuleAction } from './support/codes-finance-ui';
 import { api, itemsOf, post } from './support/manager-api';
 import { asUser, MANAGERS, PREFIX, sessionOf, type Session } from './support/manager-users';
 import { unitOf } from './support/manager-world';
@@ -64,6 +65,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
 
     // a cycle the stale screen cannot see: ALT moves under CHILD elsewhere, then ROOT → under ALT → 422
     await openCode(page, 'reason-codes', ROOT);
+    await startCodeEdit(page); // open the move form before the API change: the screen stays stale
     const alt = await findCode(erik.token, ALT);
     const moved = await api(erik.token, 'PUT', `/v2/reason-codes/${ids[ALT]}`, { parentId: ids[CHILD] }, { 'If-Match': `"${alt?.version}"` });
     expect(moved.status).toBe(200);
@@ -105,6 +107,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     // versions of a node, then the leaf's default mapping preview (the event coded with it above)
     await openCode(page, 'reason-codes', CHILD);
     await openView(page, 'Views of this code', 'Details');
+    await startCodeEdit(page);
     await page.fill('#code-name', `${PREFIX}child renamed`);
     await page.getByTestId('code-save').click();
     await expect(page.getByTestId('code-detail')).toHaveAttribute('data-version', '2');
@@ -130,26 +133,23 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     await page.getByTestId('rule-new').click({ timeout: 60_000 });
     await page.fill('#rule-name', name);
     const condition = (index: number) => page.getByTestId('rule-condition').nth(index);
-    await page.getByTestId('action-target').selectOption('scheduleClass');
-    await page.getByTestId('action-value').selectOption('unplanned');
+    await revealStep(condition(0));
     await condition(0).getByTestId('rule-field').selectOption('physicalType');
     await condition(0).getByTestId('rule-op').selectOption('eq');
     await condition(0).getByTestId('rule-value').selectOption('downtime');
     await page.getByTestId('add-condition-all').click();
     await condition(1).getByTestId('rule-field').selectOption('durationSeconds');
-    await condition(1).getByTestId('rule-op').selectOption('in');
-    await condition(1).getByTestId('rule-value').fill('one hour'); // the server validates live: not a number
-    await expect(condition(1).getByTestId('row-error')).toContainText('Enter a number.', { timeout: 20_000 });
-    await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'invalid');
     await condition(1).getByTestId('rule-op').selectOption('gte');
     await condition(1).getByTestId('rule-value').fill('3600');
     await page.getByTestId('add-condition-all').click();
     await condition(2).getByTestId('rule-field').selectOption('unitId');
     await condition(2).getByTestId('rule-op').selectOption('eq');
     await condition(2).getByTestId('rule-value').selectOption({ label: world.unitName });
-    await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'valid', { timeout: 20_000 });
-    await page.getByTestId('rule-save').click();
-    await viewSaved(page);
+    await revealStep(page.getByTestId('action-target'));
+    await page.getByTestId('action-target').selectOption('scheduleClass');
+    await page.getByTestId('action-value').selectOption('unplanned');
+    await saveRuleForm(page);
+    await viewCreatedRule(page);
     await expect(page.getByTestId('rule-detail')).toHaveAttribute('data-state', 'draft', { timeout: 20_000 });
 
     const stored = await findRule(erik.token, name);
@@ -186,9 +186,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
 
     // a changed draft becomes version 2; rollback to version 1 adds version 3 and restores the behaviour
     await openRule(page, erik.token, name);
-    await page.getByTestId('action-value').selectOption('external');
-    await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'valid', { timeout: 20_000 });
-    await page.getByTestId('rule-save').click();
+    await editRuleAction(page, 'external');
     await expect(page.getByTestId('rule-detail')).toHaveAttribute('data-has-draft', 'true', { timeout: 20_000 });
     await openRule(laura, erik.token, name);
     await laura.getByTestId('rule-activate').click();

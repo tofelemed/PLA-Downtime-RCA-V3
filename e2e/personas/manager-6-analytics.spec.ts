@@ -88,9 +88,9 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
     await openDowntime(page, []);
     await expect(page.getByRole('navigation', { name: DOWNTIME_PAGES }).getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(tile(page, 'downtime_total')).toHaveAttribute('data-value', '8100');
-    await expect(tile(page, 'downtime_total').getByTestId('kpi-value')).toHaveText('2 h 15 min');
-    await expect(tile(page, 'unknown_time').getByTestId('kpi-value')).toHaveText('15 min');
-    await expect(tile(page, 'stop_count').getByTestId('kpi-value')).toHaveText('4');
+    await expect(tile(page, 'downtime_total').getByTestId('kpi-card-value')).toHaveText('2 h 15 min');
+    await expect(tile(page, 'unknown_time').getByTestId('kpi-card-value')).toHaveText('15 min');
+    await expect(tile(page, 'stop_count').getByTestId('kpi-card-value')).toHaveText('4');
     await expect(page.getByTestId('unknown-lower-bound')).toBeVisible();
     await analysisPage(page, DOWNTIME_PAGES, 'Causes & Pareto');
     await analysisView(page, 'Causes & Pareto views', 'Downtime reasons');

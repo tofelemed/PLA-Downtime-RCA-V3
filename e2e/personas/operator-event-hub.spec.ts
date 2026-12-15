@@ -5,7 +5,8 @@ import {
   plantTimezoneOf, reasonPair, row, session, stop, tag, unitByCode, type EventBody, type ListBody, type ReasonCodeView,
   type UnitView,
 } from './support/operator-world';
-import { backToList, fillPlantTime, openEventRow } from './support/event-hub-ui';
+import { backToList, fillPlantTime, openEventRow, openSavedEvent, showCurrentStops, submitEventForm } from './support/event-hub-ui';
+import { revealStep } from '../test-utils/step-form';
 
 /**
  * OPERATOR persona — Event Hub v2 (/events) journeys of plan 3.2 (UX04): current stop → code → split →
@@ -49,18 +50,18 @@ test.describe('Operator — Event Hub v2', () => {
     await expect(form.locator('#unitId')).toHaveValue(world.unit.id);
     const timezone = await plantTimezoneOf(form);
     await fillPlantTime(form, 'Start', plantLocal(new Date(Date.now() - 40 * MINUTE), timezone));
+    await revealStep(form.locator('#description'));
     await form.locator('#description').fill(label);
-    const created = page.waitForResponse((r) => r.url().endsWith('/v2/production-events') && r.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save' }).click();
-    const response = await created;
+    const response = await submitEventForm(form, 'Create event');
     expect(response.status()).toBe(201);
     const stopId = ((await response.json()) as EventBody).id;
-    await expect(form).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open event', exact: true })).toBeVisible();
     await backToList(page);
     expect(stopId).toBeTruthy();
     const id = stopId;
     await filterNamedEvents(page, label);
 
+    await showCurrentStops(page);
     await expect(stop(page, id)).toBeVisible();
     await expect(stop(page, id).getByTestId('current-stop-elapsed')).toHaveText(/^Ongoing \d+ (s|min|h|d)/);
     await stop(page, id).getByRole('link', { name: 'Open' }).click();
@@ -91,6 +92,7 @@ test.describe('Operator — Event Hub v2', () => {
     await expect(row(page, running!.id).getByTestId('event-reason')).toContainText(world.reasons[1].name);
     await expect(row(page, ended!.id).getByTestId('event-reason')).toContainText(world.reasons[0].name);
 
+    await showCurrentStops(page);
     await stop(page, running!.id).getByRole('button', { name: 'Close stop' }).click();
     const close = page.getByTestId('close-dialog');
     await close.locator('#close-reason').fill(`${label} restarted`);
@@ -123,12 +125,11 @@ test.describe('Operator — Event Hub v2', () => {
     await page.getByRole('link', { name: 'New event' }).click();
     const form = page.getByTestId('event-form');
     await expect(form.locator('#unitId')).toHaveValue(unit);
-    await form.locator('#description').fill(tag('J2'));
 
-    // end before start: the server refuses the interval, the error lands on a field or the form
+    // end before start: Next on the Time step shows the message on the field and stays
     await fillPlantTime(form, 'Start', '2026-10-01T09:00');
     await fillPlantTime(form, 'End (empty = still ongoing)', '2026-10-01T08:00');
-    await form.getByRole('button', { name: 'Save' }).click();
+    await form.getByRole('button', { name: 'Next', exact: true }).click();
     // page 31: a time message is the shared date entry's alert inside its field (the error-startLocal / error-endLocal ids are gone)
     const fieldOrFormError = form.locator('[data-testid="field-endLocal"] [role="alert"], [data-testid^="error-"], [data-testid="form-error"]').first(); // redesign: verify on run
     await expect(fieldOrFormError).toBeVisible();
@@ -138,7 +139,7 @@ test.describe('Operator — Event Hub v2', () => {
     await fillPlantTime(form, 'End (empty = still ongoing)', '2026-10-01T10:00');
     await form.getByTestId('interval-mode-duration').click();
     await form.locator('#durationMinutes').fill('soon');
-    await form.getByRole('button', { name: 'Save' }).click();
+    await form.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(form.getByTestId('error-durationMinutes')).toBeVisible();
     await expect(form).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('operator-event-hub-j2.png') });
@@ -163,6 +164,7 @@ test.describe('Operator — Event Hub v2', () => {
     await page.getByTestId('event-detail').getByRole('button', { name: 'Edit / code' }).click();
     const form = page.getByTestId('event-form');
     const mine = `${label} belt slipped (typed before reconnect)`;
+    await revealStep(form.locator('#description'));
     await form.locator('#description').fill(mine);
 
     // the tab reconnects (reload) mid-edit: the draft comes back from the browser's storage (per user and plant)
@@ -175,7 +177,9 @@ test.describe('Operator — Event Hub v2', () => {
     await page.getByTestId('event-detail').getByRole('button', { name: 'Edit / code' }).click();
     const restored = page.getByTestId('event-form');
     await expect(restored.getByTestId('draft-restored')).toBeVisible();
+    await revealStep(restored.locator('#description'));
     await expect(restored.locator('#description')).toHaveValue(mine);
+    await revealStep(restored.getByRole('button', { name: 'Save', exact: true }));
 
     // the network drops while saving: nothing is lost, the form stays open with the draft until the
     // connection is back, then the queued save lands (no optimistic update, no duplicate)
@@ -183,9 +187,9 @@ test.describe('Operator — Event Hub v2', () => {
     await restored.getByRole('button', { name: /Save|Saving/ }).click();
     await page.waitForTimeout(2_000);
     await expect(restored).toBeVisible();
-    await expect(restored.locator('#description')).toHaveValue(mine);
     await page.context().setOffline(false);
-    await expect(restored).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Open event', exact: true })).toBeVisible({ timeout: 30_000 });
+    await openSavedEvent(page);
     await expect(page.getByTestId('event-detail')).toContainText(mine);
     const saved = await getEvent(world.yuki, eventId);
     expect(saved.body.description).toBe(mine);

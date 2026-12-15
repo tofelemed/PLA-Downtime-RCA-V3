@@ -77,7 +77,7 @@ test.describe('Accessibility of the main pages (axe, WCAG 2.1 AA, serious / crit
     ['Event Hub', '/events', 'main'],
     ['Downtime', '/downtime', '[data-testid="downtime-analysis"]'],
     ['PLA analytics', '/pla-analytics', '[data-testid="analytics-filters"]'],
-    ['Reports', '/reports', '[data-testid="reports-v2"]'],
+    ['Reports', '/reports', '[data-testid="reports-landing"]'],
     ['Dashboard', '/dashboard', '[data-testid="analytics-dashboard"]'],
     ['Month close', '/month-close', 'main'],
     ['Master data', '/master-data', 'main'],

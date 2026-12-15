@@ -30,7 +30,8 @@ test.describe('Master Data Management', () => {
       await expect(menu.locator(`a[href="${href}"]`)).toHaveCount(1);
     }
     const pages = page.getByRole('navigation', { name: 'Pages of this setup area' });
-    for (const name of ['Production units', 'Assets', 'Products', 'Plant hierarchy', 'Plant flow']) {
+    // the plant hierarchy is a tab of Organizations & plants since owner 14 Dec 2026
+    for (const name of ['Production units', 'Assets', 'Products', 'Plant flow']) {
       await expect(pages.getByRole('link', { name, exact: true })).toBeVisible({ timeout: 30_000 });
     }
     await expect(pages.getByRole('link', { name: 'RCA templates' })).toHaveCount(0);

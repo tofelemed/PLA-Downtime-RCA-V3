@@ -35,7 +35,7 @@ test.describe('Engineer — refusals (journey 5)', () => {
     await loginViaUI(page, SAMUEL.email, SAMUEL.password);
     await page.goto('/rca');
     await expect(page.getByTestId('rca-v2')).toBeVisible({ timeout: 60_000 });
-    await expectHidden(page.getByTestId('new-case'));
+    await expect(page.getByTestId('new-case')).toBeDisabled(); // offered greyed out with the reason on hover (owner P03 point 1)
     await page.screenshot({ path: test.info().outputPath('engineer-rca-no-create.png') });
     const samuel = await apiSession(SAMUEL);
     expectRefused(await command(samuel.token, '/v2/rcas', { title }), 'FORBIDDEN_ROLE');

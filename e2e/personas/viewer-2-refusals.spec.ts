@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { expectHidden } from './support/hidden-controls';
+import { showCurrentStops } from './support/event-hub-ui';
 import {
   DEMO, DEMO_HEADER, MINUTE, VIEWERS, apiLogin, call, command, currentStop, loginAsViewerInDemoPlant, note, openHub,
   tag, unitsOf, type ApiErrorBody, type ListBody, type UnitView, type ViewerSession,
@@ -89,6 +90,7 @@ test.describe('Viewer — every write in Demo Plant is refused (READ_ONLY_ROLE)'
     }
     const { stop } = running;
     // the running stop is listed with Open only (no Close stop); its detail offers no Edit / Split / Close
+    await showCurrentStops(page);
     const card = currentStop(page, stop.id);
     await expect(card).toBeVisible();
     await expect(card.getByRole('link', { name: 'Open' })).toBeVisible();

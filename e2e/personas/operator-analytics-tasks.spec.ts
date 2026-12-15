@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { call } from '../test-utils/downtime-world';
+import { revealStep, submitButton } from '../test-utils/step-form';
 import { expandTreeNode } from './support/admin-helpers';
 import {
   DEMO_PLANT_ID, LINE_1_CODE, OPERATORS, loginOperator, logoutViaHeader, session, tag, unitByCode, writeControls,
@@ -81,9 +82,8 @@ test.describe('Operator — analytics, tasks and plant selection', () => {
     // the v2 dashboard: tiles load, nothing to write
     await page.goto('/dashboard');
     await expect(page.getByTestId('analytics-dashboard')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole('combobox', { name: 'Time period' })).toBeVisible();
-    await expect(page.getByTestId('dashboard-oee-operational-tile')).toBeVisible();
-    await expect(page.getByTestId('dashboard-oee-reconciled-tile')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Time window' })).toBeVisible();
+    await expect(page.getByTestId('overview-card-oee')).toBeVisible();
     await expect(page.locator('[role="status"][aria-label="Loading"]')).toHaveCount(0, { timeout: 30_000 });
     await expect(writeControls(page)).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('operator-dashboard-j6.png'), fullPage: true });
@@ -95,11 +95,18 @@ test.describe('Operator — analytics, tasks and plant selection', () => {
     await page.goto('/tasks');
     await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible({ timeout: 60_000 });
     await page.getByRole('link', { name: 'New task' }).click();
-    // the task form is a page (`/tasks/new`); the assignee defaults to the operator
+    // the task form is a step form (`/tasks/new`): Task Â· Assignment Â· Review; assignee and priority are picked
     await expect(page.getByRole('heading', { name: 'New task', level: 1 })).toBeVisible({ timeout: 30_000 });
     await page.getByLabel('Title').fill(title);
     await page.getByLabel('Description').fill('P-OPS operator task: check the line after the stop');
-    await page.getByRole('button', { name: 'Create task' }).click();
+    const assignee = page.getByRole('combobox', { name: 'Assignee' });
+    await revealStep(assignee);
+    await assignee.click();
+    await page.getByRole('option', { name: /Carlos/ }).click();
+    await page.getByRole('combobox', { name: 'Priority' }).click();
+    await page.getByRole('option', { name: 'Medium' }).click();
+    await (await submitButton(page, 'Create task')).click();
+    await page.getByTestId('task-created-open').click();
     await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible({ timeout: 30_000 });
     await page.goto('/tasks');
     await page.getByLabel('Search tasks').fill(title);

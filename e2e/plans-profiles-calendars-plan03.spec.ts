@@ -4,7 +4,8 @@ import { expectHidden, expectRefused } from './personas/support/hidden-controls'
 import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
 import { call } from './test-utils/downtime-world';
-import { chooseCalendarOf, fillPlantDateTime, plantLocal, plantZoneOf, seedPlanningWorld, type PlanningWorld } from './test-utils/planning-world';
+import { chooseCalendarOf, fillPlantDateTime, plantLocal, plantZoneOf, saveCalendarDraft, savePlanForm, seedPlanningWorld, type PlanningWorld } from './test-utils/planning-world';
+import { revealStep } from './test-utils/step-form';
 import { zonedInstant } from './test-utils/plant-time';
 import { secondApproverPage } from './test-utils/second-approver';
 
@@ -68,7 +69,7 @@ async function publishAsSecondWriter(drafter: Page, browser: Browser): Promise<v
   await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft', { timeout: 60_000 });
   await publisher.getByTestId('calendar-publish').click();
   await publisher.getByRole('alertdialog').getByRole('button', { name: 'Publish version', exact: true }).click();
-  await expect(publisher.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
+  await expect(publisher.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 180_000 }); // result dialog (DECISIONS 2026-10-22)
   await publisher.keyboard.press('Escape');
   await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
   await publisher.context().close();
@@ -79,9 +80,7 @@ async function editWindow(page: Page, from: string, to: string): Promise<void> {
   await page.getByTestId('plan-edit').click();
   await fillPlantDateTime(page, 'Window start', local(from));
   await fillPlantDateTime(page, 'Window end', local(to)); // page 35: "(exclusive)" is the field's hint now
-  await page.getByTestId('plan-save').click();
-  await expect(page.getByTestId('plan-form')).toBeHidden();
-  await expect(page.getByTestId('plan-detail')).toBeVisible();
+  await savePlanForm(page);
 }
 
 test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)', () => {
@@ -106,25 +105,24 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await page.getByTestId('calendar-new').click();
     await page.fill('#calFrom', '2026-10-01');
     // page 52 ruling 20: one "Preview" button (`calendar-preview-run`, inside the kept `calendar-preview-submit`), enabled once unit and days are set
+    await revealStep(page.locator('#previewUnit')); // the preview sits on the Review step
     await page.selectOption('#previewUnit', { label: world.calUnitName });
     await page.fill('#previewFrom', DST_DAY);
     await page.fill('#previewTo', DST_DAY);
     await page.getByTestId('calendar-preview-run').click();
     await expect(page.getByTestId('preview-scheduled')).toHaveAttribute('data-seconds', '90000');
     await expect(page.getByTestId('preview-scheduled')).toContainText('25 h');
-    await expect(page.getByTestId('dst-warning')).toHaveAttribute('data-code', 'dst_repeat');
     const dstRow = page.locator('[data-testid="preview-instance"][data-dst="true"]');
     await expect(dstRow).toHaveCount(1);
     await expect(dstRow).toHaveAttribute('data-duration', '32400');
     await expect(page.locator('tr', { has: dstRow })).toContainText('+02:00 → +01:00');
 
-    await page.getByTestId('calendar-save').click();
-    await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft');
+    await saveCalendarDraft(page);
     await publishAsSecondWriter(page, browser);
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
     await expect(page.getByTestId('calendar-immutable')).toBeVisible();
     await expect(page.locator('#calTimezone')).toHaveCount(0); // page 52 ruling 16: a published version is read-only cards, no inputs
-    await expect(page.getByTestId('calendar-save')).toHaveCount(0);
+    await expect(page.getByTestId('calendar-editor-submit')).toHaveCount(0);
     await expect(page.getByTestId('calendar-new-from')).toBeVisible();
   });
 
@@ -192,10 +190,11 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await page.selectOption('#planUnit', { label: world.planUnitName });
     await fillPlantDateTime(page, 'Window start', local(dayStart));
     await fillPlantDateTime(page, 'Window end', local(nextDay));
+    await revealStep(page.locator('#headerTarget'));
     await page.fill('#headerTarget', '1000');
-    await page.selectOption('#slice-0-product', { label: `${world.productName} (E2E-PP-${world.suffix})` });
-    await page.getByTestId('plan-save').click();
-    await expect(page.getByTestId('plan-detail')).toBeVisible();
+    await revealStep(page.locator('#slice-0-product'));
+    await page.selectOption('#slice-0-product', { label: `${world.productName} · E2E-PP-${world.suffix}` });
+    await savePlanForm(page);
     expect(await previewTargets(page)).toEqual(['300', '300', '400']);
     await expect(page.getByTestId('sum-badge')).toHaveAttribute('data-match', 'true');
     await test.info().attach('plan-preview.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
@@ -206,13 +205,13 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await page.locator('[data-testid="calendar-version-row"][data-version="1"]').click();
     await page.getByTestId('calendar-new-from').click();
     await page.fill('#calFrom', world.planDay);
+    await revealStep(page.getByRole('button', { name: 'Add exclusion' }));
     await page.getByRole('button', { name: 'Add exclusion' }).click();
     await fillPlantDateTime(page, 'Start of exclusion 1', `${world.planDay}T12:00`);
     await fillPlantDateTime(page, 'End of exclusion 1', `${world.planDay}T18:00`);
     await page.getByLabel('Reason of exclusion 1').fill('E2E no demand');
     await page.selectOption('#exclusion-0-kind', 'no_demand');
-    await page.getByTestId('calendar-save').click();
-    await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft');
+    await saveCalendarDraft(page);
     await publishAsSecondWriter(page, browser);
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
 

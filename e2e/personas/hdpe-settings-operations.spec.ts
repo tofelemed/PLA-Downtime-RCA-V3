@@ -69,8 +69,15 @@ const SHORT_MONTHS = {
  */
 async function assertPlantDate(page: Page, settings: DisplaySettings): Promise<void> {
   await page.goto('/setup/loss-accounting');
-  const line = page.getByTestId('policy-approver').filter({ hasText: '·' }).first();
-  await expect(line).toBeVisible({ timeout: 30_000 });
+  // owner 14 Dec 2026: the approver line is in the hover of the card head's version badge ("v2 · Signed off")
+  const badges = page.getByTestId('policy-version');
+  await expect(badges.first()).toBeVisible({ timeout: 30_000 });
+  const line = page.getByTestId('policy-version-details').getByText(/^Approved by .+ · /).first();
+  for (let i = 0; i < (await badges.count()); i += 1) {
+    await badges.nth(i).hover();
+    if (await line.isVisible({ timeout: 2_000 }).catch(() => false)) break;
+  }
+  await expect(line).toBeVisible({ timeout: 10_000 });
   const month = (calendar: DisplaySettings['calendarSystem']) => new RegExp(`\\b(?:${SHORT_MONTHS[calendar].join('|')})\\b`);
   await expect(line).toContainText(month(settings.calendarSystem));
   await expect(line).not.toContainText(month(settings.calendarSystem === 'persian' ? 'gregorian' : 'persian'));

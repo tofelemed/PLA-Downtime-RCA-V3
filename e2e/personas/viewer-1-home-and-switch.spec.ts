@@ -6,7 +6,8 @@ import {
   readOnlyBadge, selectPlant, signOut, tag, trackV2Calls, uiLogin, unitOptionsOf, unitsOf, type ListBody,
   type UnitView, type ViewerSession,
 } from './support/viewer-world';
-import { backToList, fillPlantTime } from './support/event-hub-ui';
+import { backToList, fillPlantTime, submitEventForm } from './support/event-hub-ui';
+import { revealStep } from '../test-utils/step-form';
 
 /**
  * VIEWER persona — journeys 1, 2 and 6 (docs/DEMO_PERSONAS.md): a viewer is an Operator in its home plant
@@ -56,14 +57,13 @@ test.describe('Viewer — home plant, plant switch, persistence', () => {
     const timezone = await plantTimezoneOf(form);
     await fillPlantTime(form, 'Start', plantLocal(new Date(Date.now() - 40 * MINUTE), timezone));
     await fillPlantTime(form, 'End (empty = still ongoing)', plantLocal(new Date(Date.now() - 10 * MINUTE), timezone));
+    await revealStep(form.locator('#description'));
     await form.locator('#description').fill(label);
-    const created = page.waitForResponse((r) => r.url().endsWith('/v2/production-events') && r.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save' }).click();
-    const response = await created;
+    const response = await submitEventForm(form, 'Create event');
     expect(response.status()).toBe(201);
     expect(response.request().headers()['x-tenant-id']).toBe(DEMO2.id);
     const event = (await response.json()) as EventBody;
-    await expect(form).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open event', exact: true })).toBeVisible();
     await backToList(page);
     await expect(eventRow(page, event.id)).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('viewer-j1-home-event.png'), fullPage: true });
@@ -74,8 +74,8 @@ test.describe('Viewer — home plant, plant switch, persistence', () => {
     expect(stored.body).toMatchObject({ unitId: line1.id, description: label, isOpen: false, tenantId: DEMO2.id });
     await page.reload();
     await openHub(page, line1.name);
-    // the row names the unit and is not ongoing (the description is shown in the detail drawer, not the row)
-    await expect(eventRow(page, event.id)).toContainText(line1.name);
+    // the list is filtered to the unit (the row keeps start, duration, type and coding; the unit is on the event page)
+    await expect(eventRow(page, event.id)).toBeVisible();
     await expect(eventRow(page, event.id)).not.toContainText('Ongoing'); // an ended row shows its duration, no state word
   });
 
@@ -124,10 +124,13 @@ test.describe('Viewer — home plant, plant switch, persistence', () => {
       const filtered = page.waitForResponse((r) => r.url().includes('/v2/production-events?') && new URL(r.url()).searchParams.getAll('unitIds').includes((unit as UnitView).id));
       await chooseUnit(page, (unit as UnitView).name);
       await filtered; // the previous (unfiltered) list stays on screen until the filtered one answers
-      const rows = page.locator('tr', { has: page.getByTestId('event-row') }); // table rows: the unit is its own column
-      await expect(rows.first()).toContainText((unit as UnitView).name);
+      // the row no longer names the unit (owner 14 Dec 2026): each listed event is one of the unit's events on the server
+      const ofUnit = await call<ListBody<EventBody>>(grace.token, 'GET', `/v2/production-events?limit=100&unitIds=${(unit as UnitView).id}`, undefined, DEMO_HEADER);
+      const unitEventIds = new Set(ofUnit.body.items.map((item) => item.id));
+      const rows = page.getByTestId('event-row');
+      await expect(rows.first()).toBeVisible();
       const count = await rows.count();
-      for (let i = 0; i < Math.min(count, 10); i += 1) await expect(rows.nth(i)).toContainText((unit as UnitView).name);
+      for (let i = 0; i < Math.min(count, 10); i += 1) expect(unitEventIds.has((await rows.nth(i).getAttribute('data-event-id')) ?? '')).toBe(true);
       note(test.info(), 'observation', `Event Hub rows in the default window for ${(unit as UnitView).name}: ${count}`);
     }
     await page.screenshot({ path: test.info().outputPath('viewer-j2-event-hub.png'), fullPage: true });

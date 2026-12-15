@@ -16,7 +16,7 @@ import { generateShifts } from '../domain/calendar/shift-generator';
 import { PlantClock } from '../domain/time/plant-clock';
 import { daysBetween, isLocalDate } from '../domain/calendar/wall-clock';
 import { asUnprocessable, invalid, invalidReference } from './calendar-errors';
-import { rowOf } from './calendar-materializer.service';
+import { rowOf } from './instance-write-plan';
 import { definitionOf } from './calendar-resolution';
 import { CalendarContent } from './calendar-versions.service';
 import { CrewRotationsLoader } from './crew-rotations.loader';

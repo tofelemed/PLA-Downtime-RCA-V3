@@ -74,6 +74,9 @@ export function CalendarVersionsView() {
   // the site's calendar is unknown until the plant's sites are: never "no version yet"; a unit's own needs no site
   const sites = useSitesStatus();
   const status = !unitId && (sites.isLoading || sites.isError) ? sites : versions.status;
+  // a list kept on screen while another calendar's loads never shows under the new name: loading until its own rows
+  const otherCalendar = versions.rows.some((v) => (v.unitId ?? '') !== unitId);
+  const shown = otherCalendar ? { rows: [], status: { ...status, isLoading: true } } : { rows: versions.rows, status };
   return (
     <TableCard
       title="Calendar versions"
@@ -85,9 +88,9 @@ export function CalendarVersionsView() {
       <div className="space-y-3">
         {!unitId && <OwnCalendarLine siteId={refs.defaultSiteId} unitName={(id) => refs.unitName(id)} />}
         <CalendarVersionList
-          versions={versions.rows}
+          versions={shown.rows}
           pager={versions.pager}
-          status={status}
+          status={shown.status}
           plantZone={refs.timezone}
           wide={wide}
           emptyText={emptyTextOf(unitId, refs, words)}

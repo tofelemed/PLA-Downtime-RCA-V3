@@ -10,8 +10,24 @@ export const MS_PER_DAY = 24 * MS_PER_HOUR;
 const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const LOCAL_TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::00)?$/;
 
+/**
+ * Valid dates already parsed: shift generation and crew rotations read the same few hundred dates for every unit of a
+ * plant (a 253-unit plant spent most of a rotation change here). Bounded; invalid dates are never stored.
+ */
+const parsedDates = new Map<string, number>();
+const PARSED_DATES_MAX = 20_000;
+
 /** `YYYY-MM-DD` → wall milliseconds of its midnight; throws on anything that is not a real date. */
 export function wallOfDate(localDate: string): number {
+  const known = parsedDates.get(localDate);
+  if (known !== undefined) return known;
+  const wall = parseWallDate(localDate);
+  if (parsedDates.size >= PARSED_DATES_MAX) parsedDates.clear();
+  parsedDates.set(localDate, wall);
+  return wall;
+}
+
+function parseWallDate(localDate: string): number {
   const match = LOCAL_DATE.exec(localDate);
   if (!match) throw new RangeError(`invalid local date ${localDate}`);
   const [year, month, day] = match.slice(1).map(Number);

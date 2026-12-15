@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { revealStep } from './step-form';
 import { randomUUID } from 'node:crypto';
 import { call, command } from './downtime-world';
 import { secondApproverToken } from './second-approver';
@@ -104,6 +105,8 @@ export async function plantZoneOf(token: string): Promise<string> {
 export async function chooseCalendarOf(page: Page, unitName: string): Promise<void> {
   await page.getByRole('combobox', { name: 'Calendar of' }).fill(unitName);
   await page.getByRole('listbox', { name: 'Calendar of' }).getByRole('option').filter({ hasText: unitName }).first().click();
+  // the chosen calendar must be in the address before its list or "New calendar version" is used: else the site's is
+  await expect(page).toHaveURL(/[?&]unitId=[0-9a-f-]{36}/);
 }
 
 /** `YYYY-MM-DDTHH:mm` of a UTC instant on the plant clock, as a datetime-local input expects it. */
@@ -126,4 +129,44 @@ export async function fillPlantDateTime(page: Page, label: string, local: string
   const [date, time] = local.split('T');
   await page.getByLabel(`${label} date`, { exact: true }).fill(date);
   await page.getByLabel(`${label} time`, { exact: true }).fill(time);
+}
+
+/**
+ * Saves the calendar step form (Calendar · Shifts · Holidays & exclusions · Review): Next until "Save draft", then
+ * the result's open button, so the stored draft's page shows (`calendar-editor`, `data-state="draft"`).
+ */
+export async function saveCalendarDraft(page: Page): Promise<void> {
+  await revealStep(page.getByTestId('calendar-editor-submit'));
+  await page.getByTestId('calendar-editor-submit').click();
+  await page.getByTestId('calendar-saved-open').click({ timeout: 20_000 });
+  await expect(page.locator('[data-testid="calendar-editor"][data-state]')).toHaveAttribute('data-state', 'draft', { timeout: 20_000 });
+}
+
+/** Saves the plan step form (Next until its submit), then "Open plan" on the result: the plan's page shows. */
+export async function savePlanForm(page: Page): Promise<void> {
+  await revealStep(page.getByTestId('plan-form-submit'));
+  await page.getByTestId('plan-form-submit').click();
+  await page.getByTestId('plan-saved-open').click({ timeout: 20_000 });
+  await expect(page.getByTestId('plan-detail')).toBeVisible();
+}
+
+/**
+ * A new profile draft through its step form (Profile · Rates · Validity · Review; owner 14 Dec 2026): with no product the
+ * Profile step's Next stays closed with "Choose a product" on hover (nothing is stored), then product, rate unit and
+ * the start, "Save draft" and the result's "View profile".
+ */
+export async function createProfileDraft(page: Page, ids: { unitId: string; productId: string }, fromLocal: string): Promise<void> {
+  await page.selectOption('#unitId', ids.unitId);
+  const next = page.getByTestId('profile-form-next');
+  await expect(next).toBeDisabled();
+  await expect(next).toHaveAccessibleDescription(/Choose a product/);
+  await page.selectOption('#productId', ids.productId);
+  await revealStep(page.locator('#quantityUom'));
+  await page.fill('#quantityUom', 't');
+  await page.selectOption('#rateTimebase', 'h');
+  await revealStep(page.getByLabel('Effective from date', { exact: true }));
+  await fillPlantDateTime(page, 'Effective from', fromLocal);
+  await revealStep(page.getByTestId('profile-form-submit'));
+  await page.getByTestId('profile-form-submit').click();
+  await page.getByTestId('profile-saved-view').click({ timeout: 20_000 });
 }

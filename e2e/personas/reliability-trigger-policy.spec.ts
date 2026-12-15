@@ -18,6 +18,7 @@ import {
   waitForRecommendation,
   type RelSession,
 } from './support/reliability-world';
+import { showCurrentStops } from './support/event-hub-ui';
 
 /**
  * RELIABILITY ENGINEER persona — journey 8, the D13 RCA trigger policy of Demo Plant
@@ -58,6 +59,8 @@ test.describe('Reliability engineer — RCA trigger policy (journey 8)', () => {
     expect(cases.body.items).toHaveLength(0);
     const event = await call<{ states: { rca: string } }>(amara.token, 'GET', `/v2/production-events/${stopId}`);
     expect(event.body.states.rca, 'a recommendation never changes the event state').toBe('none');
+
+    await showCurrentStops(page);
 
     await expect(stopCard(page, stopId)).toBeVisible();
     await openStop(page, stopId);

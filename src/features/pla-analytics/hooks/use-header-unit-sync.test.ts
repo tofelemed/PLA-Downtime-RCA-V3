@@ -20,6 +20,18 @@ describe('header hierarchy drives the units live (owner 13 Dec 2026)', () => {
     expect(start(false, 'u1', false).onUnits).not.toHaveBeenCalled();
   });
 
+  it('a header selection that loads after the page opened is the arrival: a link’s units stay', () => {
+    header.selection = { tenant: null, unit: null };
+    const onUnits = vi.fn();
+    const { rerender } = renderHook(() => useHeaderUnitSync(true, onUnits));
+    header.selection = { tenant: { id: 't1' }, unit: null };
+    rerender();
+    expect(onUnits).not.toHaveBeenCalled();
+    header.selection = { tenant: { id: 't1' }, unit: { id: 'u2' } };
+    rerender();
+    expect(onUnits).toHaveBeenLastCalledWith(['u2']);
+  });
+
   it('choosing a unit shows it, clearing it shows every unit, a plant switch drops the old units', () => {
     const { onUnits, rerender } = start(true, null);
     header.selection = { tenant: { id: 't1' }, unit: { id: 'u2' } };

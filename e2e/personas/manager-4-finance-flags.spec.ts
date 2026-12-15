@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { policiesOf, type PolicySummary } from '../test-utils/finance-world';
 import { confirmDialog, fillDateTime } from './support/codes-finance-ui';
+import { revealStep } from '../test-utils/step-form';
 import { api, itemsOf, post } from './support/manager-api';
 import { expectRefused } from './support/hidden-controls';
 import { ADMINS, PREFIX, sessionOf, shortId, type Session } from './support/manager-users';
@@ -46,7 +47,8 @@ test.describe('Manager persona — finance approvals and feature flags', () => {
 
   test('J6a SME V1: Mei (manager approver) no longer drafts policies: no button, 403 FORBIDDEN_ROLE', async ({ page }) => {
     await loginViaUI(page, ADMINS.mei.email, ADMINS.mei.password);
-    await expect(page.locator('a[href="/finance"]').first()).toBeVisible();
+    // valuation sits under Configuration › "Loss accounting & valuation" (owner 14 Dec 2026)
+    await expect(page.locator('a[href="/setup/loss-accounting"]').first()).toBeVisible();
     await page.goto('/finance?tab=policies');
     await expect(page.getByTestId('policies-tab')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('policy-new')).toHaveCount(0);
@@ -62,10 +64,14 @@ test.describe('Manager persona — finance approvals and feature flags', () => {
     if (policiesBefore.some((policy) => policy.approved)) await expect(author.getByTestId('policy-banner')).toHaveCount(0);
     else await expect(author.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false');
     await author.getByTestId('policy-new').click();
+    // the new version is a step form (Valuation view · Economic view · Start · Review)
+    await revealStep(author.getByRole('textbox', { name: 'Starts date', exact: true }));
     await fillDateTime(author, 'Starts', '2099-01-01T00:00');
+    await revealStep(author.locator('#policyNotes'));
     await author.fill('#policyNotes', policyNotes);
-    await author.getByTestId('policy-save').click();
-    await author.getByRole('dialog', { name: /^Version \d+ saved \(not approved\)$/ }).getByRole('link', { name: 'View policy version' }).click({ timeout: 20_000 });
+    await revealStep(author.getByTestId('policy-steps-submit'));
+    await author.getByTestId('policy-steps-submit').click();
+    await author.getByRole('link', { name: 'View policy version' }).click({ timeout: 20_000 });
     await expect(author.getByTestId('policy-detail')).toHaveAttribute('data-status', 'unapproved', { timeout: 20_000 });
     // a maintainer never signs off (SME V1): no approve control
     await expect(author.getByTestId('policy-approve-start')).toHaveCount(0);
@@ -88,7 +94,7 @@ test.describe('Manager persona — finance approvals and feature flags', () => {
   test('J7 no feature flags (P6 6.7a): the formerly flag-gated menu entries are always shown', async ({ page }) => {
     await loginViaUI(page, ADMINS.anna.email, ADMINS.anna.password);
     // page 43: /master-data redirects to the Setup guide, the menu's Setup entry
-    for (const href of ['/downtime', '/planning', '/equipment-setup', '/finance']) await expect(page.locator(`nav a[href="${href}"]`)).toBeVisible();
+    for (const href of ['/downtime', '/planning', '/equipment-setup', '/setup/loss-accounting']) await expect(page.locator(`nav a[href="${href}"]`)).toBeVisible();
     await expect(page.locator('nav a[href="/admin"]')).toBeVisible(); // Admin Panel: plant-level tabs for a TenantAdmin
   });
 });

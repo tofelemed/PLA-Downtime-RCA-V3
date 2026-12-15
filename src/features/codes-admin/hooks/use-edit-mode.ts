@@ -3,7 +3,8 @@ import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-param
 
 /**
  * A record page's edit mode in the URL (`?edit=1`, owner 14 Dec 2026: read first, "Edit" top right): `start` opens the
- * first view in edit mode (the view parameter `tab` dropped), `stop` returns to reading. History entries are replaced.
+ * first view in edit mode (the view parameter `tab` dropped), `stop` returns to reading and keeps the view chosen
+ * meanwhile (a save that ends after a click on another view must not undo it). History entries are replaced.
  */
 export function useEditMode(): { editing: boolean; start: () => void; stop: () => void } {
   const [params, setParams] = useLatestSearchParams();
@@ -12,9 +13,10 @@ export function useEditMode(): { editing: boolean; start: () => void; stop: () =
       setParams(
         (current) => {
           const copy = new URLSearchParams(current);
-          copy.delete('tab');
-          if (editing) copy.set('edit', '1');
-          else copy.delete('edit');
+          if (editing) {
+            copy.delete('tab');
+            copy.set('edit', '1');
+          } else copy.delete('edit');
           return copy;
         },
         { replace: true },

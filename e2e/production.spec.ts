@@ -8,7 +8,8 @@ import { test, expect } from '@playwright/test';
 import { loginViaAPI } from './test-utils/auth-helpers';
 import { createTestFixture, TestFixture } from './test-utils/test-fixtures';
 import { apiRequest } from './test-utils/api-helpers';
-import { fillPlantTime } from './personas/support/event-hub-ui';
+import { fillPlantTime, openSavedEvent, submitEventForm } from './personas/support/event-hub-ui';
+import { revealStep } from './test-utils/step-form';
 
 test.describe('Production Module', () => {
   let fixture: TestFixture;
@@ -62,8 +63,10 @@ test.describe('Production Module', () => {
     await fillPlantTime(form, 'Start', `${day}T08:00`);
     await fillPlantTime(form, 'End (empty = still ongoing)', `${day}T08:30`);
     const eventDescription = `E2E Test Event ${Date.now()}`;
+    await revealStep(form.locator('#description'));
     await form.locator('#description').fill(eventDescription);
-    await form.getByRole('button', { name: 'Save' }).click();
+    expect((await submitEventForm(form, 'Create event')).status()).toBe(201);
+    await openSavedEvent(page);
     const detail = page.getByTestId('event-detail');
     await expect(detail).toBeVisible({ timeout: 30_000 });
     await expect(detail.getByText(eventDescription).first()).toBeVisible();

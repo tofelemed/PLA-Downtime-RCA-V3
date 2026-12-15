@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { authenticate } from '../../test-utils/api-helpers';
 import { loginViaUI } from '../../test-utils/auth-helpers';
 import { call, command } from '../../test-utils/downtime-world';
-import { eventRowOf, pickReasonCode } from './event-hub-ui';
+import { pageTimeZone } from '../../test-utils/plant-time';
+import { codeReasonViaForm, eventRowOf, expectUnitApplied } from './event-hub-ui';
 
 /**
  * Shared world of the OPERATOR persona tests (docs/DEMO_PERSONAS.md): the five operators of Demo
@@ -100,7 +101,8 @@ export async function openHub(page: Page, unitName: string | null): Promise<void
   // first visit compiles the lazy page chunk on the dev server
   await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
   if (unitName) await chooseUnit(page, 'filter-units', unitName);
-  await page.getByTestId('event-window').selectOption('preset:24h');
+  await page.getByRole('combobox', { name: 'Time window' }).selectOption('24h');
+  if (unitName) await expectUnitApplied(page);
 }
 
 /** Ticks one unit in the band's units search field (page 29: "Show all units" lists them; the tick applies when the list closes). */
@@ -115,25 +117,11 @@ export async function chooseUnit(page: Page, filterTestId: string, unitName: str
 export const row = (page: Page, id: string): Locator => eventRowOf(page, id);
 export const stop = (page: Page, id: string): Locator => page.locator(`[data-testid="current-stop"][data-event-id="${id}"]`);
 
-export async function codeReason(page: Page, reasonId: string, search: string): Promise<void> {
-  const detail = page.getByTestId('event-detail');
-  await detail.getByRole('button', { name: 'Edit / code' }).click();
-  const form = page.getByTestId('event-form');
-  await pickReasonCode(form.locator('#reasonCodeId'), reasonId, search);
-  await expect(form.getByTestId('impacted-periods')).toBeVisible();
-  await form.getByRole('button', { name: 'Save' }).click();
-  await expect(form).toBeHidden();
-  // the save returns to the event page
-  await expect(detail).toBeVisible();
-}
+/** Codes an event from its page through the step form, then back on the event page. */
+export const codeReason = codeReasonViaForm;
 
-/** The timezone the form types in, read from its own hint ("Plant clock (Europe/…)", page 31). */
-export async function plantTimezoneOf(form: Locator): Promise<string> {
-  const hint = await form.getByText(/Plant clock \(/).first().textContent();
-  const match = /Plant clock \(([^)]+)\)/.exec(hint ?? '');
-  if (!match) throw new Error(`no plant-clock hint in the form: ${hint}`);
-  return match[1];
-}
+/** The plant time zone the form types in (the form no longer prints it; read from the plant clock). */
+export const plantTimezoneOf = (form: Locator): Promise<string> => pageTimeZone(form.page());
 
 /** `datetime-local` value of an instant on the plant clock. */
 export function plantLocal(date: Date, timeZone: string): string {
