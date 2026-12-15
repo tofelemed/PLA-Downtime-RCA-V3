@@ -53,12 +53,12 @@ test.describe('Viewer — read-only-allowed routes, scope boundary, user lists',
     note(test.info(), 'approved-window', `${scope.source}: ${scope.unitId} ${scope.from} – ${scope.to}`);
     const unit = scope.unitId;
     await loginAsViewerInDemoPlant(page, VIEWERS.kenji);
-    const url = `/reports?from=${encodeURIComponent(scope.from)}&to=${encodeURIComponent(scope.to)}&window=P-VIEW&units=${unit}&approved=1&view=production`; // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
-    await page.goto(url);
+    const query = `from=${encodeURIComponent(scope.from)}&to=${encodeURIComponent(scope.to)}&window=P-VIEW&units=${unit}&approved=1`;
+    await page.goto(`/reports?${query}&view=production`); // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', unit, { timeout: 60_000 });
-    await page.getByTestId('report-type').selectOption('management');
-    await page.getByTestId('report-view').selectOption('exports');
+    // each report type is a sub page of Reports (owner 13 Dec 2026): Management › Exports, same scope
+    await page.goto(`/reports/management?${query}&view=exports`);
     const start = page.getByTestId('export-period-summary-start');
     await expect(start).toBeEnabled({ timeout: 60_000 });
     const accepted = page.waitForResponse((r) => r.url().endsWith('/v2/exports') && r.request().method() === 'POST');

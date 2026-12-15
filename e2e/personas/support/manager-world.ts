@@ -162,9 +162,11 @@ export interface DowntimeWorld {
   reasons: { mechanical: string; bearing: string; seal: string; electrical: string };
 }
 
+/** In force from ten days ago: a code is usable only on stops that start inside its validity (422 REASON_CODE_NOT_USABLE). */
 async function reasonTree(token: string, suffix: string): Promise<DowntimeWorld['reasons']> {
+  const effectiveFrom = `${utcDate(-10)}T00:00:00.000Z`;
   const reason = (code: string, name: string, parentId?: string) =>
-    created(post(token, '/v2/reason-codes', { code: `${PREFIX}${code}-${suffix}`, name, ...(parentId ? { parentId } : {}) }), `reason ${code}`);
+    created(post(token, '/v2/reason-codes', { code: `${PREFIX}${code}-${suffix}`, name, effectiveFrom, ...(parentId ? { parentId } : {}) }), `reason ${code}`);
   const mechanical = await reason('MECH', `${PREFIX}Mechanical ${suffix}`);
   return {
     mechanical,

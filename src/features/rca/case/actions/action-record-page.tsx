@@ -62,7 +62,8 @@ export function ActionRecordPage() {
   const { search } = useLocation();
   const query = useRcaActions(rca.id);
   const action = query.data?.find((item) => item.id === actionId);
-  if (query.data && !action) return <Navigate to={`${basePath}/actions${search}`} replace />;
+  // only a fresh list proves the action is not here: one cached before it was added refetches first ("Open action")
+  if (query.data && !action && !query.isFetching) return <Navigate to={`${basePath}/actions${search}`} replace />;
   if (!action) return <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()} />;
   return <ActionRecord key={`${action.id}:${action.rowVersion}`} action={action} />;
 }

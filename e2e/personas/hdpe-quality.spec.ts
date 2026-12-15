@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openPeriodSection } from '../test-utils/period-sections';
+import { revealStep } from '../test-utils/step-form';
 import { randomUUID } from 'node:crypto';
 import { apiLogin, call, command, signIn, signOut, selectPlant, PLANTS } from './support/admin-helpers';
 import type { LotDispositionView, ProductionPeriodView } from '../../src/api/v2/types/periods';
@@ -34,20 +35,28 @@ test.beforeAll(async () => {
 test('accountant records a lab downgrade with evidence; only Quality can decide it', async ({ page }) => {
   await signIn(page, ACCOUNTANT);
   await page.goto(`${path}/dispositions/new`);
+  // owner P02: a step form (Lot · Production interval · Evidence · Review); Next checks the step's own fields
   const form = page.getByTestId('disposition-form');
-  await form.getByTestId('disposition-save').click();
+  await form.getByTestId('disposition-form-next').click();
   await expect(form.getByTestId('field-error-dispLot')).toBeVisible();
   await expect(form.getByTestId('field-error-dispQuantity')).toBeVisible();
   await form.getByRole('textbox', { name: /^Lot number/ }).fill(LOT);
   await form.getByRole('combobox', { name: /^Disposition/ }).selectOption('downgrade');
   await form.getByRole('textbox', { name: /^Quantity \(t\)/ }).fill('0.25');
-  await form.getByRole('textbox', { name: 'Evidence', exact: true }).fill('DEMO-LIMS-MFR-025');
+  const evidence = form.getByRole('textbox', { name: 'Evidence', exact: true });
+  await revealStep(evidence);
+  await evidence.fill('DEMO-LIMS-MFR-025');
   await form.getByRole('textbox', { name: 'Note', exact: true }).fill('Demo: MFR outside the prime grade target; approved secondary application pending independent lab review');
+  const submit = form.getByTestId('disposition-form-submit');
+  await revealStep(submit);
+  await expect(form.getByTestId('disposition-review')).toContainText(LOT);
   const created = page.waitForResponse((r) => r.url().endsWith('/v2/lot-dispositions') && r.request().method() === 'POST');
-  await form.getByTestId('disposition-save').click();
+  await submit.click();
   const response = await created;
   expect(response.status(), await response.text()).toBe(201);
   dispositionId = ((await response.json()) as LotDispositionView).id;
+  await expect(form.getByTestId('step-result-success')).toContainText('Disposition recorded');
+  await form.getByTestId('period-form-open').click();
   await expect(page).toHaveURL(new RegExp(`${path}/actuals(#disposition-[0-9a-f-]+)?$`)); // lands on the saved record
   await openPeriodSection(page, 'Actuals & quality');
   const row = page.getByRole('row').filter({ has: page.getByTestId('disposition-row').filter({ hasText: LOT }) });

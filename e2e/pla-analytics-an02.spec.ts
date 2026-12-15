@@ -43,12 +43,12 @@ const reportResponse = async (page: Page, kind: string, check: (url: URL) => boo
     const url = new URL(r.url());
     return url.pathname.endsWith(`/v2/reports/${kind}`) && r.request().method() === 'GET' && check(url);
   });
-  return (await response.json()) as { data: { calculationRunIds: string[] } };
+  return (await response.json()) as { isProvisional?: boolean; data: { calculationRunIds: string[] } };
 };
 
-/** A PLA page of the tab row; the link keeps the scope (window, units, ledger). */
+/** A PLA page from the main menu (owner 13 Dec 2026: each page is a menu entry, no tab row); the link keeps the scope (window, units, ledger). */
 async function plaPage(page: Page, label: string): Promise<void> {
-  const link = page.getByRole('navigation', { name: 'Production loss analysis pages' }).getByRole('link', { name: label, exact: true });
+  const link = page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: label, exact: true });
   await link.click();
   await expect(link).toHaveAttribute('aria-current', 'page');
 }
@@ -79,19 +79,24 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     const unit = world.dashboard.unitId;
     const planWaterfall = reportResponse(page, 'scope-waterfall', (url) => url.searchParams.get('ledger') !== 'capacity' && url.searchParams.getAll('unitIds').includes(unit));
     await openAnalytics(page, scopeUrl('/pla-analytics', [unit], world.day));
-    const runIds = [...(await planWaterfall).data.calculationRunIds].sort();
+    const planSnapshot = await planWaterfall;
+    const runIds = [...planSnapshot.data.calculationRunIds].sort();
     const waterfall = page.getByTestId('waterfall');
     await expect(waterfall).toHaveAttribute('data-closes', 'true', { timeout: 60_000 });
     await expect(waterfall).toHaveAttribute('data-opening', '2160');
     await expect(waterfall).toHaveAttribute('data-closing', '1710');
     await expect(page.locator('[data-testid="waterfall-bar"][data-key="unaccounted"]')).toHaveAttribute('data-delta', '-210');
-    // T24: one run per shift; the card names the runs it reads in its help (the run-ids badge left the page, redesign D10)
+    // T24: one run per shift (the run-ids badge left the page, redesign D10)
     expect(runIds.join()).toMatch(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){2}$/);
     await page.getByTestId('pla-waterfall').getByRole('button', { name: /^About this card/ }).click();
-    await expect(page.getByRole('dialog').getByTestId('waterfall-details')).toContainText('3 calculation runs');
+    // owner P01 D4: the "?" is the formula only; the runs and policy left the card (the runs are checked on the responses)
+    await expect(page.getByRole('dialog', { name: 'About the waterfall' })).toBeVisible();
+    await expect(page.getByRole('dialog')).not.toContainText('calculation run');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByTestId('scope-export')).toHaveAttribute('data-request', ''); // provisional scope: no export
+    // provisional scope (shifts B and C in draft): the card says so; the period-summary export moved to Reports › Management
+    expect(planSnapshot.isProvisional).toBe(true);
+    await expect(page.getByTestId('pla-waterfall')).toContainText('Provisional');
 
     const capacityRequest = reportRequest(page, 'scope-waterfall', (url) => url.searchParams.get('ledger') === 'capacity' && url.searchParams.getAll('unitIds').includes(unit));
     await page.getByTestId('ledger-capacity').click();
@@ -161,19 +166,20 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     await plaPage(page, 'OEE');
     await expect(page.getByTestId('pla-oee-operational').getByRole('heading', { name: 'OEE · scheduled time', exact: true })).toBeVisible(); // each card names its basis (UI review 5.4)
     await expect(page.getByTestId('pla-oee-reconciled')).toContainText('Reconciled PLA OEE');
-    await expect(page.getByTestId('oee-operational-oee').getByTestId('oee-tile-value')).toHaveText(/%|^—$/); // "—" + "Not available", the reason in the ⓘ
+    await expect(page.getByTestId('oee-operational-oee').getByTestId('kpi-card-value')).toHaveText(/%|^—$/); // a KPI card: the value or "—", the reason on hover
   });
 
   test('T41: a unit with no scheduled time shows "Not available: no scheduled time", never 87 % or 100 %', async ({ page }) => {
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     await openAnalytics(page, scopeUrl('/pla-analytics', [world.t41.unitId], world.day, '&tab=oee'));
+    const card = page.getByTestId('pla-oee-operational');
     const tile = page.getByTestId('oee-operational-oee');
-    await expect(tile).toHaveAttribute('data-reason', 'no_scheduled_time', { timeout: 60_000 });
-    await expect(tile).toHaveAttribute('data-reason-text', /no scheduled time/i); // the reason is said in the tile's ⓘ
-    await expect(tile).toContainText('Not available');
-    const values = await page.getByTestId('pla-oee-operational').getByTestId('oee-tile-value').allTextContents();
+    await expect(tile.getByTestId('kpi-card-value')).toHaveText('—', { timeout: 60_000 });
+    // owner 13 Dec 2026: the reason all four KPI cards share is the card's one "!"; each card's hover says "Not available"
+    await expect(card.locator('[data-testid="oee-shared-reason"], [data-testid="card-notices"]')).toHaveAccessibleName(/no scheduled time/i);
+    await expect(tile).toHaveAccessibleDescription(/^Not available/);
+    const values = await card.getByTestId('kpi-card-value').allTextContents();
     expect(values).toEqual(Array(4).fill('—')); // OEE, A, P, Q: never 87 % / 100 %
-    for (const reason of await page.getByTestId('pla-oee-operational').locator('[data-reason-text]').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-reason-text')))) expect(reason).toMatch(/no scheduled time/i);
     // one unit in scope: the tiles are its row, no unit table (page 5 ruling 8); no percentage anywhere on the card
     await expect(page.getByTestId('oee-operational-units')).toHaveCount(0);
     await expect(page.getByTestId('pla-oee-operational')).not.toContainText('%');
@@ -198,8 +204,9 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', unit);
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-run-ids', /^[0-9a-f-]{36}$/);
     await expect(page.getByTestId('report-oee-days').getByTestId('oee-group')).toHaveCount(1);
-    await page.getByTestId('report-type').selectOption('management');
-    await page.getByTestId('report-view').selectOption('exports');
+    // each report type is a sub page of Reports (owner 13 Dec 2026): Management › Exports, same scope
+    await page.goto(scopeUrl('/reports/management', [unit], world.shiftA, '&approved=1&view=exports'));
+    await expect(page.getByTestId('export-period-summary-start')).toBeEnabled({ timeout: 30_000 });
     await page.getByTestId('export-period-summary-start').click();
     await expect(page.getByTestId('export-period-summary-job')).toHaveAttribute('data-state', 'completed', { timeout: 60_000 });
     const download = page.waitForEvent('download');
@@ -217,11 +224,12 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     const writes = trackWrites(page);
     await page.goto('/dashboard');
     await expect(page.getByTestId('analytics-dashboard')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('dashboard-oee-operational-tile')).toContainText('Operational OEE');
-    await expect(page.getByTestId('dashboard-oee-reconciled-tile')).toContainText('Reconciled PLA OEE');
+    // the Overview's ten KPI cards (owner P01 D1): Operational OEE is one; the reconciled PLA OEE lives on the PLA OEE page
+    const oee = page.getByTestId('overview-card-oee');
+    await expect(oee).toContainText('Operational OEE');
+    await expect(oee.getByTestId('kpi-card-value')).toHaveText(/%|^—$/, { timeout: 30_000 });
     // rendered once the reconciliation summary answers (a heavy read on the big demo plant)
-    await expect(page.getByTestId('dashboard-overdue')).toHaveAttribute('data-count', /^\d+$/, { timeout: 30_000 });
-    await expect(page.getByTestId('dashboard-oee-operational-tile').getByTestId('oee-tile-value')).toHaveText(/%|^—$/);
+    await expect(page.getByTestId('overview-card-overduePeriods').getByTestId('kpi-card-value')).toHaveText(/^\d[\d,]*$/, { timeout: 30_000 });
     expect(writes).toEqual([]);
   });
 });

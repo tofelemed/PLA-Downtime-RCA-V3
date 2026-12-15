@@ -24,6 +24,7 @@ import {
 import { showCurrentStops } from './support/event-hub-ui';
 import { MANAGERS } from './support/manager-users';
 import { acceptInvestigation, ensureCauseCode, finishActions, prepareInvestigation } from './support/rca-workflow';
+import { addAction, addEvidence, linkByReference, requestClosure, startFromEvent } from './support/rca-ui';
 
 /**
  * RELIABILITY ENGINEER persona — the RCA case journeys of plan 3.9 (RCA01–03) on the v2 Event Hub and
@@ -97,14 +98,8 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await expect(panel.getByTestId('rca-recommendations')).toContainText('provisional');
     await page.screenshot({ path: test.info().outputPath('j1-rca-badge.png'), fullPage: true });
     await panel.getByTestId('open-link-rca').click();
-    // "Create / link RCA" opens /rca/new?eventId= (a page, not a dialog): evidence preview, new or existing case
-    await expect(page).toHaveURL(/\/rca\/new\?eventId=/);
-    await expect(page.getByTestId('evidence-package')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('evidence-package')).toContainText('Approved impact');
-    await page.locator('#case-title').fill(caseTitle);
-    await page.locator('#link-reason').fill(`${PREFIX}reason: long unplanned stop, policy recommendation accepted`);
-    await page.getByTestId('link-rca-submit').click();
-    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', caseTitle, { timeout: 60_000 });
+    // "Create / link RCA" opens Start investigation (/rca/new?eventId=, a step form): evidence preview, new or existing case
+    await startFromEvent(page, caseTitle, `${PREFIX}reason: long unplanned stop, policy recommendation accepted`);
     await expect(page).toHaveURL(/\/rca\/[0-9a-f-]{36}$/);
     await openHub(page, world.unitName);
     await openStop(page, world.stopId);
@@ -133,18 +128,14 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await page.locator('#edit-description').fill(`${PREFIX}problem: pump P-101 tripped repeatedly after the coupling change`);
     await page.locator('#edit-root-cause').fill('Coupling misalignment');
     await page.getByTestId('save-case').click();
-    await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+    await expect(page.getByTestId('definition-saved')).toHaveText('Saved');
     // recommendations, evidence and the logic tree have their own sub-pages of the case
     await page.goto(`/rca/${world.caseId}/actions/recommendations/new`);
     await page.locator('#rec-title').fill('Realign the coupling');
     await page.locator('#rec-description').fill('Laser alignment after every seal change');
     await page.getByTestId('save-recommendation').click();
     await expect(page.getByTestId('rec')).toContainText('Realign the coupling');
-    await page.goto(`/rca/${world.caseId}/evidence/new`);
-    await page.locator('#ev-title').fill('Vibration trend');
-    await page.locator('#ev-source').fill('P101.VIB');
-    await page.getByTestId('save-evidence').click();
-    await expect(page.getByTestId('evidence-detail')).toContainText('P101.VIB');
+    await addEvidence(page, world.caseId, 'Vibration trend', 'P101.VIB');
     await page.goto(`/rca/${world.caseId}/analysis/logic-tree`);
     await page.getByTestId('add-root-node').click();
     await page.locator('#node-label').fill('Pump trips');
@@ -162,9 +153,10 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await page.getByTestId('tab-analysis').click();
     await page.getByTestId('tool-logic-tree').click();
     await expect(page.getByTestId('logic-tree')).toContainText('High vibration');
-    await page.getByTestId('tab-overview').click();
+    await openCase(page, world.caseId); // a method's page is a sub page without the tabs
     await page.getByTestId('edit-definition').click();
     await expect(page.locator('#edit-root-cause')).toHaveValue('Coupling misalignment');
+    await page.getByTestId('cancel-definition').click(); // nothing changed: back to Overview
     const saved = await call<{ rootCause: string; recommendations: unknown[]; evidence: unknown[]; logicTree: Array<{ parentId: string | null }> }>(
       viktor.token,
       'GET',
@@ -185,18 +177,13 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     });
     expect(second.status, JSON.stringify(second.body)).toBe(201);
     world.secondStopId = second.body.id;
-    await page.getByTestId('tab-links').click();
-    const add = page.getByTestId('add-link');
-    const raw = add.getByTestId('raw-reference');
-    await raw.getByText('Advanced: link by reference').click();
-    await raw.getByLabel('Reference type', { exact: true }).selectOption('event');
-    await raw.getByLabel('Reference', { exact: true }).fill(world.secondStopId);
-    await raw.getByRole('button', { name: 'Link reference' }).click();
-    await expect(add.getByRole('status')).toHaveText('Linked.');
-    await expect(page.getByTestId('link-row')).toHaveCount(2);
-    const row = page.locator(`[data-testid="link-row"][data-target-id="${world.secondStopId}"]`);
-    await row.getByRole('button', { name: 'Show package' }).click();
-    await expect(page.getByTestId('evidence-package')).toContainText('Approved impact'); // the package opens in the row below the link
+    // linked records moved to Evidence › Linked records (owner P03 D8); a row opens its evidence package in a dialog
+    await page.getByTestId('tab-evidence').click();
+    await linkByReference(page, 'event', world.secondStopId);
+    const linkRows = page.getByTestId('links-card').getByRole('row', { name: /^Open the evidence package of / });
+    await expect(linkRows).toHaveCount(2);
+    await linkRows.last().click();
+    await expect(page.getByTestId('link-package-dialog').getByTestId('evidence-package')).toContainText('Approved impact');
     const links = await call<Array<{ linkType: string; targetId: string }>>(viktor.token, 'GET', `/v2/rcas/${world.caseId}/links`);
     expect(links.body.map((link) => link.targetId).sort()).toEqual([world.stopId, world.secondStopId].sort());
     const event = await call<{ states: { rca: string } }>(viktor.token, 'GET', `/v2/production-events/${world.secondStopId}`);
@@ -217,14 +204,13 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', caseTitle);
     await page.getByTestId('tab-actions').click();
     await expect(page.getByTestId('rec')).toContainText('Realign the coupling');
-    await page.getByTestId('new-action-disclosure').locator('summary').click();
-    const form = page.getByTestId('action-form');
-    await form.locator('#action-title').fill(`${PREFIX}action-amara-${suffix}`);
-    await form.locator('#action-due').fill(day(14));
-    await page.getByTestId('add-action').click();
-    const row = page.getByTestId('action-row').filter({ hasText: `${PREFIX}action-amara-${suffix}` });
+    // Add action presets no owner (owner P03 D11): she names herself
+    await addAction(page, { title: `${PREFIX}action-amara-${suffix}`, ownerId: amara.userId, due: day(14) });
+    // the actions are a table (owner P03 D9): the row keeps the status select
+    await openCase(page, world.caseId, 'actions');
+    const row = page.getByTestId('actions-card').getByRole('row', { name: `Open action ${PREFIX}action-amara-${suffix}` });
     await expect(row).toBeVisible();
-    await expect(row.getByTestId('verification-status')).toHaveText('No verification planned');
+    await expect(row.getByTestId('verification-status')).toHaveText('Not planned');
     await row.getByLabel(`Status of ${PREFIX}action-amara-${suffix}`).selectOption('in_progress');
     await expect(row.getByLabel(`Status of ${PREFIX}action-amara-${suffix}`)).toHaveValue('in_progress');
 
@@ -244,35 +230,25 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     const claimedBefore = await usdClaimed(viktor.token, world.caseId);
     await uiLogin(page, REL_USERS.viktor);
     await openCase(page, world.caseId, 'actions');
-    await page.getByTestId('new-action-disclosure').locator('summary').click();
-    const form = page.getByTestId('action-form');
     const realign = `Realign coupling ${suffix}.${test.info().retry}`; // unique per attempt: a retry adds to the same case
     const seal = `Replace seal kit ${suffix}.${test.info().retry}`;
-    await form.locator('#action-title').fill(realign);
-    await form.locator('#action-window-start').fill(day(-20));
-    await form.locator('#action-window-end').fill(day(-5));
-    // CA3: the baseline is counted by the server from history; no value is typed
-    await form.locator('#action-baseline').selectOption('recurrences');
-    await form.locator('#action-claim').fill('1000');
-    await form.locator('#action-claim-currency').selectOption('USD');
-    await page.getByTestId('add-action').click();
-    const action = page.getByTestId('action-row').filter({ hasText: realign });
-    await expect(action.getByTestId('verification-status')).toHaveText('Verification due');
-    await action.getByTestId('verify-action').click();
-    await action.getByTestId('action-details').locator(':scope > summary').click();
-    await expect(action.getByTestId('realized')).toBeVisible();
-    // page 19 ruling 10: once evaluated the badge names the verdict (a new unit has too few run hours for one)
-    await expect(action.getByTestId('verification-status')).toHaveText(/^(Effective|Not effective|Not enough evidence yet)$/);
-    await expect(action.getByTestId('verdict-badge')).toBeVisible();
-    await expect(action.getByTestId('action-baseline')).toContainText('counted from history');
+    // CA3: the baseline is counted by the server from history; no value is typed. The claim is in USD (owner decision 9)
+    await addAction(page, { title: realign, windowStart: day(-20), windowEnd: day(-5), baseline: 'recurrences', claim: '1000' });
+    // the action's own page (owner P03 D9): Verify now in its header, the verdict on the Effectiveness card
+    const effectiveness = page.getByTestId('action-effectiveness');
+    await expect(effectiveness.getByTestId('verification-status')).toHaveText('Due');
+    await page.getByTestId('verify-action').click();
+    await expect(effectiveness.getByTestId('verification-status')).toHaveText('Verdict recorded');
+    await expect(effectiveness.getByTestId('action-realized')).toBeVisible();
+    // once evaluated the badge names the verdict (a new unit has too few run hours for one)
+    await expect(effectiveness.getByTestId('verdict-badge')).toHaveText(/Effective|Not effective|Not enough evidence yet/);
+    await expect(effectiveness.getByTestId('action-baseline')).toContainText('counted from history');
 
-    await form.locator('#action-title').fill(seal);
-    await form.locator('#action-claim').fill('1500');
-    await form.locator('#action-claim-currency').selectOption('USD');
-    await page.getByTestId('add-action').click();
-    await expect(page.getByTestId('action-row').filter({ hasText: seal })).toContainText('1,500 USD');
+    await openCase(page, world.caseId, 'actions');
+    await addAction(page, { title: seal, claim: '1500' });
+    await expect(page.getByTestId('action-plan')).toContainText(/1,500\s*USD/);
 
-    await page.getByTestId('tab-links').click(); // the outcome sits under "Links & outcome"
+    await openCase(page, world.caseId, 'outcome'); // the outcome is on Overview (owner P03 D8)
     await expect(page.getByTestId('outcome-claimed')).toContainText(usdFigure(claimedBefore + 2500));
     await expect(page.getByTestId('outcome-claimed')).not.toContainText('IRR');
     await expect(page.getByTestId('outcome-realized')).toContainText(realign);
@@ -285,33 +261,31 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     // item 7: a coded root cause (typed cause linked to the plant's cause catalogue) before closure
     await ensureCauseCode(viktor.token, jonas.token);
     await openCase(page, world.caseId, 'analysis');
-    const causes = page.getByTestId('causes-panel');
-    if ((await causes.getByTestId('causes-root').getByTestId('cause-code').count()) === 0) {
-      await page.getByTestId('add-cause').click(); // the card header holds Add cause, outside the panel body
-      const editor = causes.getByTestId('cause-editor');
-      await editor.getByLabel('Kind').selectOption('root');
-      await editor.getByLabel('Cause code').selectOption({ index: 1 });
-      await editor.getByLabel(/^Statement/).fill('Coupling misalignment after the seal change');
-      await editor.getByTestId('save-cause').click();
-      await expect(causes.getByTestId('causes-root').getByTestId('cause-item')).toHaveCount(1);
+    const typed = await call<Array<{ kind: string; causeCodeId: string | null }>>(viktor.token, 'GET', `/v2/rcas/${world.caseId}/causes`);
+    if (!typed.body.some((cause) => cause.kind === 'root' && cause.causeCodeId)) {
+      // the causes are a table; Add cause opens the cause dialog (owner P03 §8 item 24)
+      await page.getByTestId('add-cause').click();
+      const dialog = page.getByTestId('cause-dialog');
+      await dialog.getByLabel('Kind').selectOption('root');
+      await dialog.getByLabel('Cause code').selectOption({ index: 1 });
+      await dialog.getByLabel(/^Statement/).fill('Coupling misalignment after the seal change');
+      await dialog.getByTestId('save-cause').click();
+      await expect(page.getByTestId('causes-panel')).toContainText('Coupling misalignment after the seal change');
     }
     await finishActions(viktor.token, jonas.token, world.caseId);
     await acceptInvestigation(viktor.token, world.caseId);
     await page.reload();
-    await page.getByTestId('tab-overview').click();
-    await page.locator('#workflow-residual-risk').fill('Coupling alignment checked at every PM');
-    await page.getByTestId('workflow-move-closure-review').click();
-    // the request freezes the verdict: confirm it in the dialog
-    await page.getByRole('alertdialog', { name: 'Request closure?' }).getByRole('button', { name: 'Request closure' }).click();
-    await expect(page.getByTestId('case-status')).toHaveText('Closure review');
-    await expect(page.getByTestId('workflow-move-closed')).toHaveCount(0); // viktor investigated: not independent
+    // the workflow moves are header buttons (owner P03 D6); the request asks the residual risk in its dialog
+    await requestClosure(page, 'Coupling alignment checked at every PM');
+    // viktor investigated, so he is not independent: the approval is offered greyed with the reason (R4)
+    await expect(page.getByTestId('workflow-move-closed')).toBeDisabled();
 
     const managerContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     const manager = await managerContext.newPage();
     await uiLogin(manager, MANAGERS.jonas.email);
     await openCase(manager, world.caseId);
     await manager.getByTestId('workflow-move-closed').click();
-    await manager.getByRole('alertdialog', { name: 'Approve the closure?' }).getByRole('button', { name: 'Approve the closure' }).click();
+    await manager.getByTestId('workflow-dialog-closed').getByTestId('workflow-confirm-closed').click();
     await expect(manager.getByTestId('case-status')).toHaveText('Closed');
     await managerContext.close();
     const event = await call<{ states: { rca: string } }>(viktor.token, 'GET', `/v2/production-events/${world.stopId}`);

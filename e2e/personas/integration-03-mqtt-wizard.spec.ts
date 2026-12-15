@@ -1,9 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createGatewayConnection, gatewayNamespace } from './support/gateway-world';
+import { revealStep } from '../test-utils/step-form';
+import { createGatewayConnection, fillBrokerStep, gatewayNamespace, saveGatewayForm } from './support/gateway-world';
 import { CONSOLE_ADMIN, apiLogin, BROKER, caPem, findConnection, INT_USERS, newSuffix, openConsole, PREFIX, saveState, selectConnection, subscribeJob, uiLogin, type IntSession } from './support/integration-world';
 
 /**
- * INTEGRATION ADMIN persona — journey 3, the one-page MQTT connection form (12 Dec 2026) as Omar
+ * INTEGRATION ADMIN persona — journey 3, the MQTT connection step form (Broker → Topics → Advanced → Review, owner
+ * 14 Dec 2026) as Omar
  * against the Compose broker's password listener (1885) and TLS listener (8885): a new connection
  * `P-INT-mqtt-…` on its own topic prefix `proact/p-int/main-<suffix>` (subscribed `<prefix>/pla` and
  * `<prefix>/downtime`) with the `proact-sim` credentials typed in the form (write-only; `hasSecret`, never echoed), CONNACK test → success;
@@ -19,7 +21,7 @@ let omar: IntSession;
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
-/** The one-page form → save; returns once the detail of the new connection shows. */
+/** The step form → save; returns once the page of the new connection shows. */
 async function createMqtt(page: Page, input: { name: string; label: string; brokerUrl: string; password: string }): Promise<void> {
   const { topicPrefix } = input.label === 'main' ? main : gatewayNamespace(input.label, suffix);
   await createGatewayConnection(page, { name: input.name, topicPrefix, brokerUrl: input.brokerUrl, username: BROKER.username, password: input.password });
@@ -42,17 +44,19 @@ test.describe('Integration admin — MQTT connection form', () => {
     await uiLogin(page, CONSOLE_ADMIN);
     await openConsole(page);
 
-    // validation: a topic prefix outside proact/<site>/<plant> and a broker URL that is not mqtt(s)://host are
-    // refused inline before anything is sent
+    // validation: a broker URL that is not mqtt(s)://host and a topic prefix outside proact/<site>/<plant> keep their
+    // step's Next closed, with the reason, before anything is sent (step form, owner 14 Dec 2026)
     await page.getByTestId('new-connection').click();
-    await expect(page.getByTestId('mqtt-connection-form')).toBeVisible();
-    await page.fill('#mqtt-name', mainName);
-    await page.fill('#gateway-topic-prefix', 'Plant/HDPE');
-    await page.fill('#mqtt-broker', 'http://not-a-broker');
-    await page.getByTestId('connection-save').click();
-    await expect(page.locator('#gateway-topic-prefix-error')).toBeVisible();
-    await expect(page.locator('#mqtt-broker-error')).toContainText('mqtt://host');
+    await fillBrokerStep(page, { name: mainName, brokerUrl: 'http://not-a-broker', username: BROKER.username, password: BROKER.password });
+    await expect(page.getByTestId('connection-form-next')).toBeDisabled();
+    await expect(page.locator('#connection-form-blocked')).toContainText('mqtt://host');
     await page.screenshot({ path: test.info().outputPath('int-03a-broker-validation.png') });
+    await page.fill('#mqtt-broker', BROKER.plain);
+    const prefix = page.locator('#gateway-topic-prefix');
+    await revealStep(prefix);
+    await prefix.fill('Plant/HDPE');
+    await expect(page.getByTestId('connection-form-next')).toBeDisabled();
+    await expect(page.locator('#connection-form-blocked')).toContainText('proact/<site>/<plant>');
     await page.getByRole('button', { name: 'Cancel' }).click();
     // the form holds typed changes, so Cancel asks before it discards them
     await page.getByRole('alertdialog', { name: 'Leave this page?' }).getByRole('button', { name: 'Leave and discard' }).click();
@@ -66,8 +70,10 @@ test.describe('Integration admin — MQTT connection form', () => {
     expect(connection?.endpointConfig.mqtt?.topics).toEqual([`${namespace}/pla`, `${namespace}/downtime`]);
     expect(connection?.endpointConfig.payloadProfile).toEqual({ kind: 'gateway', topicPrefix: namespace });
     const connectionId = connection?.id ?? '';
-    // QA L24: the derived client id `proact-<id>` is internal; the band names the gateway prefix
-    await expect(page.getByTestId('connection-endpoint')).toContainText(`gateway ${namespace}`);
+    // QA L24: the derived client id `proact-<id>` is internal; the facts name the broker and the gateway prefix
+    await expect(page.getByTestId('connection-endpoint')).toHaveText(BROKER.plain);
+    await expect(page.getByTestId('connection-facts')).toContainText(namespace);
+    await expect(page.getByTestId('connection-facts')).not.toContainText('Client id');
     saveState({ suffix, namespace, eventIdPrefix: main.eventIdPrefix, connectionId, connectionName: mainName });
 
     await page.getByTestId('run-diagnostics').click();
@@ -104,11 +110,11 @@ test.describe('Integration admin — MQTT connection form', () => {
     await expect(testStep(page, 'connect')).not.toContainText('ok');
     await page.screenshot({ path: test.info().outputPath('int-03b-wrong-password.png'), fullPage: true });
 
-    // the fix: replace the write-only password through the edit form (the stored one is never shown)
+    // the fix: replace the write-only password through the edit step form (the stored one is never shown)
     await page.getByTestId('connection-edit').click();
     await expect(page.locator('#mqtt-secret')).toHaveValue('');
     await page.fill('#mqtt-secret', BROKER.password);
-    await page.getByTestId('connection-save').click();
+    await saveGatewayForm(page);
     await expect(page.getByTestId('connection-wizard')).toBeHidden();
     await expect(page.getByTestId('connection-detail')).toBeVisible();
     await page.getByTestId('run-diagnostics').click();
@@ -132,13 +138,13 @@ test.describe('Integration admin — MQTT connection form', () => {
     await page.screenshot({ path: test.info().outputPath('int-03c-tls-no-ca.png'), fullPage: true });
 
     await page.getByTestId('connection-edit').click();
-    await page.getByTestId('mqtt-advanced').locator('summary').click();
-    await expect(page.getByTestId('mqtt-tls')).toBeVisible();
+    // changing the TLS trust of a stored connection requires the password again (SECRET_REQUIRED): step Broker
+    await page.fill('#mqtt-secret', BROKER.password);
+    // the TLS trust is on step Advanced (mqtts:// only)
+    await revealStep(page.getByTestId('mqtt-tls'));
     await page.getByTestId('mqtt-tls-mode').selectOption('caPem');
     await page.fill('#mqtt-ca-pem', caPem());
-    // changing the TLS trust of a stored connection requires the password again (SECRET_REQUIRED)
-    await page.fill('#mqtt-secret', BROKER.password);
-    await page.getByTestId('connection-save').click();
+    await saveGatewayForm(page);
     await expect(page.getByTestId('connection-wizard')).toBeHidden({ timeout: 20_000 });
     await page.getByTestId('run-diagnostics').click();
     await expect(page.getByTestId('mqtt-test')).toHaveAttribute('data-health', 'connected', { timeout: 60_000 });
@@ -161,7 +167,7 @@ test.describe('Integration admin — MQTT connection form', () => {
     await uiLogin(page, CONSOLE_ADMIN);
     await openConsole(page);
     await selectConnection(page, mainName);
-    await expect(page.getByTestId('connection-secret')).toHaveText('Credential stored (write-only)');
+    await expect(page.getByTestId('connection-secret')).toHaveText('Stored');
     await expect(page.getByTestId('connection-endpoint')).toContainText(BROKER.plain);
   });
 });

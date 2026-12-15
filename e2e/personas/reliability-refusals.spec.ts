@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { expectHidden, expectRefused } from './support/hidden-controls';
 import { apiLogin, call, command, day, DEMO_PLANT, newSuffix, openCase, PREFIX, REL_USERS, uiLogin, type RelSession } from './support/reliability-world';
+import { revealStep } from '../test-utils/step-form';
 
 /**
  * RELIABILITY ENGINEER persona — journey 6 (refusals) plus the validation and persistence checks the
@@ -77,34 +78,43 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     await page.goto('/rca');
     await expect(page.getByTestId('rca-v2')).toBeVisible({ timeout: 60_000 });
     await page.getByTestId('new-case').click();
-    // a new case is its own page (/rca/new)
+    // Start investigation is a step form on its own page (/rca/new, owner P03 D10): a missing title keeps Next closed
     const fields = page.getByTestId('new-case-fields');
-    const create = page.getByTestId('create-case');
-    await expect(create).toBeDisabled();
+    await expect(fields).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('start-steps-next'), 'a new case needs a title').toBeDisabled();
     await fields.locator('#case-title').fill(`${PREFIX}validation-${suffix}`);
     await fields.locator('#case-description').fill('Case opened to exercise the validation errors of the action form');
+    const create = page.getByTestId('start-steps-submit');
+    await revealStep(create);
     await create.click();
-    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', `${PREFIX}validation-${suffix}`, { timeout: 30_000 }); // the band switcher names the open case
+    await page.getByTestId('start-open-case').click();
+    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', `${PREFIX}validation-${suffix}`, { timeout: 30_000 }); // the header dropdown names the open case
     await expect(page.getByTestId('case-status')).toHaveText('Draft');
+    const caseId = /\/rca\/([^/?#]+)/.exec(new URL(page.url()).pathname)?.[1] ?? '';
+    expect(caseId).not.toBe('');
 
+    // Add action is a step form (Action · Verification plan · Claim · Review) on /rca/<id>/actions/new
     await page.getByTestId('tab-actions').click();
-    await page.getByTestId('new-action-disclosure').locator('summary').click();
+    await page.getByTestId('add-action-link').click();
     const form = page.getByTestId('action-form');
     await form.locator('#action-title').fill(`${PREFIX}bad-window-${suffix}`);
+    await revealStep(form.locator('#action-window-start'));
     await form.locator('#action-window-start').fill(day(-5));
     await form.locator('#action-window-end').fill(day(-20));
-    await page.getByTestId('add-action').click();
+    const add = page.getByTestId('action-form-submit');
+    await revealStep(add);
+    await add.click();
     const error = page.getByTestId('rca-refusal');
     await expect(error).toBeVisible();
     await expect(error).toContainText(/verification ?window/i);
     await page.screenshot({ path: test.info().outputPath('v1-action-validation.png'), fullPage: true });
 
-    await form.locator('#action-claim').fill('500');
-    await form.locator('#action-window-end').fill('');
-    await form.locator('#action-window-start').fill('');
-    await page.getByTestId('add-action').click();
-    await expect(page.getByTestId('rca-refusal')).toBeVisible();
-    await expect(page.getByTestId('rca-refusal')).toContainText(/claimedCurrency|currency/i);
+    // USD only (owner decision 9): the form now always sends USD with a claim, so a claim without its currency
+    // can no longer be typed on screen; the server rule is proved through the API instead
+    const leila = await apiLogin(REL_USERS.leila);
+    const noCurrency = await command<{ code?: string }>(leila.token, `/v2/rcas/${caseId}/actions`, { title: `${PREFIX}no-currency-${suffix}`, claimedAvoidedLoss: '500' });
+    expect([400, 422], JSON.stringify(noCurrency.body)).toContain(noCurrency.status);
+    expect(JSON.stringify(noCurrency.body)).toMatch(/claimedCurrency|currency/i);
   });
 
   test('P1 (leila): the case survives a fresh login and matches the API', async ({ page }) => {
@@ -117,7 +127,10 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', `${PREFIX}validation-${suffix}`, { timeout: 30_000 }); // the band switcher names the open case
     await page.getByTestId('edit-definition').click();
     await expect(page.locator('#edit-description')).toHaveValue('Case opened to exercise the validation errors of the action form');
-    await page.getByTestId('tab-actions').click();
-    await expect(page.getByTestId('action-row')).toHaveCount(0); // the refused actions were never stored
+    // Edit problem is a sub page without the tabs: open the Actions tab by its address
+    await openCase(page, found.body.items[0].id, 'actions');
+    await expect(page.getByTestId('actions-card')).toContainText('No actions yet'); // the refused actions were never stored
+    const actions = await call<unknown[]>(leila.token, 'GET', `/v2/rcas/${found.body.items[0].id}/actions`);
+    expect(actions.body).toEqual([]);
   });
 });

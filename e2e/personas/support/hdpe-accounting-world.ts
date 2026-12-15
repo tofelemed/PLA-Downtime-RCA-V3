@@ -76,8 +76,9 @@ export async function readDay(world: AccountingWorld): Promise<DayView> {
 export async function openAccountingPeriod(page: Page, world: AccountingWorld, periodId = world.fixture.periods.a): Promise<void> {
   await page.goto(`/plans/${world.fixture.planId}/periods/${periodId}`);
   await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
-  await openPeriodSection(page, 'Review & close');
-  await expect(page.getByTestId('day-certification')).toBeVisible({ timeout: 60_000 });
+  await openPeriodSection(page, 'Accounting');
+  // owner P02 D10: the production day of a shift is the Close checks' day row (its state, Certify, Day accounting)
+  await expect(page.getByTestId('close-check-day')).toBeVisible({ timeout: 60_000 });
 }
 
 export async function reviseThroughUi(page: Page, reason: string): Promise<number> {

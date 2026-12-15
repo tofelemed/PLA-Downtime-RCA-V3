@@ -32,7 +32,7 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await uiLogin(page, CONSOLE_ADMIN);
     const nav = page.locator('nav').first();
     await nav.getByRole('button', { name: 'Expand sidebar' }).click();
-    await openGroup(nav, 'Integration');
+    await openGroup(nav, 'Administration'); // Connectivity sits under Administration in the sidebar
     const link = nav.getByRole('link', { name: 'Connectivity' });
     await expect(link).toBeVisible();
     await link.click();

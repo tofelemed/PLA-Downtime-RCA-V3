@@ -88,7 +88,8 @@ test.describe('Reliability engineer — RCA knowledge base (journey 5)', () => {
     await expect(row).toBeVisible();
     await row.click();
     const detail = page.getByTestId('knowledge-detail');
-    // page 25: the entry's title is said once, in the band's entry field (the h1 reads "Knowledge entry")
+    // the entry's title is the page heading and the band's entry field (P03 RCA analysis)
+    await expect(page.getByRole('heading', { level: 1, name: caseTitle })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('combobox', { name: 'Knowledge entry' })).toHaveAttribute('placeholder', caseTitle);
     await expect(detail).toContainText(rootCause);
     await expect(detail.getByTestId('quality-breakdown')).toBeVisible(); // always open (page 25 ruling 10)
@@ -105,7 +106,8 @@ test.describe('Reliability engineer — RCA knowledge base (journey 5)', () => {
     const once = (await entryOf())?.helpfulCount ?? 0;
     await detail.getByRole('button', { name: /^Helpful/ }).click();
     await expect.poll(async () => (await entryOf())?.helpfulCount, { message: 'one vote per user' }).toBe(once);
-    await expect(detail.getByTestId('knowledge-publish'), 'a reliability engineer may publish').toBeVisible();
+    // Publish moved to the page header (outside the detail body); offered enabled to RCA writers
+    await expect(page.getByTestId('knowledge-publish'), 'a reliability engineer may publish').toBeEnabled();
   });
 
   test('J5c (leila): the knowledge base offers no manual entry form; entries are born from closed cases only', async ({ page }) => {

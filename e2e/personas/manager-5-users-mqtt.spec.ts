@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
+import { revealStep } from '../test-utils/step-form';
 import { CONSOLE_ADMIN, loadState, selectConnection } from './support/integration-world';
 import { api, itemsOf } from './support/manager-api';
 import { ADMINS, MANAGERS, PASSWORD, PREFIX, sessionOf, shortId, utcDate, type Session } from './support/manager-users';
@@ -36,12 +37,21 @@ const nameField = (page: Page) => page.getByRole('textbox', { name: /^Name( \(?r
 /** Page 60: the legacy role of a new user is its "Sign-in type" (a select of the roles the server lets the caller grant). */
 const signInType = (page: Page) => page.getByRole('combobox', { name: /Sign-in type/ });
 
+/** Owner 14 Dec 2026: "New user" opens `/users/new`, a step form (Account → Roles → Plant access → Review); leaves it on Roles. */
 async function fillUserDialog(page: Page, user: { name: string; email: string; password: string }): Promise<void> {
-  await page.getByRole('link', { name: 'Add user' }).click();
-  await expect(page.getByRole('heading', { name: 'Add user', level: 1 })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('link', { name: 'New user' }).click();
+  await expect(page.getByRole('heading', { name: 'New user', level: 1 })).toBeVisible({ timeout: 60_000 });
   await nameField(page).fill(user.name);
   await page.getByLabel('E-mail').fill(user.email);
   await page.getByLabel('Password').fill(user.password);
+  await revealStep(signInType(page));
+}
+
+/** Next to Review, then "Create user". */
+async function createUser(page: Page): Promise<void> {
+  const submit = page.getByTestId('user-form-submit');
+  await revealStep(submit);
+  await submit.click();
 }
 
 async function jobCommand(page: Page, action: 'pause' | 'resume', reason: string): Promise<void> {
@@ -67,8 +77,9 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     await expect(options.filter({ hasText: 'Super administrator' })).toHaveCount(0);
     await expect(options.filter({ hasText: 'Organization administrator' })).toHaveCount(0);
     await options.filter({ hasText: /^Operator$/ }).click();
-    await page.getByRole('button', { name: 'Create user' }).click();
-    await expect(page.getByText('User created').first()).toBeVisible({ timeout: 20_000 });
+    await createUser(page);
+    await expect(page.getByTestId('step-result-success')).toContainText('User created', { timeout: 20_000 });
+    await page.getByTestId('created-view').click();
     await expect(page.getByRole('heading', { name: operator.name, level: 1 })).toBeVisible({ timeout: 20_000 });
     const users = await api<Array<{ email: string; role: string; tenantId: string | null }>>(anna.token, 'GET', `/users?tenantId=${anna.tenantId}`);
     const stored = itemsOf(users.body).find((user) => user.email === operator.email);
@@ -78,8 +89,10 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     await fillUserDialog(page, operator); // same e-mail again: refused, shown as an error
     await signInType(page).click();
     await page.getByRole('option').filter({ hasText: /^Operator$/ }).click();
-    await page.getByRole('button', { name: 'Create user' }).click();
-    await expect(page.getByText(/already exists/i).first()).toBeVisible({ timeout: 20_000 });
+    await createUser(page);
+    // the failure screen says the e-mail is taken in the form's words
+    await expect(page.getByTestId('step-result-error')).toContainText('The user was not created', { timeout: 20_000 });
+    await expect(page.getByTestId('step-result-error')).toContainText('Use a different e-mail address.');
     expect(itemsOf((await api<Array<{ email: string }>>(anna.token, 'GET', `/users?tenantId=${anna.tenantId}`)).body).filter((user) => user.email === operator.email)).toHaveLength(1);
 
     await openUsers(page);
@@ -167,9 +180,10 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     await expect(row.getByText('From Demo Plant 2')).toBeVisible();
     await row.click();
     await expect(page.getByText(/Home plant: Demo Plant 2/)).toBeVisible({ timeout: 60_000 });
-    // a profile from another plant reads as text, not disabled inputs (admin cleanup 25 Oct 2026)
-    await expect(page.getByTestId('user-details-read-only')).toContainText(graceEmail);
+    // a profile from another plant reads as text, not disabled inputs (admin cleanup 25 Oct 2026); its Edit is closed
+    await expect(page.getByTestId('user-account-facts')).toContainText(graceEmail);
     await expect(nameField(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Grant access' })).toBeVisible();
   });
 

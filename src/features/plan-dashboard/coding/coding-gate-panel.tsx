@@ -38,9 +38,9 @@ export function GateIssues({ gate, view, declared }: { gate: CodingGateView; vie
       {!declared && codes.has('STOPS_UNCODED') && (
         <li data-code="STOPS_UNCODED">
           <Link className={LINK_CLASS} to={periodStopsHref(view, 'uncoded')} data-testid="coding-gate-uncoded-link">
-            {plural(gate.uncoded, 'stop', 'stops', number)} uncoded
-          </Link>{' '}
-          — neither a reason nor “investigation pending”
+            {/* the whole line is the link: a link inside a sentence would differ from its text by colour only (WCAG 1.4.1) */}
+            {plural(gate.uncoded, 'stop', 'stops', number)} uncoded — neither a reason nor “investigation pending”
+          </Link>
         </li>
       )}
       {codes.has('CODING_COVERAGE_LOW') && (

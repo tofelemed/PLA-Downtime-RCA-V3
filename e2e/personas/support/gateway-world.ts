@@ -3,9 +3,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
+import { revealStep } from '../../test-utils/step-form';
 
 /**
- * The gateway side of the MQTT journeys (P3 3.11; one-page connection form since 12 Dec 2026): the console's connection
+ * The gateway side of the MQTT journeys (P3 3.11; connection step form since 14 Dec 2026): the console's connection
  * form, messages built for a journey's own topic prefix and event ids, and a publisher
  * (`scripts/mqtt/publish-gateway.ts`, as the simulated gateway user of the Compose broker).
  */
@@ -31,23 +32,39 @@ export function gatewayNamespace(label: string, suffix: string): { topicPrefix: 
   return { topicPrefix, eventIdPrefix: `${words.join('-')}-` };
 }
 
-/** The one-page connection form: name, broker, user, password, topic prefix; leaves it ready to save. */
-export async function fillGatewayWizard(page: Page, input: GatewayWizardInput): Promise<void> {
+/** Step "Broker" of the connection step form (owner 14 Dec 2026): name, broker, user, password. */
+export async function fillBrokerStep(page: Page, input: Omit<GatewayWizardInput, 'topicPrefix'>): Promise<void> {
   await expect(page.getByTestId('mqtt-connection-form')).toBeVisible();
   await page.fill('#mqtt-name', input.name);
   await page.fill('#mqtt-broker', input.brokerUrl);
   await page.fill('#mqtt-user', input.username);
   await page.fill('#mqtt-secret', input.password);
-  await page.fill('#gateway-topic-prefix', input.topicPrefix);
 }
 
-/** New connection → the connection form → save; returns once the detail of the new connection shows. */
+/** Steps "Broker" and "Topics" of the connection step form; the Advanced step keeps its defaults. */
+export async function fillGatewayWizard(page: Page, input: GatewayWizardInput): Promise<void> {
+  await fillBrokerStep(page, input);
+  const prefix = page.locator('#gateway-topic-prefix');
+  await revealStep(prefix);
+  await prefix.fill(input.topicPrefix);
+}
+
+/** Next to Review, save, then "Open connection" from the success screen (`Connection created` / `Connection saved`). */
+export async function saveGatewayForm(page: Page): Promise<void> {
+  const submit = page.getByTestId('connection-form-submit');
+  await revealStep(submit);
+  await submit.click();
+  await expect(page.getByTestId('step-result-success')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('connection-saved-open').click();
+}
+
+/** New connection → the connection step form → save → the new connection's page. */
 export async function createGatewayConnection(page: Page, input: GatewayWizardInput): Promise<void> {
   await page.getByTestId('new-connection').click();
   await fillGatewayWizard(page, input);
-  await page.getByTestId('connection-save').click();
+  await saveGatewayForm(page);
   await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-source-type', 'mqtt', { timeout: 20_000 });
-  await expect(page.getByTestId('connection-secret')).toHaveText('Credential stored (write-only)');
+  await expect(page.getByTestId('connection-secret')).toHaveText('Stored');
 }
 
 export interface GatewayMessage {

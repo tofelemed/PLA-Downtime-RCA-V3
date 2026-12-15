@@ -180,9 +180,13 @@ export async function openStop(page: Page, stopId: string): Promise<void> {
   await expect(page.getByTestId('event-detail')).toBeVisible();
 }
 
-/** Opens a case page: the overview, or the sub-page that holds links / actions / outcome / analysis (causes). */
+/**
+ * Opens a case page: the overview, or the tab that holds links (Evidence › Linked records) / actions / analysis (causes);
+ * the outcome is on Overview (owner P03 D8).
+ */
 export async function openCase(page: Page, caseId: string, tab?: 'links' | 'actions' | 'outcome' | 'analysis'): Promise<void> {
-  const sub = tab === 'actions' ? '/actions' : tab === 'analysis' ? '/analysis' : tab ? '/links' : '';
+  const subs: Record<string, string> = { links: '/evidence', actions: '/actions', analysis: '/analysis', outcome: '' };
+  const sub = tab ? subs[tab] : '';
   await page.goto(`/rca/${caseId}${sub}`);
   await expect(page.getByTestId('case-detail')).toBeVisible({ timeout: 60_000 });
 }

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { UnitImpactRuleView } from '../../src/api/v2/types/unit-impact';
 import type { RoleDelegationView } from '../../src/api/v2/types/role-delegations';
+import { revealStep } from '../test-utils/step-form';
 import { apiLogin, call, command, signIn, signOut } from './support/admin-helpers';
 
 const JONAS = 'jonas.weber@demo.acme.com';
@@ -77,17 +78,22 @@ test('unit impact rule is drafted in the UI and approved by a different manager'
   await page.locator('#impactAsset').selectOption(asset.id);
   await page.locator('#impactMode').selectOption('fractional');
   await page.locator('#impactPercent').fill('25');
+  // owner 14 Dec 2026: "Add rule" is a step form in the dialog (Rule → Standby → Why and validity → Review)
+  await revealStep(page.locator('#impactReason'));
   await page.locator('#impactReason').fill(reason);
   await fillDate(page, 'Effective from', relativeDate(60));
   await fillDate(page, 'Effective to (optional)', relativeDate(61));
+  const submit = page.getByTestId('impact-rule-steps-submit');
+  await revealStep(submit);
+  await expect(page.getByTestId('impact-rule-review')).toContainText('Partial: 25 % of the rate');
   const creating = page.waitForResponse((r) => r.url().endsWith('/v2/unit-impact-rules') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Add draft rule', exact: true }).click();
+  await submit.click();
   const created = await creating;
   expect(created.status()).toBe(201);
   const draft = await created.json() as UnitImpactRuleView;
   expect(Number(draft.fraction)).toBe(0.25);
-  const savedDialog = page.getByTestId('save-result-dialog'); // result dialog of a new rule version (DECISIONS 2026-10-22)
-  await expect(savedDialog).toContainText(`Draft rule version ${draft.version} added`);
+  const savedDialog = page.getByTestId('impact-rule-dialog'); // the step form's success screen in the dialog
+  await expect(savedDialog.getByTestId('step-result-success')).toContainText(`Draft rule version ${draft.version} added`);
   await savedDialog.getByRole('link', { name: 'View rule' }).click();
   await expect(savedDialog).toBeHidden();
   const row = page.getByRole('row').filter({ hasText: reason });
@@ -152,7 +158,8 @@ test('metrology delegation grants approval, preserves maker-checker, and loses a
     expect((await revoking).ok()).toBe(true);
     revoked = true;
     await expect(row).toHaveCount(0);
-    await page.getByRole('button', { name: 'All', exact: true }).click();
+    // owner 14 Dec 2026: the card's Show filter (In force / All delegations) in its head
+    await page.getByTestId('delegations-show').selectOption('all');
     await expect(row).toContainText('Revoked');
     const list = await call<{ items: RoleDelegationView[] }>(author.token, 'GET', '/v2/role-delegations?state=all&limit=100');
     expect(list.status).toBe(200);

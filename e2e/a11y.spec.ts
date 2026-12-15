@@ -108,11 +108,14 @@ test.describe('Accessibility of the main pages (axe, WCAG 2.1 AA, serious / crit
     const plans = await call<ListPage<{ id: string; name: string; version: { approvalState: string } }>>(token, 'GET', '/v2/production-plans?limit=200');
     const plan = plans.body.items?.find((item) => item.name.startsWith('unit100') && item.version.approvalState === 'approved');
     expect(plan, 'the approved HDPE monthly plan must be present').toBeDefined();
+    // a plan's address opens Period accounting filtered to it; a register row opens the period page
     await page.goto(`/plans/${plan!.id}`);
-    const period = page.getByTestId('period-row').first();
+    const period = page.getByRole('row', { name: /^Open the period/ }).first();
     await expect(period).toBeVisible({ timeout: 60_000 });
-    await period.click();
-    await expect(page).toHaveURL(/\/plans\/.+\/periods\/.+/);
+    await expect(async () => {
+      await period.click();
+      await expect(page).toHaveURL(/\/periods\/.+/, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
     await scan(page, new URL(page.url()).pathname, '[data-testid="period-detail"]');
   });
 

@@ -37,9 +37,12 @@ async function openPage(page: Page, reports: ReportCall[]): Promise<void> {
   await expect(page.getByTestId('downtime-analysis')).toBeVisible({ timeout: 60_000 });
 }
 
-/** A Downtime sub-page of the tab row; the link keeps the filters. */
+/** A Downtime page entry of the main menu (the tab row left the pages); the link keeps the filters. */
+const menuLink = (page: Page, label: string) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: label, exact: true });
+
+/** Opens a Downtime page through its main-menu entry. */
 async function downtimePage(page: Page, label: string): Promise<void> {
-  const link = page.getByRole('navigation', { name: 'Downtime analysis pages' }).getByRole('link', { name: label, exact: true });
+  const link = menuLink(page, label);
   await link.click();
   await expect(link).toHaveAttribute('aria-current', 'page');
 }
@@ -66,15 +69,15 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
   test('tiles, Pareto with cumulative share, bad actors, reliability labels and drill-through', async ({ page }) => {
     const reports: ReportCall[] = [];
     await openPage(page, reports);
-    const pages = page.getByRole('navigation', { name: 'Downtime analysis pages' });
-    await expect(pages.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(menuLink(page, 'Downtime analysis')).toHaveAttribute('aria-current', 'page');
 
     // KPI tiles: the unit's union downtime (90 + 30 + 15 min) and occurrences; unknown → lower-bound note
     await expect(tile(page, 'downtime_total')).toHaveAttribute('data-value', '8100');
     await expect(tile(page, 'downtime_total').getByTestId('kpi-card-value')).toHaveText('2 h 15 min');
     await expect(tile(page, 'unknown_time').getByTestId('kpi-card-value')).toHaveText('15 min');
     await expect(tile(page, 'stop_count').getByTestId('kpi-card-value')).toHaveText('4');
-    await expect(page.getByTestId('unknown-lower-bound')).toBeVisible();
+    // the card's notices sit behind ONE "!" (owner 13 Dec 2026): the unclassified stop time is one of its lines
+    await expect(page.getByTestId('kpi-summary-notices')).toHaveAccessibleName(/Some stop time is not classed planned or unplanned yet\./);
     // the page snapshot states approval once, on its first snapshot card (page 13 rulings 8, 9)
     await expect(page.getByTestId('snapshot-runs')).toContainText('Provisional');
 
@@ -85,7 +88,7 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
     await expect(bars(page).first()).toHaveAttribute('data-key', world.reasons.mechanical);
     await expect(bars(page).first()).toHaveAttribute('data-value', '5400');
     await expect(bars(page).last()).toHaveAttribute('data-cumulative', '1');
-    await expect(page.getByTestId('reason-pareto').getByTestId('pareto-cumulative').last()).toHaveText('100.0 %'); // its own column in the row
+    await expect(page.getByTestId('reason-pareto').getByTestId('pareto-cumulative').last()).toHaveText('100 %'); // its own column in the row; trailing zeros dropped
 
     // Causes & Pareto › Assets: the default first-out policy gives the earlier cause 60 min, then the later cause 30 min
     await downtimeView(page, 'Causes & Pareto views', 'Assets');
@@ -96,10 +99,11 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
 
     // Reliability: no failure-coded stops → MTBF null with its reason and the exposure; no repair evidence → labelled restore column
     await downtimePage(page, 'Reliability (MTBF/MTTR)');
-    const reliability = page.getByTestId('reliability');
-    await expect(reliability.getByTestId('restore-title')).toHaveText('Mean time to restore production');
-    await expect(reliability.getByTestId('mtbf')).toHaveText('No failures in the window');
-    await expect(reliability.getByTestId('exposure')).toHaveText(/\d/);
+    // the plant figures are KPI cards: the value, and for a "—" the server's reason on hover
+    await expect(page.getByTestId('kpi-restore-card')).toHaveAccessibleName(/^Mean time to restore production/);
+    await expect(page.getByTestId('kpi-mtbf-card').getByTestId('kpi-card-value')).toHaveText('—');
+    await expect(page.getByTestId('kpi-mtbf-card')).toHaveAccessibleDescription(/No failures in the window/);
+    await expect(page.getByTestId('kpi-exposure-card').getByTestId('kpi-card-value')).toHaveText(/\d/);
 
     // drill: Mechanical → its children; frequency; Bearing → exactly its events (count = bar frequency)
     await downtimePage(page, 'Causes & Pareto');
@@ -108,7 +112,8 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
     await expect(page.getByTestId('pareto-breadcrumb')).toContainText('Mechanical');
     await expect(bars(page)).toHaveCount(2);
     await expect(bar(page, world.reasons.bearing)).toHaveAttribute('data-value', '3600');
-    await page.getByRole('radio', { name: 'Frequency' }).click();
+    // the measure is a field of the page's one filter row (owner 13 Dec 2026, round 2)
+    await page.getByRole('combobox', { name: 'Measure' }).selectOption('frequency');
     await expect(bar(page, world.reasons.bearing)).toHaveAttribute('data-value', '1');
     expect(new URL(page.url()).searchParams.get('reasons')).toBe(world.reasons.mechanical);
     await bar(page, world.reasons.bearing).focus();
@@ -130,10 +135,10 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
     await downtimeView(page, 'Trends & comparisons views', 'Crew comparison');
     await expect(page.getByTestId('crew-comparison')).toBeVisible();
     const current = reports.filter((r) => r.url.searchParams.get('from') === world.from);
-    // the snapshot widgets share one downtime-bundle read (was eight reads before 7801cae); the
-    // reads outside the snapshot must still ask with the same filters and name the same runs
+    // the snapshot widgets share one downtime-bundle read (was eight reads before 7801cae); the crew comparison is a
+    // view of that read now (bundle-views.ts), so every read of the window must ask with the same filters and runs
     expect(current.some((r) => r.url.pathname.endsWith('/reports/downtime-bundle'))).toBe(true);
-    expect(current.length).toBeGreaterThanOrEqual(2);
+    expect(current.length).toBeGreaterThanOrEqual(1);
     for (const report of current) {
       expect(report.url.searchParams.get('to')).toBe(world.to);
       expect(report.url.searchParams.getAll('unitIds')).toEqual([world.unitId]);
@@ -147,9 +152,12 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
     // reads outside the snapshot keep their own status line; any shown names the same runs
     const metaCounts = await page.getByTestId('report-meta').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-run-count')));
     for (const count of metaCounts.filter((c) => c !== '0')) expect(count).toBe('3');
-    // export carries approved figures only: disabled for this provisional snapshot, with the reason
-    await expect(page.getByTestId('downtime-export')).toBeDisabled();
-    await expect(page.getByTestId('downtime-export')).toHaveAttribute('title', /approved figures only/);
+    // export carries approved figures only: the period-summary export left the Downtime pages for Reports › Management ›
+    // Exports (owner 13 Dec 2026); with drafts included (Revision "All periods") it stays closed and says why
+    const scope = new URLSearchParams({ from: world.from, to: world.to, window: 'E2E day', units: world.unitId, approved: '0', view: 'exports' });
+    await page.goto(`/reports/management?${scope.toString()}`);
+    await expect(page.getByTestId('export-period-summary-start')).toBeDisabled({ timeout: 30_000 });
+    await expect(page.getByTestId('export-period-summary-start')).toHaveAccessibleDescription(/approved figures only/);
   });
 
   test('tablet viewport and keyboard: filters reach the URL, timeline opens the event page', async ({ page }) => {

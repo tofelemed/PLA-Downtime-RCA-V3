@@ -26,14 +26,15 @@ test('the final locked month shows independent sign-offs and refuses a direct re
   expect(proposal, 'seeded locked-month proposal with a plan link').toBeDefined();
   // page 37: the sections are links in the navigation "Month close sections"
   await page.getByRole('navigation', { name: 'Month close sections' }).getByRole('link', { name: 'Proposals', exact: true }).click();
-  // owner decision 2: the proposal's row opens its period's Review & close page
+  // owner decision 2: the proposal's row opens its period (the former Review & close address now opens Accounting, owner P02 D2)
   await page.getByTestId('open-proposals').getByRole('row').filter({ hasText: proposal!.manualReason! }).first().click();
-  await expect(page).toHaveURL(new RegExp(`/plans/${proposal!.planId}/periods/${proposal!.periodId}/review`));
+  await expect(page).toHaveURL(new RegExp(`/plans/${proposal!.planId}/periods/${proposal!.periodId}(\\?|#|$)`));
   const before = await readReconciliation(author.token, proposal!.periodId);
   await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'approved');
-  await openPeriodSection(page, 'Review & close');
-  // the page offers no Unlock on a locked month and says why; the server still refuses a direct revision
-  await expect(page.getByText('The month is locked: approved figures change only through a correction proposal')).toBeVisible();
+  await openPeriodSection(page, 'Accounting');
+  // the page offers no Unlock on a locked month and says why (the month-lock note under the labels); the server still refuses a direct revision
+  await expect(page.getByTestId('month-lock-banner')).toHaveAttribute('data-state', 'locked');
+  await expect(page.getByTestId('month-lock-banner')).toContainText('approved figures change only through a correction proposal');
   await expect(page.getByTestId('wf-revise')).toHaveCount(0);
   const revise = await command<{ code?: string }>(author.token, `/v2/production-periods/${proposal!.periodId}/revise`, { approvedRevision: before.revision.revision, reason: 'Demo: verify the locked month refuses direct revision' });
   expect([revise.status, revise.body.code], JSON.stringify(revise.body)).toEqual([409, 'MONTH_LOCKED']);

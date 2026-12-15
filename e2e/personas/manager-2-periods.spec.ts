@@ -24,14 +24,20 @@ let world: PeriodWorld;
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
-/** The period's marker in the grid (`data-residual-state`, `data-workflow`) and its whole table row. */
-const marker = (page: Page, periodId: string) => page.locator(`[data-testid="period-row"][data-period-id="${periodId}"]`);
+/** The period's marker in the Period accounting register (`data-period-id` on its date cell) and its whole table row. */
+const marker = (page: Page, periodId: string) => page.locator(`[data-testid="register-row"][data-period-id="${periodId}"]`);
 const row = (page: Page, periodId: string) => page.locator('tr', { has: marker(page, periodId) });
 
-/** The plan's period grid (`/plans/:planId`); a period opens on its own page. */
+/** The plan's periods (`/plans/:planId` opens Period accounting filtered to the plan); a period opens on its own page. */
 async function openGrid(page: Page): Promise<void> {
   await page.goto(`/plans/${world.planId}`);
-  await expect(page.getByTestId('period-grid')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('period-register-card')).toBeVisible({ timeout: 60_000 });
+}
+
+/** The Accounting result card's Waterfall view (the card opens on Statement; the waterfall draws only in its own view). */
+async function showWaterfall(page: Page): Promise<void> {
+  await page.getByTestId('statement-mode').getByRole('radio', { name: 'Waterfall', exact: true }).click();
+  await expect(page.getByTestId('reconciliation-summary')).toHaveAttribute('data-mode', 'waterfall');
 }
 /** The period statement's unaccounted loss (`data-value` = the server's decimal string), polled as a number. */
 async function expectUnaccounted(page: Page, expected: number, timeout = 30_000): Promise<void> {
@@ -78,13 +84,13 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
   test('J3a Jonas submits shift A; the submitter cannot approve (T36 SEPARATION_OF_DUTIES shown and 403)', async ({ page }) => {
     await loginViaUI(page, MANAGERS.jonas.email, MANAGERS.jonas.password);
     await openGrid(page);
-    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150'); // the unit is the column heading (owner D8)
+    await expect(row(page, world.periods.a).getByTestId('register-gap')).toHaveText('150', { timeout: 60_000 }); // Shortfall; the unit is the column heading (owner D8)
     await row(page, world.periods.a).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
     await expectUnaccounted(page, 0);
+    await showWaterfall(page);
     await expect(page.getByTestId('waterfall')).toHaveAttribute('data-closes', 'true');
-    await openPeriodSection(page, 'Review & close');
-    await page.getByTestId('wf-submit').click();
+    await page.getByTestId('wf-submit').click(); // the workflow actions sit in the page header (owner P02 D3)
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'in_review');
     await expect(page.getByTestId('wf-approve')).toBeDisabled();
     await expect(page.getByTestId('approve-gate')).toHaveAttribute('data-code', 'SEPARATION_OF_DUTIES');
@@ -98,16 +104,17 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
     await loginViaUI(page, MANAGERS.fatima.email, MANAGERS.fatima.password);
     await openPeriod(page, world.periods.a);
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'in_review');
-    await openPeriodSection(page, 'Review & close');
-    await expect(page.getByTestId('approve-gate')).toHaveCount(0);
+    await expect(page.getByTestId('approve-gate')).toHaveAttribute('data-code', ''); // nothing refuses this approver
+    await expect(page.getByTestId('wf-approve')).toBeEnabled();
     await page.getByTestId('wf-approve').click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Approve revision' }).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'approved');
-    await openPeriodSection(page, 'History & exports');
+    await openPeriodSection(page, 'History');
     await expect(page.getByTestId('revision-history').locator('[data-action="approve"]')).toBeVisible();
+    await page.getByTestId('period-more').click(); // the export is in the header's More menu (owner P02 D5)
     await page.getByTestId('export-start').click();
     await expect(page.getByTestId('export-job')).toHaveAttribute('data-state', 'completed', { timeout: 60_000 });
-    await expect(page.getByTestId('export-hash')).toHaveText(/SHA-256\): [0-9a-f]{64}/);
+    await expect(page.getByTestId('export-hash')).toHaveText(/SHA-256 [0-9a-f]{64}/);
     const download = page.waitForEvent('download');
     await page.getByTestId('export-download').click();
     expect((await download).suggestedFilename()).toMatch(/^traverse-forge-loss-lines-.+\.csv$/);
@@ -116,7 +123,7 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
     await page.reload();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'approved', { timeout: 60_000 });
     await openGrid(page);
-    await expect(marker(page, world.periods.a)).toHaveAttribute('data-workflow', 'approved');
+    await expect(row(page, world.periods.a)).toContainText('Approved', { timeout: 60_000 }); // the State badge
     const view = await api<{ revision: { lifecycle: string; approvedBy?: string | null; submittedBy?: string | null } }>(fatima.token, 'GET', `/v2/production-periods/${world.periods.a}/reconciliation`);
     expect(view.body.revision.lifecycle).toBe('approved');
     expect(view.body.revision.submittedBy ?? jonas.userId).toBe(jonas.userId);
@@ -127,26 +134,22 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
     const author = await asUser(browser, MANAGERS.erik);
     await openPeriod(author, world.periods.c);
     await expectUnaccounted(author, 150);
-    await openPeriodSection(author, 'Review & close');
     await author.getByTestId('wf-submit').click();
     await expect(author.getByTestId('workflow-problem')).toHaveAttribute('data-code', 'RESIDUAL_UNEXPLAINED');
     await expect(author.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'draft');
     await saveLines(erik.token, world.periods.c, ['150'], false);
     await author.reload();
-    await openPeriodSection(author, 'Reconciliation');
     await expectUnaccounted(author, 0, 60_000);
-    await openPeriodSection(author, 'Review & close');
     await author.getByTestId('wf-submit').click();
     await expect(author.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'in_review');
 
     const approver = await asUser(browser, MANAGERS.laura);
     await openPeriod(approver, world.periods.c);
-    await openPeriodSection(approver, 'Review & close');
     await approver.getByTestId('wf-reject').click();
     await approver.getByTestId('wf-reason').fill(`${PREFIX}rejected: the 150 t line needs an event`);
     await approver.getByRole('button', { name: 'Return revision' }).click();
     await expect(approver.getByTestId('period-detail')).not.toHaveAttribute('data-lifecycle', 'in_review');
-    await openPeriodSection(approver, 'History & exports');
+    await openPeriodSection(approver, 'History');
     await expect(approver.getByTestId('revision-history').locator('[data-action="reject"]')).toBeVisible();
     const view = await api<{ revision: { lifecycle: string } }>(erik.token, 'GET', `/v2/production-periods/${world.periods.c}/reconciliation`);
     expect(view.body.revision.lifecycle).not.toBe('in_review');

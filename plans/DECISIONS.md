@@ -2281,3 +2281,5 @@ The owner asked for both findings of the phase-end e2e run to be fixed:
 3. **Found by the phase-end e2e run and fixed (no behaviour change intended):** the Calendars list no longer keeps the previous calendar's versions clickable while the chosen one loads (a click there opened the plant calendar's version, so a "new version" landed on the plant); the plan "Edit draft" form is keyed by its version only, so the reload after its own save no longer remounts it and loses the "Draft version N saved" result; leaving a code or rule edit keeps the view chosen meanwhile instead of resetting it.
 
 Timings on the 253-unit e2e plant, a crew-rotation change: 66 s before (95–215 s under e2e load), 11–15 s after (about 37 s for the first change after a restart, while caches warm).
+
+4. Two more app bugs found by the last e2e run, fixed: the uncoded-stops line on the period coding gate is now one whole link (WCAG 1.4.1); the RCA action page no longer sends you back to the list when the cached action list is older than the action ("Open action" after Add action).
