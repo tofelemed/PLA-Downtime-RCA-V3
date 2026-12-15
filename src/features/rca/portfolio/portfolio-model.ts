@@ -80,12 +80,15 @@ export function verdictParts(effectiveness: RcaPortfolioRowView['effectiveness']
   );
 }
 
+/** What the row's Realized cell shows. */
+export type RealizedState = 'figures' | 'not_verifiable' | 'not_evaluated';
+
 /**
- * Owner P03 D14 on the portfolio: the row's realised differences are summed over its investigations' latest evaluated
- * actions, whatever their verdict, and the row does not say which verdict each one carries. So while any action of the
- * row reads "Not enough evidence yet", no figure is shown ("Not verifiable yet"): never a realised figure without a
- * verified basis.
+ * Owner P03 D14 (15 Dec 2026): the server leaves out of the realised sum every investigation whose latest evaluation
+ * reads "Not enough evidence yet", so a figure it sends has a verified basis and shows. With no figure, the row reads
+ * "Not verifiable yet" while one of its actions has that verdict, else "Not evaluated".
  */
-export function realizedVerifiable(row: Pick<RcaPortfolioRowView, 'effectiveness'>): boolean {
-  return row.effectiveness.insufficientEvidence === 0;
+export function realizedState(row: Pick<RcaPortfolioRowView, 'effectiveness' | 'realized'>): RealizedState {
+  if (row.realized.length > 0) return 'figures';
+  return row.effectiveness.insufficientEvidence > 0 ? 'not_verifiable' : 'not_evaluated';
 }

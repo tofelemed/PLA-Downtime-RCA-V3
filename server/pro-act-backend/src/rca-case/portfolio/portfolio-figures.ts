@@ -191,7 +191,11 @@ function latestPerCase(
   return [...latest.values()];
 }
 
-/** Realised differences per metric, one evaluated action per case and metric. */
+/**
+ * Realised differences per metric, one evaluated action per case and metric. A case whose latest evaluation reads
+ * insufficient evidence is left out (owner P03 D14, 15 Dec 2026): no realised figure without a verified basis, while the
+ * verified cases of the row still count.
+ */
 export function realizedOf(
   actions: readonly PortfolioActionFact[],
 ): PortfolioRealized[] {
@@ -199,6 +203,7 @@ export function realizedOf(
   for (const action of latestPerCase(actions)) {
     const realized = action.realized;
     if (!realized || !isMetric(realized.metric)) continue;
+    if (action.verdict === 'insufficient_evidence') continue;
     const entry = sums.get(realized.metric) ?? {
       difference: new Dec(0),
       cases: 0,

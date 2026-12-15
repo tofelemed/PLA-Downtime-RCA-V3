@@ -6,7 +6,7 @@ import { REALIZED_SCALING } from '../model/realized-difference';
 import { noCodeLabel } from './portfolio-model';
 
 const REALIZED_RULE = `Realized difference: per measure, what the baseline expected against what was observed, summed over each investigation’s latest evaluated action. ${REALIZED_SCALING} “fewer” or “less” means better than the baseline, “more” means worse; “As expected” when they are equal. It is a difference, not a rate per investigation: a short verification window gives small fractions (“0.01 fewer recurrences than expected”).`;
-const NOT_VERIFIABLE_RULE = '“Not verifiable yet” while an action of the row reads “Not enough evidence yet”: no realized figure without a verified basis.';
+const NOT_VERIFIABLE_RULE = 'Actions reading “Not enough evidence yet” are left out of the realized figure; “Not verifiable yet” when no verified figure is left.';
 const COUNT_RULE = 'Actions and Effectiveness count the actions of those investigations; “Not verified yet” is an action that is not cancelled and has no verdict; overdue = past its due day and still open.';
 const CLAIMS_RULE = 'Claims in another currency are counted, never converted.';
 

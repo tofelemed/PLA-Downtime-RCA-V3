@@ -117,9 +117,9 @@ describe('RCA portfolio figures (item 2.1)', () => {
   });
 
   it('keeps the three figures apart: claims and realised differences are not money totals of each other', () => {
+    // c2's only evaluation reads insufficient evidence, so it is left out (owner P03 D14)
     expect(figures.realized).toEqual([
       { metric: 'recurrences', difference: '5', cases: 1 },
-      { metric: 'downtime_seconds', difference: '-120.5', cases: 1 },
     ]);
     expect(Object.keys(figures)).toEqual([
       'cases',
@@ -145,6 +145,34 @@ describe('RCA portfolio figures (item 2.1)', () => {
       difference: '6.5',
       cases: 2,
     });
+  });
+
+  it('realised (owner P03 D14): a case whose latest evaluation reads insufficient evidence is left out', () => {
+    const realized = realizedOf([
+      action('c1', {
+        verdict: 'effective',
+        realized: { metric: 'recurrences', difference: '2' },
+        evaluatedAt: '2026-10-01T00:00:00.000Z',
+      }),
+      action('c2', {
+        verdict: 'insufficient_evidence',
+        realized: { metric: 'recurrences', difference: '0.01' },
+        evaluatedAt: '2026-10-02T00:00:00.000Z',
+      }),
+      action('c3', {
+        verdict: 'not_effective',
+        realized: { metric: 'recurrences', difference: '2' },
+        evaluatedAt: '2026-09-01T00:00:00.000Z',
+      }),
+      action('c3', {
+        verdict: 'insufficient_evidence',
+        realized: { metric: 'recurrences', difference: '5' },
+        evaluatedAt: '2026-10-03T00:00:00.000Z',
+      }),
+    ]);
+    expect(realized).toEqual([
+      { metric: 'recurrences', difference: '2', cases: 1 },
+    ]);
   });
 
   it('a row without cases or actions has zero counts and no figures', () => {

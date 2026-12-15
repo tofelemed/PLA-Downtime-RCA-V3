@@ -5,7 +5,7 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { NOT_VERIFIABLE } from '../components/outcome-realized';
 import { CountParts } from './portfolio-cells';
-import { NO_COUNTS, realizedVerifiable, verdictParts } from './portfolio-model';
+import { NO_COUNTS, realizedState, verdictParts } from './portfolio-model';
 import { RealizedLine } from './realized-text';
 
 interface MoneyCellProps {
@@ -64,23 +64,31 @@ function notVerifiableReason(count: number, number: (value: number) => string): 
   return `${number(count)} ${actions} “Not enough evidence yet”: no realized difference until the verdict is Effective or Not effective`;
 }
 
+/** Why the figure leaves some actions out (owner P03 D14), on its hover. */
+function leftOutReason(count: number, number: (value: number) => string): string | undefined {
+  if (count === 0) return undefined;
+  const actions = count === 1 ? 'action reading' : 'actions reading';
+  return `Leaves out ${number(count)} ${actions} “Not enough evidence yet”`;
+}
+
 /**
- * Realized difference per measure, the word carrying the sign (ruling 23.8, F3b). "Not verifiable yet" while an action of
- * the row reads "Not enough evidence yet" (owner P03 D14, as the investigation's outcome): never a figure without a
- * verified basis. "Not evaluated" until an action has a measured verdict.
+ * Realized difference per measure, the word carrying the sign (ruling 23.8, F3b), over the verified evaluations only
+ * (owner P03 D14). "Not verifiable yet" when no verified figure exists while an action reads "Not enough evidence yet";
+ * "Not evaluated" until an action has a measured verdict.
  */
 export function RealizedCell({ row }: { row: RcaPortfolioRowView }) {
   const { number } = useNumberFormat();
-  if (!realizedVerifiable(row)) {
+  const state = realizedState(row);
+  if (state === 'not_verifiable') {
     return (
       <span tabIndex={0} className="text-muted-foreground" title={notVerifiableReason(row.effectiveness.insufficientEvidence, number)} data-testid="portfolio-not-verifiable">
         {NOT_VERIFIABLE}
       </span>
     );
   }
-  if (row.realized.length === 0) return <span className="text-muted-foreground">Not evaluated</span>;
+  if (state === 'not_evaluated') return <span className="text-muted-foreground">Not evaluated</span>;
   return (
-    <span className="inline-flex flex-col items-end" data-testid="portfolio-realized">
+    <span className="inline-flex flex-col items-end" data-testid="portfolio-realized" title={leftOutReason(row.effectiveness.insufficientEvidence, number)}>
       {row.realized.map((entry) => (
         <RealizedLine key={entry.metric} entry={entry} />
       ))}

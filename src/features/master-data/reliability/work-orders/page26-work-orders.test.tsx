@@ -144,7 +144,7 @@ describe('page 26: the one "?" and Import (owner 15 Dec 2026)', () => {
 describe('page 26: rows (rulings 8–13, Ask 1; one value per cell, owner 14 Dec 2026)', () => {
   it('wide row: one value per cell, mono numbers, short plant dates, waiting and its reason apart, the absences', async () => {
     const found = await loaded();
-    expect(within(found).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Work order', 'Operation', 'Description', 'Kind', 'Code', 'Asset', 'Actual start', 'Actual end', 'Waiting', 'Waiting reason', 'Stop', 'Source']);
+    expect(within(found).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Work order', 'Operation', 'Description', 'Kind', 'Code', 'Asset', 'Actual start', 'Actual end', 'Waiting', 'Waiting reason', 'Stop']);
     const [first, second, running, other] = bodyRows(found);
     const cells = within(first).getAllByRole('cell');
     expect(within(cells[0]).getByText('WO-EXT1-20261017-01')).toHaveClass('font-mono');
@@ -167,6 +167,14 @@ describe('page 26: rows (rulings 8–13, Ask 1; one value per cell, owner 14 Dec
     expect(other).toHaveTextContent('Other (not counted)');
   });
 
+  it('owner 15 Dec 2026: the Source column shows only when the rows come from more than one source', async () => {
+    operations = [...OPERATIONS.slice(0, 3), { ...OPERATIONS[3], source: 'Manual' }];
+    const found = await loaded();
+    const headers = within(found).getAllByRole('columnheader').map((th) => th.textContent);
+    expect(headers[headers.length - 1]).toBe('Source');
+    expect(within(bodyRows(found)[3]).getAllByRole('cell')[11]).toHaveTextContent(/^Manual$/);
+  });
+
   it('a linked row opens its stop\'s Repair tab (the number is the keyboard path); an unlinked row leads nowhere', async () => {
     const found = await loaded();
     const [first, , , other] = bodyRows(found);
@@ -184,10 +192,11 @@ describe('page 26: rows (rulings 8–13, Ask 1; one value per cell, owner 14 Dec
     expect(within(found).getAllByRole('columnheader')).toHaveLength(1);
     const [first, second, running] = screen.getAllByTestId('work-order-stacked');
     const lines = Array.from(first.children).map((line) => line.textContent);
-    expect(lines).toEqual(['WO-EXT1-20261017-01 / 0010 · Repair', 'Replace drive coupling', 'Main drive and gearbox · EXT1-Main', '17 Oct 08:10 – 08:40', 'CMMS', 'Open the stop']);
+    expect(lines).toEqual(['WO-EXT1-20261017-01 / 0010 · Repair', 'Replace drive coupling', 'Main drive and gearbox · EXT1-Main', '17 Oct 08:10 – 08:40', 'Open the stop']);
     expect(within(first).getByText('WO-EXT1-20261017-01 / 0010')).toHaveClass('font-mono');
     expect(within(first).getByRole('link', { name: 'Open the stop' })).toHaveAttribute('href', '/events/e1?tab=repair');
-    expect(second).toHaveTextContent('Waiting 45 min · Permit to work · CMMS');
+    expect(second).toHaveTextContent('Waiting 45 min · Permit to work');
+    expect(second).not.toHaveTextContent('CMMS');
     expect(running).toHaveTextContent('29 Oct 15:20 – Still running');
     expect(first.textContent).not.toContain('Waiting');
   });

@@ -45,7 +45,7 @@ describe('page 23: the one "?" of the cause portfolio (owner 14 Dec 2026: rankin
     expect(fitWords).toContain('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
     expect(fitWords).toContain('“fewer” or “less” means better than the baseline, “more” means worse');
     expect(fitWords).toContain('It is a difference, not a rate per investigation');
-    expect(fitWords).toContain('“Not verifiable yet” while an action of the row reads “Not enough evidence yet”');
+    expect(fitWords).toContain('Actions reading “Not enough evidence yet” are left out of the realized figure; “Not verifiable yet” when no verified figure is left');
     expect(fitWords).toContain('Claims in another currency are counted, never converted.');
     expect(fitWords).not.toContain('a minus means more');
   });

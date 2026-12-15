@@ -2254,3 +2254,20 @@ The owner reviewed the built RCA analysis page and approved the build points as 
 ## 2026-12-15 — Reliability › Bad actors reshape (owner)
 
 The owner reviewed the reshaped Bad actors page and approved the recommendations: top-N bars above the table (same server figures as the chosen ranking, loss red, each bar opens what its row opens); when the default ranking (approved lost quantity) has no rows and no ranking was chosen, the page opens ranked by Incidents; a failure-mode filter on the Event Hub drill is a later follow-up (failure-mode rows still open the asset's stops). Next Reliability page: Recurring causes.
+
+## 2026-12-15 — Reliability section, remaining pages (owner)
+
+The owner reviewed Recurring causes, Cause portfolio, Knowledge base, Work-order operations and Tasks on `ui/cpa-reliability` and approved every recommendation:
+
+1. Recurring causes ranks every investigation to date; no time window.
+2. A Recurring causes row's link should also carry the header unit and cause kind — later follow-up (today it filters by cause only).
+3. Cause portfolio: the server leaves out of the realised sum every investigation whose latest evaluation reads insufficient evidence (`realizedOf`, `rca-case/portfolio/portfolio-figures.ts`). The row shows the verified figure (its hover names how many actions were left out); "Not verifiable yet" only when no verified figure is left. Response shape unchanged.
+4. Cause portfolio has no top-N bars (it ranks by investigation count).
+5. Cause portfolio opens on the header window (30 days by default), not its own 90 days.
+6. Knowledge base has no manual "New entry"; entries come only from closed investigations.
+7. Work-order operations hides the Source column when every loaded row has the same source.
+8. Work-order operations keeps the Stop column as "Linked / Not linked".
+9. A task page's parent link always reads "Tasks".
+10. New task keeps Status, starting empty (stored as Open by the server).
+
+Also noted: New task needs assignee and priority picked (no defaults); Bad actors' failure-mode filter on the stops drill is a later follow-up.

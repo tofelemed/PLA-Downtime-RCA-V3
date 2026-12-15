@@ -31,10 +31,11 @@ export function WorkOrderTable({ filters, format, onStopPage = false, density, w
   const wide = useMediaQuery('(min-width: 640px)', true);
   const navigate = useNavigate();
   const opens = !onStopPage;
+  const withSource = new Set(page.rows.map((o) => o.source)).size > 1;
   return (
     <DataTable
       caption="Work-order operations"
-      columns={workOrderColumns({ times, assetLabel: labelOf, assetParts: partsOf, withStop: opens }, wide)}
+      columns={workOrderColumns({ times, assetLabel: labelOf, assetParts: partsOf, withStop: opens, withSource }, wide)}
       rows={page.rows}
       pager={page.pager}
       getRowKey={(o) => o.id}

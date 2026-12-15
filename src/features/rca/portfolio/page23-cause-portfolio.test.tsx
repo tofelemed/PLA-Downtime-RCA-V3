@@ -38,7 +38,7 @@ const FIRST = [
     effectiveness: { effective: 0, notEffective: 1, insufficientEvidence: 1, pending: 0 },
     claimedAvoided: [],
     claimsInOtherCurrencies: 0,
-    realized: [{ metric: 'downtime_seconds', difference: '-3900', cases: 1 }],
+    realized: [],
   }),
 ];
 const UNCODED = row('uncoded', {

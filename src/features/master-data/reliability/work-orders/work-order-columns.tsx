@@ -22,6 +22,8 @@ export interface WorkOrderColumnContext {
   assetParts: (id: string | null) => AssetParts;
   /** false on the stop's own page: no Stop column or action, a link to the same page (QA L13) */
   withStop: boolean;
+  /** false when every loaded row has the same source (owner 15 Dec 2026): a column that never varies says nothing */
+  withSource: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface WorkOrderColumnContext {
  * asset code and name, actual start and end, waiting and its reason, whether a stop is linked, the source; the stop's
  * own page drops Stop. A linked row opens its stop's Repair tab, the work-order number being the keyboard path.
  */
-function wideColumns({ times, assetParts, withStop }: WorkOrderColumnContext): Column[] {
+function wideColumns({ times, assetParts, withStop, withSource }: WorkOrderColumnContext): Column[] {
   const columns: Column[] = [
     { id: 'wo', header: 'Work order', cell: (o) => <WorkOrderNumber operation={o} linked={withStop} /> },
     { id: 'op', header: 'Operation', cell: (o) => <span className="whitespace-nowrap font-mono">{o.operationId}</span> },
@@ -44,7 +46,8 @@ function wideColumns({ times, assetParts, withStop }: WorkOrderColumnContext): C
     { id: 'stop', header: 'Stop', cell: (o) => <StopState operation={o} />, nowrap: true },
     { id: 'source', header: 'Source', cell: (o) => o.source, nowrap: true },
   ];
-  return withStop ? columns : columns.filter((column) => column.id !== 'stop');
+  const dropped = new Set([...(withStop ? [] : ['stop']), ...(withSource ? [] : ['source'])]);
+  return columns.filter((column) => !dropped.has(column.id));
 }
 
 /** "Waiting 45 min", then its reason; nothing without waiting (a bare "—" says nothing without its heading). */
@@ -58,13 +61,13 @@ function waitingParts(operation: WorkOrderOperationView): ReactNode[] {
  * Below 640 px one stacked row per operation (ruling 13): numbers and kind; the CMMS text; the asset; start – end (the
  * end's day only when it differs) or "Still running"; waiting and the source; the stop link last. Every fact kept.
  */
-function stackedLines(operation: WorkOrderOperationView, { times, assetLabel }: WorkOrderColumnContext): StackedLine[] {
+function stackedLines(operation: WorkOrderOperationView, { times, assetLabel, withSource }: WorkOrderColumnContext): StackedLine[] {
   return [
     { parts: [<OperationNumbers key="numbers" operation={operation} strong />, OPERATION_KIND_LABELS[operation.kind]] },
     { parts: operation.description ? [operation.description] : [], tone: 'muted' },
     { parts: operation.assetId ? [assetLabel(operation.assetId)] : [] },
     { parts: [times.span(operation.startedAt, operation.endedAt)], keepWhole: true },
-    { parts: [...waitingParts(operation), operation.source], tone: 'muted' },
+    { parts: [...waitingParts(operation), ...(withSource ? [operation.source] : [])], tone: 'muted' },
   ];
 }
 

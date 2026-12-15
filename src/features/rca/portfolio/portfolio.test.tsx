@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaPortfolioRowView, RcaPortfolioView } from '@/api/v2/types/rca-portfolio';
 import { actAs } from '@/test/acting-user';
-import { actionParts, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, realizedVerifiable, statusCasesHref, verdictParts } from './portfolio-model';
+import { actionParts, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, realizedState, statusCasesHref, verdictParts } from './portfolio-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -94,10 +94,12 @@ describe('item 2.1 cause portfolio', () => {
     expect(statusCasesHref('b', 'Closure Review')).toBe('/rca?causeCodeId=b&status=Closure+Review');
   });
 
-  it('owner P03 D14: a realised figure only while no action of the row reads "Not enough evidence yet"', () => {
-    const counts = { effective: 1, notEffective: 1, insufficientEvidence: 0, pending: 3 };
-    expect(realizedVerifiable({ effectiveness: counts })).toBe(true);
-    expect(realizedVerifiable({ effectiveness: { ...counts, insufficientEvidence: 1 } })).toBe(false);
+  it('owner P03 D14: the server\'s verified figure shows; without one, "Not verifiable yet" only while an action lacks evidence', () => {
+    const counts = { effective: 1, notEffective: 1, insufficientEvidence: 1, pending: 3 };
+    const figure = [{ metric: 'recurrences' as const, difference: '2', cases: 1 }];
+    expect(realizedState({ effectiveness: counts, realized: figure })).toBe('figures');
+    expect(realizedState({ effectiveness: counts, realized: [] })).toBe('not_verifiable');
+    expect(realizedState({ effectiveness: { ...counts, insufficientEvidence: 0 }, realized: [] })).toBe('not_evaluated');
   });
 
   it('screenshot check F2: action and verdict counts keep only their non-zero parts (each fact once)', () => {
