@@ -1,7 +1,18 @@
+import type { ReactNode } from 'react';
 import type { AuditSummaryView } from '@/api/v2/types/administration';
-import { CategoryBarChart, ChartCard, TrendLineChart } from '@/components/reports/ReportCharts';
+import { CategoryBarChart, TrendLineChart } from '@/components/reports/ReportCharts';
 import { AUDIT_ACTION_LABELS, auditEntityLabel, labelOf } from '@/features/ux-kit/labels';
 import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+
+/** One chart inside the Entry list card: a small title, no card of its own (no card inside a card). */
+function ChartBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <figure className="min-w-0 space-y-1">
+      <h3 className="text-[13px] font-semibold">{title}</h3>
+      {children}
+    </figure>
+  );
+}
 
 /** Activity by day, action and record type (counts from the server; loaded only when opened). */
 export function AuditCharts({ summary }: { summary: AuditSummaryView }) {
@@ -11,15 +22,15 @@ export function AuditCharts({ summary }: { summary: AuditSummaryView }) {
   const byEntity = summary.byEntityType.map((row) => ({ label: auditEntityLabel(row.key), value: row.count }));
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      <ChartCard title="By day">
+      <ChartBlock title="By day">
         <TrendLineChart data={byDay} valueLabel="Entries" />
-      </ChartCard>
-      <ChartCard title="By action">
+      </ChartBlock>
+      <ChartBlock title="By action">
         <CategoryBarChart data={byAction} valueLabel="Entries" />
-      </ChartCard>
-      <ChartCard title="By record type">
+      </ChartBlock>
+      <ChartBlock title="By record type">
         <CategoryBarChart data={byEntity} valueLabel="Entries" />
-      </ChartCard>
+      </ChartBlock>
     </div>
   );
 }

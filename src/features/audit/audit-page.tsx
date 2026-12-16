@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuditPage, useAuditSummary } from '@/api/v2/queries/administration-audit';
 import { useAssignableUsers } from '@/api/v2/queries/administration-users';
@@ -15,7 +15,7 @@ import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout/return-to';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
-import { ActivityCard } from './components/activity-card';
+import { ActivityCharts, ActivityTotal, ChartsToggle } from './components/activity-charts';
 import { actionLabel, auditColumns, entityLabel } from './components/audit-columns';
 import { AuditFilterRow } from './components/audit-filter-row';
 import { ExportAuditButton } from './components/export-audit-button';
@@ -110,38 +110,56 @@ function useUserOptions(picked: string): FilterOption[] {
 /** Why Export is disabled when the request names nothing (UI review 63.9). */
 const NOTHING_TO_EXPORT = 'Nothing to export for these filters.';
 
+interface EntryListActionsProps {
+  list: ReturnType<typeof useAuditList>;
+  timezone: string;
+  chartsOpen: boolean;
+  onToggleCharts: () => void;
+}
+
+/**
+ * The Entry list head's buttons (owner 16 Dec 2026): Show charts, then Export. Export stays with the list it exports
+ * (UI review 63.9): disabled while the window's actions load, and with its reason while the window has only sign-ins
+ * and views and the switch is off (the list reads its empty text).
+ */
+function EntryListActions({ list, timezone, chartsOpen, onToggleCharts }: EntryListActionsProps) {
+  const nothing = !list.waiting && !list.request.any;
+  return (
+    <>
+      <ChartsToggle open={chartsOpen} onToggle={onToggleCharts} />
+      <ExportAuditButton filters={list.request.filters} timezone={timezone} waiting={list.waiting} reason={nothing ? NOTHING_TO_EXPORT : null} />
+    </>
+  );
+}
+
+/** Entries (owner 16 Dec 2026): one card — the window's total in the head, the charts and the filter row inside it above the table. */
 function AuditEntries({ window }: { window: AuditWindow }) {
   const navigate = useNavigate();
   const here = useCurrentAddress();
   const dates = usePlantDates();
   const [values, setValues] = useUrlFilters(AUDIT_FILTER_DEFAULTS);
+  const [chartsOpen, setChartsOpen] = useState(false);
   const list = useAuditList(values, window);
   const columns = useColumns();
   const users = useUserOptions(values.user);
   const actions = optionsOf(list.periodActions, actionLabel, 'All actions');
   const entities = optionsOf(keysOf(list.summary.data?.byEntityType), entityLabel, 'All records');
-  // Export stays with the list it exports (UI review 63.9): disabled while the window's actions load, and with its
-  // reason while the window has only sign-ins and views and the switch is off (the list reads its empty text)
-  const nothing = !list.waiting && !list.request.any;
-  const exportButton = <ExportAuditButton filters={list.request.filters} timezone={dates.timezone} waiting={list.waiting} reason={nothing ? NOTHING_TO_EXPORT : null} />;
   return (
-    <>
-      <ActivityCard summary={list.summary} />
+    <Section framed title="Entry list" titleAside={<ActivityTotal summary={list.summary} />} help={entriesHelp()} actions={<EntryListActions list={list} timezone={dates.timezone} chartsOpen={chartsOpen} onToggleCharts={() => setChartsOpen((open) => !open)} />} attributes={{ 'data-testid': 'audit-entries' }}>
+      {chartsOpen && <ActivityCharts summary={list.summary} />}
       <AuditFilterRow values={values} users={users} actions={actions} entities={entities} onChange={setValues} />
-      <Section framed title="Entry list" help={entriesHelp()} actions={exportButton} attributes={{ 'data-testid': 'audit-entries' }}>
-        <DataTable
-          caption="Audit entries"
-          columns={columns}
-          rows={list.rows}
-          getRowKey={(entry) => entry.id}
-          pager={list.pager}
-          status={list.status}
-          density="compact"
-          empty={{ title: 'No entries', text: 'Nothing was recorded for these filters.' }}
-          onRowClick={(entry) => navigate(withReturnTo(`/audit/${entry.id}`, here))}
-          rowLabel={(entry) => `Open entry: ${actionLabel(entry.action)} ${entityLabel(entry.entityType)}`}
-        />
-      </Section>
-    </>
+      <DataTable
+        caption="Audit entries"
+        columns={columns}
+        rows={list.rows}
+        getRowKey={(entry) => entry.id}
+        pager={list.pager}
+        status={list.status}
+        density="compact"
+        empty={{ title: 'No entries', text: 'Nothing was recorded for these filters.' }}
+        onRowClick={(entry) => navigate(withReturnTo(`/audit/${entry.id}`, here))}
+        rowLabel={(entry) => `Open entry: ${actionLabel(entry.action)} ${entityLabel(entry.entityType)}`}
+      />
+    </Section>
   );
 }
