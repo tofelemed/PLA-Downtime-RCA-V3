@@ -99,28 +99,25 @@ describe('page 63: the Audit log', () => {
     await waitFor(() => expect(entryCalls().at(-1)?.url.searchParams.getAll('actions')).toEqual(['LOGIN']));
   });
 
-  it('activity: the server’s total in the card head (what it holds on hover), Show charts, the help in plant days', async () => {
-    show();
-    const activity = await screen.findByTestId('audit-activity');
-    const total = await within(activity).findByTestId('audit-total');
-    expect(total).toHaveTextContent('2,206 entries');
-    expect(total).toHaveAttribute('title', 'Every entry in the window, sign-ins and views included');
-    expect(within(activity).getByRole('button', { name: 'Show charts' })).toBeInTheDocument();
-    fireEvent.click(within(activity).getByRole('button', { name: 'About this card: Activity' }));
-    const help = await screen.findByRole('dialog', { name: 'About activity' });
-    expect(help).toHaveTextContent('plant day');
-    expect(help).not.toHaveTextContent('UTC days');
-  });
-
-  it('the entries card is titled "Entry list": its "?" then Export at the head\'s end (owner 14 Dec 2026)', async () => {
+  it('one card (owner 16 Dec 2026): "Entry list · 2,206 entries", Show charts and Export in its head, the filters and the charts inside it', async () => {
     show();
     const card = await screen.findByTestId('audit-entries');
+    const total = await within(card).findByTestId('audit-total');
+    expect(total).toHaveTextContent('· 2,206 entries');
+    expect(total).toHaveAttribute('title', 'Every entry in the window, sign-ins and views included');
     expect(within(card).getByRole('heading', { name: 'Entry list' })).not.toHaveClass('sr-only');
+    expect(within(card).getByRole('group', { name: 'Entry filters' })).toBeInTheDocument();
+    expect(screen.queryByTestId('audit-activity')).toBeNull();
     const end = within(card).getByTestId('section-head-end');
-    expect(within(end).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim())).toEqual(['About this card: Entry list', 'Export CSV']);
+    expect(within(end).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim())).toEqual(['About this card: Entry list', 'Show charts', 'Export CSV']);
+    expect(within(end).getByRole('button', { name: 'Show charts' })).toHaveClass('h-7');
+    fireEvent.click(within(end).getByRole('button', { name: 'Show charts' }));
+    expect(within(card).getByTestId('audit-activity')).toBeInTheDocument();
+    expect(within(end).getByRole('button', { name: 'Hide charts' })).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(within(card).getByRole('button', { name: 'About this card: Entry list' }));
     const help = await screen.findByRole('dialog', { name: 'About the entry list' });
-    for (const text of ['kept 30 days', 'at most 10,000 rows']) expect(help).toHaveTextContent(text);
+    for (const text of ['plant day', 'kept 30 days', 'at most 10,000 rows']) expect(help).toHaveTextContent(text);
+    expect(help).not.toHaveTextContent('UTC days');
   });
 
   it('wide rows: one value per cell (time, user, action, record type, record, summary), no links; "Not recorded"; the full summary on hover', async () => {
