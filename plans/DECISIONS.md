@@ -2283,3 +2283,12 @@ The owner asked for both findings of the phase-end e2e run to be fixed:
 Timings on the 253-unit e2e plant, a crew-rotation change: 66 s before (95–215 s under e2e load), 11–15 s after (about 37 s for the first change after a restart, while caches warm).
 
 4. Two more app bugs found by the last e2e run, fixed: the uncoded-stops line on the period coding gate is now one whole link (WCAG 1.4.1); the RCA action page no longer sends you back to the list when the cached action list is older than the action ("Open action" after Add action).
+
+## 2026-12-16 — Owner review fixes: Bad actors, Cause portfolio, Tasks, Audit log (owner)
+
+Accepted as recommended:
+1. Cause portfolio: per-status links leave the Status cell; the row drill opens all the cause's investigations, filtered there.
+2. Status and Effectiveness with several kinds read "Mixed", breakdown on hover.
+3. Bad actors and Cause portfolio fit at 1366 px (tight); a shared column-truncation rule for the table kit is a later follow-up.
+4. Work summary: only "Audit entries" is a link; the six investigation and task cards stay static until those lists filter by creation date.
+5. Card heads keep "?" first, then the buttons, everywhere.
