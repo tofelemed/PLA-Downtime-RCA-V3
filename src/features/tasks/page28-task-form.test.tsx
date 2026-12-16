@@ -34,6 +34,11 @@ async function fillNewTask(title = 'Check alignment') {
   fireEvent.click(next());
 }
 
+/** Opens a Radix dropdown the way a pointer does (jsdom sends no pointerdown on click). */
+function openMenu(trigger: HTMLElement) {
+  fireEvent.pointerDown(trigger, { button: 0, pointerType: 'mouse' });
+}
+
 /** jsdom has no scrollIntoView, which the Radix select calls when it opens. */
 const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
 
@@ -52,7 +57,7 @@ afterEach(() => {
 });
 
 describe('task page (owner 15 Dec)', () => {
-  it('"Tasks › <task>" with the parent keeping the list as left; the labels; Delete, Edit and Mark complete top right', async () => {
+  it('"Tasks › <task>" with the parent keeping the list as left; the labels; More, Edit and Mark complete top right', async () => {
     stubTasks();
     renderTasks('/tasks/t1?back=%2Ftasks%3Fstatus%3DOpen');
     await loaded();
@@ -61,22 +66,24 @@ describe('task page (owner 15 Dec)', () => {
     expect(within(labels).getByText('In progress')).toBeInTheDocument();
     expect(within(labels).getByTestId('task-overdue')).toHaveAttribute('data-tone', 'warning');
     expect(within(labels).getByText('High')).toBeInTheDocument();
+    expect(within(labels).getByTestId('task-due')).toHaveTextContent('Due 12 Nov');
+    expect(within(labels).getByTestId('task-assignee')).toHaveTextContent('Assignee Farid');
     const buttons = within(header()).getAllByRole('button').map((button) => button.textContent?.trim());
-    expect(buttons).toEqual(['Delete task', 'Edit', 'Mark complete']);
+    expect(buttons).toEqual(['More', 'Edit', 'Mark complete']);
   });
 
-  it('the facts as bento cards: Task, Assignment, Linked record (opening the action’s page), History', async () => {
+  it('two cards: Task (description, linked record opening the action’s page) beside Record (assigned by, history)', async () => {
     stubTasks();
     renderTasks('/tasks/t1');
     await loaded();
-    for (const name of ['Task', 'Assignment', 'Linked record', 'History']) expect(screen.getByRole('region', { name })).toBeInTheDocument();
-    expect(screen.getByTestId('task-description')).toHaveTextContent('Action of investigation "Main drive trip 17 Oct"');
-    expect(screen.getByTestId('task-assignee')).toHaveTextContent('Farid');
-    expect(screen.getByTestId('task-due')).toHaveTextContent('12 Nov');
-    expect(within(screen.getByRole('region', { name: 'Assignment' })).getByText('Reza')).toBeInTheDocument();
-    const link = within(screen.getByTestId('task-link')).getByRole('link', { name: 'Investigation action' });
+    for (const name of ['Assignment', 'Linked record', 'History']) expect(screen.queryByRole('region', { name })).toBeNull();
+    const task = screen.getByRole('region', { name: 'Task' });
+    expect(within(task).getByTestId('task-description')).toHaveTextContent('Action of investigation "Main drive trip 17 Oct"');
+    const link = within(within(task).getByTestId('task-link')).getByRole('link', { name: 'Investigation action' });
     expect(link).toHaveAttribute('href', '/rca/c1/actions/a1');
-    expect(within(screen.getByRole('region', { name: 'History' })).getByText('7 Nov 09:12')).toBeInTheDocument();
+    const record = screen.getByRole('region', { name: 'Record' });
+    expect(within(record).getByTestId('task-assigned-by')).toHaveTextContent('Reza');
+    expect(within(record).getByText('7 Nov 09:12')).toBeInTheDocument();
     expect(screen.getByTestId('task-completed')).toHaveTextContent('Not completed');
   });
 
@@ -85,13 +92,14 @@ describe('task page (owner 15 Dec)', () => {
     renderTasks('/tasks/t1?back=%2Fmy-queue%3Ftab%3Dtasks');
     await loaded();
     expect(within(header()).getByTestId('page-parent')).toHaveAttribute('href', '/tasks');
-    fireEvent.click(within(header()).getByRole('button', { name: 'Delete task' }));
+    openMenu(within(header()).getByRole('button', { name: 'More' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete task…' }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete task' }));
     await waitFor(() => expect(where.current).toBe('/my-queue?tab=tasks'));
     expect(calls.some((call) => call.method === 'DELETE' && call.url.pathname.endsWith('/tasks/t1'))).toBe(true);
   });
 
-  it('a completed task: the completion time, no Overdue, Edit primary and no Mark complete', async () => {
+  it('a completed task: the completion time, no Overdue, Edit grey and no Mark complete', async () => {
     stubTasks({ tasks: [COMPLETED_ACTION_TASK] });
     renderTasks('/tasks/t1');
     await loaded();

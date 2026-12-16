@@ -57,8 +57,9 @@ function TaskPage({ id }: { id: string }) {
 }
 
 /**
- * One task's page (owner 15 Dec): "Tasks › <task>" with the status, Overdue and priority labels under it; Delete task,
- * Edit and Mark complete top right for writers; the facts as bento cards. Edit opens the Edit task dialog.
+ * One task's page (owner 16 Dec, as the RCA action page): "Tasks › <task>" with the status, Overdue, priority, due and
+ * assignee labels under it; More (Delete task…), Edit and Mark complete top right for writers; a wide Task card beside a
+ * narrow Record card. Edit opens the Edit task dialog.
  */
 function TaskRecord({ task }: { task: TaskView }) {
   const back = useTaskReturn();
