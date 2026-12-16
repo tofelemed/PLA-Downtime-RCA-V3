@@ -202,7 +202,7 @@ describe('page 25: record quality, commands by role and votes', () => {
     ]);
     fireEvent.click(within(card).getByRole('button', { name: 'About this card: Record quality' }));
     const dialog = await screen.findByRole('dialog', { name: 'About record quality' });
-    expect(dialog.textContent).toContain('done actions alone earn nothing');
+    expect(dialog.textContent).toContain('done actions alone earn no “verified effective” points');
     expect(dialog.textContent).toContain('30 + 15 + 10 + 10 + 0 + 10 + 5 + 10 = 90');
     expect(dialog.textContent).not.toMatch(/server/i);
   });

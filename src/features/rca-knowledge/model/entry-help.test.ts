@@ -20,19 +20,18 @@ describe('page 25: knowledge entry "?" (rulings 10, 15; owner 14 Dec: rules and 
       ['Knowledge entry', 'About record quality'],
     ]);
     expect(headings(lessonHelp())).toEqual(['Lesson status']);
-    expect(headings(quality)).toEqual(['How the figures fit together', 'Factors']);
+    expect(headings(quality)).toEqual(['Formula']);
   });
 
   it('says what a lesson status means', () => {
     expect(wordsOf(lessonHelp())).toContain('Done actions are not proof that the fix worked');
   });
 
-  it('lists the eight factor rules with their points and the entry\'s own sum, as recorded', () => {
+  it('gives the formula of the eight factors with their points and the entry\'s own sum, as recorded', () => {
     const words = wordsOf(qualityHelp(HDPE_ENTRY.quality, HDPE_ENTRY.qualityScore));
-    for (const factor of ['Root cause written · 30', 'Problem statement · 15', 'Recommendations · 10', 'Actions tracked · 10', 'Verified effective · 10', 'Unit or asset named · 10', 'Linked investigation · 5', 'Helpful votes · 10']) {
-      expect(words).toContain(factor);
-    }
-    expect(words).toContain('done actions alone earn nothing');
+    expect(words).toContain('root cause written 30 + problem statement 15 + recommendations 10 + actions tracked 10 + verified effective 10 + unit or asset named 10 + linked investigation 5 + helpful votes 10');
+    expect(words).toContain('Helpful votes = helpful ÷ all votes × 10');
+    expect(words).toContain('done actions alone earn no “verified effective” points');
     expect(words).toContain('30 + 15 + 10 + 10 + 0 + 10 + 5 + 10 = 90');
   });
 

@@ -16,8 +16,12 @@ import { assetText, badActorEventsHref, badActorStartRca, firedText, rcaStateOfT
 /** Where an open recommendation is settled: RCA analysis › Recommended (Ask 21-2). */
 const RECOMMENDED_HREF = '/rca?tab=recommended';
 
-/** The row's name in the plain table text (the whole row opens, no link look); the link is the keyboard path. */
+/**
+ * The row's name in the plain table text (the whole row opens, no link look); the link is the keyboard path. Cut to its
+ * column with an ellipsis, the full name on hover (owner 16 Dec 2026: no wrapping, no scroller).
+ */
 const NAME_LINK_CLASS = 'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const CUT_CLASS = 'block max-w-[10rem] truncate';
 
 /** The asset's unplanned stops of the review window: what the whole row opens (rulings S8, 21.7). */
 const assetStopsTitle = (item: BadActorItemView) => `${assetText(item)}: open its unplanned stops of the review window`;
@@ -25,12 +29,42 @@ const assetStopsTitle = (item: BadActorItemView) => `${assetText(item)}: open it
 /**
  * The asset's name, the row's keyboard path to its unplanned stops of the review window (the whole row opens them).
  * One value per cell (owner 14 Dec 2026): the code has its own column; the code stands in only when there is no name.
+ * `cut`: the wide table's cell, one line with an ellipsis (the full name is in its title).
  */
-export function AssetLink({ item, report }: { item: BadActorItemView; report: BadActorReportView }) {
+export function AssetLink({ item, report, cut = false }: { item: BadActorItemView; report: BadActorReportView; cut?: boolean }) {
   return (
-    <Link to={badActorEventsHref(item, report)} className={NAME_LINK_CLASS} data-testid="bad-actor-asset" data-key={item.key} aria-label={assetStopsTitle(item)} title={assetStopsTitle(item)}>
+    <Link to={badActorEventsHref(item, report)} className={cut ? `${CUT_CLASS} ${NAME_LINK_CLASS}` : NAME_LINK_CLASS} data-testid="bad-actor-asset" data-key={item.key} aria-label={assetStopsTitle(item)} title={assetStopsTitle(item)}>
       {item.assetName ?? item.assetCode ?? 'Unknown asset'}
     </Link>
+  );
+}
+
+/** The asset's code, cut to its column with the full code on hover (owner 16 Dec 2026); "—" when it has none. */
+export function CodeCell({ code }: { code: string | null }) {
+  if (!code) return '—';
+  return (
+    <span className="block max-w-[7rem] truncate" title={code}>
+      {code}
+    </span>
+  );
+}
+
+/** The failure mode's name, cut to its column with the full name on hover (owner 16 Dec 2026). */
+export function ModeCell({ name }: { name: string }) {
+  return (
+    <span className="block max-w-[7rem] truncate" title={name}>
+      {name}
+    </span>
+  );
+}
+
+/** "—" in the wide table with "No approved value" on its hover and for screen readers (owner 16 Dec 2026: the table fits). */
+function NoValue() {
+  return (
+    <span className="text-muted-foreground" title="No approved value">
+      <span aria-hidden>—</span>
+      <span className="sr-only">No approved value</span>
+    </span>
   );
 }
 
@@ -40,7 +74,7 @@ export function AssetLink({ item, report }: { item: BadActorItemView; report: Ba
  */
 export function ValueCell({ item, withCurrency = false }: { item: BadActorItemView; withCurrency?: boolean }) {
   const { value } = item;
-  if (!value) return <span className="text-muted-foreground">No approved value</span>;
+  if (!value) return withCurrency ? <span className="text-muted-foreground">No approved value</span> : <NoValue />;
   return (
     <span data-testid="bad-actor-value" data-status={value.status}>
       {value.amount === null ? (
@@ -90,8 +124,11 @@ export function InvestigationCell({ item }: { item: BadActorItemView }) {
   return <EventRcaChip rcaState={state} caseId={item.trigger.rcaId} recommendedHref={RECOMMENDED_HREF} />;
 }
 
-/** "Start investigation" as a grey row button while none is linked, for investigation writers (`/rca/new`, same params as before). */
-export function StartCell({ item }: { item: BadActorItemView }) {
+/**
+ * "Investigate" as a grey row button while none is linked, for investigation writers (`/rca/new`, same params as before);
+ * its name stays "Start investigation for …" (`stacked`: the phone line keeps the full words).
+ */
+export function StartCell({ item, stacked = false }: { item: BadActorItemView; stacked?: boolean }) {
   if (item.trigger.rcaId) return null;
-  return <StartRcaLink size="xs" context={badActorStartRca(item)} label={`Start investigation for ${assetText(item)}`} />;
+  return <StartRcaLink size="xs" context={badActorStartRca(item)} label={`Start investigation for ${assetText(item)}`} text={stacked ? undefined : 'Investigate'} />;
 }

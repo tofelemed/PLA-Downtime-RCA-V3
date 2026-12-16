@@ -11,6 +11,8 @@ export interface StartRcaLinkProps {
   flat?: boolean;
   /** opt-in: the button's size by its place (`xs` = a table-row button, owner 14 Dec 2026); default `sm` as before */
   size?: ButtonProps['size'];
+  /** opt-in: the visible text of the button (e.g. "Investigate" in a table that must fit its card); `label` stays the name */
+  text?: string;
 }
 
 /**
@@ -18,7 +20,7 @@ export interface StartRcaLinkProps {
  * event, Pareto reason or bad actor. Shown only to RCA writers; the click does not reach a surrounding
  * clickable row.
  */
-export function StartRcaLink({ context, label = 'Start investigation', flat = false, size = 'sm' }: StartRcaLinkProps) {
+export function StartRcaLink({ context, label = 'Start investigation', flat = false, size = 'sm', text = 'Start investigation' }: StartRcaLinkProps) {
   const { canWriteRca } = useCapabilities();
   if (!canWriteRca) return null;
   if (flat) {
@@ -31,7 +33,7 @@ export function StartRcaLink({ context, label = 'Start investigation', flat = fa
   return (
     <Button asChild variant="secondary" size={size}>
       <Link to={startRcaHref(context)} aria-label={label} data-testid="start-rca" onClick={(e) => e.stopPropagation()}>
-        Start investigation
+        {text}
       </Link>
     </Button>
   );

@@ -3,9 +3,10 @@ import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { CutText } from '../components/cut-text';
 import { NOT_VERIFIABLE } from '../components/outcome-realized';
-import { CountParts } from './portfolio-cells';
-import { NO_COUNTS, realizedState, verdictParts } from './portfolio-model';
+import { CompactCounts } from './portfolio-cells';
+import { realizedState, verdictParts } from './portfolio-model';
 import { RealizedLine } from './realized-text';
 
 interface MoneyCellProps {
@@ -13,6 +14,18 @@ interface MoneyCellProps {
   currency: string;
   /** the phone line names the currency; the table's heading carries it (ruling S7) */
   withCurrency?: boolean;
+  /** the wide table: "No approved loss" reads "—" with the words on its hover and for screen readers (owner 16 Dec 2026) */
+  compact?: boolean;
+}
+
+/** An absent figure as "—", its words on hover and for screen readers. */
+function Absent({ words }: { words: string }) {
+  return (
+    <span className="text-muted-foreground" title={words}>
+      <span aria-hidden>—</span>
+      <span className="sr-only">{words}</span>
+    </span>
+  );
 }
 
 /** An amount bare under the heading's currency, or with it on a phone line. */
@@ -22,9 +35,9 @@ function Amount({ amount, currency, withCurrency }: { amount: string; currency: 
 }
 
 /** The approved loss in US dollars as reported (ruling 23.10); absent, unreported or unvalued said in words, never 0. */
-export function ApprovedLossCell({ row, currency, withCurrency }: MoneyCellProps) {
+export function ApprovedLossCell({ row, currency, withCurrency, compact = false }: MoneyCellProps) {
   const value = row.approvedLoss.values?.find((v) => v.currency === currency);
-  if (row.approvedLoss.lines === 0) return <span className="text-muted-foreground">No approved loss</span>;
+  if (row.approvedLoss.lines === 0) return compact ? <Absent words="No approved loss" /> : <span className="text-muted-foreground">No approved loss</span>;
   if (!value) return <span className="text-muted-foreground">Not reported in {currency}</span>;
   if (value.amount === null) return <span className="text-muted-foreground">Not valued</span>;
   return (
@@ -47,15 +60,13 @@ export function ClaimedCell({ row, currency, withCurrency }: MoneyCellProps) {
   );
 }
 
-/** The verdicts of the row's actions in the app's words (ruling 23.7), only the non-zero counts; "None" when all are zero (F2). */
+/**
+ * The verdicts of the row's actions in the app's words (ruling 23.7), one value (owner 16 Dec 2026): the one non-zero
+ * count ("2 Not verified yet"), else "Mixed" with the counts on its hover; "None" when all are zero (F2).
+ */
 export function VerdictsCell({ row }: { row: RcaPortfolioRowView }) {
   const { number } = useNumberFormat();
-  const parts = verdictParts(row.effectiveness, number);
-  return (
-    <span className={parts.length === 0 ? 'text-muted-foreground' : undefined} data-testid="portfolio-verdicts">
-      {parts.length === 0 ? NO_COUNTS : <CountParts parts={parts} />}
-    </span>
-  );
+  return <CompactCounts parts={verdictParts(row.effectiveness, number)} widthClass="max-w-[9rem]" testId="portfolio-verdicts" />;
 }
 
 /** Why the row shows no realised figure yet (owner P03 D14), on its hover. */
@@ -87,10 +98,13 @@ export function RealizedCell({ row }: { row: RcaPortfolioRowView }) {
     );
   }
   if (state === 'not_evaluated') return <span className="text-muted-foreground">Not evaluated</span>;
+  const leftOut = leftOutReason(row.effectiveness.insufficientEvidence, number);
   return (
-    <span className="inline-flex flex-col items-end" data-testid="portfolio-realized" title={leftOutReason(row.effectiveness.insufficientEvidence, number)}>
+    <span className="inline-flex flex-col items-end" data-testid="portfolio-realized" title={leftOut}>
       {row.realized.map((entry) => (
-        <RealizedLine key={entry.metric} entry={entry} />
+        <CutText key={entry.metric} widthClass="max-w-[9rem]" titleNote={leftOut}>
+          <RealizedLine entry={entry} />
+        </CutText>
       ))}
     </span>
   );

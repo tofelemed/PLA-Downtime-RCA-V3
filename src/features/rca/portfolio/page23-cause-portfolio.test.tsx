@@ -158,7 +158,7 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
     fireEvent.click(helps[0]);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByTestId('portfolio-note').textContent).toBe(NOTE);
-    for (const words of ['count the actions', '“fewer” or “less” means better than the baseline, “more” means worse', 'carries neither the window, the unit nor the cause kind', 'Not verifiable yet', 'Value basis: Contribution margin']) {
+    for (const words of ['Realized difference = observed − expected', 'Not verified yet = an action not cancelled', 'Not verifiable yet', 'Value basis: Contribution margin']) {
       expect(dialog).toHaveTextContent(words);
     }
     for (const gone of ['Where the rows lead', 'Recurring causes ranks', 'When figures are missing']) expect(dialog).not.toHaveTextContent(gone);
@@ -166,8 +166,9 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
 
   it('columns: one value per cell, code and name apart, the unit of money in the headings', async () => {
     await loaded();
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
-      '#', 'Code', 'Cause', 'Investigations', 'By status', 'Newest', 'Approved loss (USD)', 'Actions', 'Overdue', 'Effectiveness', 'Claimed avoided (USD)', 'Realized difference',
+    // long headings sit on two lines (owner 16 Dec 2026): their one-line name is the accessible name; the newest investigations moved to the drill
+    expect(screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-label') ?? th.textContent)).toEqual([
+      '#', 'Code', 'Cause', 'Investigations', 'Status', 'Approved loss (USD)', 'Actions', 'Overdue', 'Effectiveness', 'Claimed avoided (USD)', 'Realized difference',
     ]);
     const first = bodyRows()[0];
     const cells = within(first).getAllByRole('cell');
@@ -181,17 +182,21 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
     expect(within(bodyRows()[1]).getByTestId('portfolio-retired')).toHaveAttribute('data-tone', 'neutral');
   });
 
-  it('the whole row opens the code’s investigations; the name is the keyboard path; each status count opens that status', async () => {
+  it('the whole row opens the code’s investigations; the name is the keyboard path; the status is one value with its breakdown on hover', async () => {
     await loaded();
     const drill = screen.getAllByTestId('portfolio-drill')[0];
     expect(drill).toHaveAttribute('href', '/rca?causeCodeId=b');
     expect(drill).toHaveAttribute('data-code', 'RC-b');
-    expect(within(bodyRows()[0]).getByRole('link', { name: '1 Closed' })).toHaveAttribute('href', '/rca?causeCodeId=b&status=Closed');
+    expect(drill).toHaveAttribute('title', 'Cause b: open its investigations');
+    const status = within(bodyRows()[0]).getByTestId('portfolio-statuses');
+    expect(status).toHaveTextContent(/^Mixed/);
+    expect(status).toHaveAttribute('title', '1 Closed · 1 Monitoring');
+    expect(within(bodyRows()[0]).queryByRole('link', { name: '1 Closed' })).toBeNull();
     fireEvent.click(within(bodyRows()[0]).getAllByRole('cell')[3]);
     expect(await screen.findByTestId('rca-list')).toHaveTextContent('?causeCodeId=b');
   });
 
-  it('the no-code row names what is missing, says on hover why it opens nothing, and its counts are plain', async () => {
+  it('the no-code row names what is missing and opens its newest investigations in a dialog (no list can filter for it)', async () => {
     await loaded();
     await showMore();
     const last = bodyRows()[2];
@@ -201,6 +206,9 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
     expect(within(last).queryByRole('link', { name: '1 Draft' })).toBeNull();
     fireEvent.click(within(last).getAllByRole('cell')[3]);
     expect(screen.queryByTestId('rca-list')).toBeNull();
+    const dialog = await screen.findByTestId('portfolio-sample-dialog');
+    expect(dialog).toHaveTextContent('No root-cause code');
+    expect(within(dialog).getAllByTestId('portfolio-case-link').length).toBeGreaterThan(0);
   });
 
   it('with Direct causes the no-code row reads "No direct-cause code"', async () => {
@@ -209,19 +217,16 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
     expect(bodyRows()[2]).toHaveTextContent('No direct-cause code');
   });
 
-  it('newest investigations: a closed disclosure (opening it leaves the row alone) with the case, its actions and its loss lines', async () => {
+  it('newest investigations: no disclosure in the cells; the no-code row’s dialog holds the case, its actions and its loss lines', async () => {
     await loaded();
-    const details = within(bodyRows()[0]).getByTestId('portfolio-sample') as HTMLDetailsElement;
-    expect(details.open).toBe(false);
-    const summary = within(details).getByText('Show 1');
-    expect(summary.tagName).toBe('SUMMARY');
-    expect(summary).toHaveAttribute('aria-label', 'Newest investigations');
-    fireEvent.click(summary);
-    expect(screen.queryByTestId('rca-list')).toBeNull();
-    details.open = true;
-    expect(within(details).getByTestId('portfolio-case-link')).toHaveTextContent('Trip b');
-    expect(within(details).getByRole('link', { name: 'Actions of Trip b' })).toHaveAttribute('href', '/rca/case-b/actions');
-    expect(within(details).getByRole('link', { name: 'Loss lines and events of Trip b' })).toHaveAttribute('href', '/rca/case-b/links');
+    expect(within(bodyRows()[0]).queryByTestId('portfolio-sample')).toBeNull();
+    await showMore();
+    fireEvent.click(within(bodyRows()[2]).getByTestId('portfolio-no-code'));
+    const dialog = await screen.findByTestId('portfolio-sample-dialog');
+    const link = within(dialog).getAllByTestId('portfolio-case-link')[0];
+    const title = link.textContent ?? '';
+    expect(within(dialog).getByRole('link', { name: `Actions of ${title}` })).toHaveAttribute('href', expect.stringMatching(/\/actions$/));
+    expect(within(dialog).getByRole('link', { name: `Loss lines and events of ${title}` })).toHaveAttribute('href', expect.stringMatching(/\/links$/));
   });
 });
 
@@ -250,8 +255,10 @@ describe('page 23: actions, verdicts, claims, realised (rulings 23.6–23.10, ow
   it('effectiveness (F2): the app’s verdict words, only the non-zero counts; all zero reads "None"', async () => {
     await loaded();
     const [first, second] = screen.getAllByTestId('portfolio-verdicts');
-    expect(first.textContent).toBe('1 Effective · 2 Not verified yet');
-    expect(second.textContent).toBe('1 Not effective · 1 Not enough evidence yet');
+    // one value per cell (owner 16 Dec 2026): several kinds read "Mixed", the counts on hover and for screen readers
+    expect(first).toHaveAttribute('title', '1 Effective · 2 Not verified yet');
+    expect(first.textContent).toBe('Mixed: 1 Effective · 2 Not verified yet');
+    expect(second).toHaveAttribute('title', '1 Not effective · 1 Not enough evidence yet');
     expect(screen.getAllByTestId('portfolio-verdicts').map((cell) => cell.textContent).join(' ')).not.toMatch(/insufficient evidence|pending|\b0 /);
     await showMore();
     expect(screen.getAllByTestId('portfolio-verdicts')[2].textContent).toBe('None');

@@ -17,7 +17,7 @@ vi.mock('@/features/rca/model/case-export', async (importOriginal) => ({
 
 const { RcaKnowledgePage } = await import('./rca-knowledge-page');
 
-const ENTRIES_TEXT = 'An entry is written, unpublished, when an investigation of this plant closes';
+const ENTRIES_TEXT = 'Written, unpublished, from the investigation’s own record when an investigation of this plant closes';
 const SHARED_TEXT = 'Published entries a manager approver of another plant of your organization shared';
 const NO_ENTRY_YET = 'No knowledge entry yet: entries are written when an investigation closes.';
 const NO_MATCH = 'No entry matches these filters.';

@@ -36,18 +36,17 @@ describe('page 21: the "?" of Bad actors, trimmed to the ranking rule (owner 14 
     expect(content.sections.map((section) => section.heading)).toEqual(['How assets are ranked', 'Bad-actor trigger', 'Data basis']);
   });
 
-  it('the ranking rule: the measures, approved periods only, incidents counted once, the top N without a total, why the drill can differ', () => {
+  it('the ranking rule in a few lines: the measure, the top N without a total, the quantity unit, incidents counted once', () => {
     const rank = part('How assets are ranked');
     expect(rank).toContain('the top 5 only, so no total');
-    expect(rank).toContain('Approved lost quantity (t, the unit with the most approved loss)');
-    expect(rank).toContain('Periods not approved, or that no approved plan or declared target covers, add nothing');
+    expect(rank).toContain('Quantity in t, the unit with the most approved loss');
     expect(rank).toContain('a repeat incident once');
-    expect(rank).toContain('overlapping the window (no work orders), so their count can differ from Incidents');
+    expect(help().sections[0].lines).toHaveLength(2);
   });
 
   it('the trigger rule: the critical-asset factor, and a firing and today’s figure are two facts', () => {
     const trigger = part('Bad-actor trigger');
-    expect(trigger).toContain('multiplied by the critical-asset factor for a critical asset');
+    expect(trigger).toContain('the RCA policy limit × the critical-asset factor (critical assets only)');
     expect(trigger).toContain('so after a firing it can read below the limit');
     expect(trigger).not.toContain('halved');
   });

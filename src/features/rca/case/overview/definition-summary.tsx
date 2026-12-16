@@ -26,7 +26,7 @@ export function DefinitionSummary() {
     </>
   );
   return (
-    <CaseCard title="Definition" help={definitionHelp('overview')} actions={actions}>
+    <CaseCard title="Definition" help={definitionHelp()} actions={actions}>
       <CaseFacts testId="definition-summary">
         <CaseFact label="Consequence class">{rca.consequenceClass ? labelOf(RCA_CONSEQUENCE_LABELS, rca.consequenceClass) : null}</CaseFact>
         <CaseFact label="Problem statement">{rca.description}</CaseFact>

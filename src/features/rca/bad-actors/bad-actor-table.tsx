@@ -17,7 +17,8 @@ export interface BadActorTableProps {
 /**
  * The server's ranked items as they come (rank order is the server's); nothing is summed or re-sorted. The shared table
  * (owner 14 Dec 2026): the whole row opens the asset's unplanned stops of the review window, the asset's name being the
- * keyboard path; from 640 px a table that scrolls inside its own box, below it one stacked cell per row (ruling 21.13).
+ * keyboard path; from 640 px a table that fits its card from 1366 px (owner 16 Dec 2026), below 640 px one stacked cell
+ * per row (ruling 21.13).
  */
 export function BadActorTable({ report, withMoney = true }: BadActorTableProps) {
   const { number } = useNumberFormat();
@@ -30,7 +31,6 @@ export function BadActorTable({ report, withMoney = true }: BadActorTableProps) 
     <DataTable
       caption="Bad actors"
       columns={wide ? wideColumns(context) : stackedColumns(context)}
-      scrollable
       rows={report.items}
       getRowKey={(item) => item.key}
       empty={{ text: 'No approved loss or stops in this window.' }}

@@ -126,9 +126,8 @@ describe('item 2.1 cause portfolio', () => {
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
     expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3 fewer recurrences than expected · 1 investigation');
     expect(within(first).getByText('1 overdue')).toBeInTheDocument();
-    const details = within(first).getByTestId('portfolio-sample') as HTMLDetailsElement;
-    details.open = true;
-    expect(within(details).getByRole('link', { name: 'Loss lines and events of Trip b' })).toHaveAttribute('href', '/rca/case-b/links');
+    // the newest investigations are on the drill, not in a cell (owner 16 Dec 2026)
+    expect(within(first).queryByTestId('portfolio-sample')).toBeNull();
     // never a client total of the three figures (1,500.50 + 900 = 2,400.50)
     expect(screen.queryByText(/2,400/)).toBeNull();
     fireEvent.click(screen.getByTestId('portfolio-more'));

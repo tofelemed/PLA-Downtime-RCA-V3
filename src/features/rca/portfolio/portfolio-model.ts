@@ -57,6 +57,9 @@ export function statusCasesHref(causeCodeId: string, status: string): string {
 /** What a cell of counts reads when every count is zero (screenshot check F2). */
 export const NO_COUNTS = 'None';
 
+/** What a cell of counts reads when its counts are of several kinds; the breakdown is on its hover (owner 16 Dec 2026). */
+export const MIXED = 'Mixed';
+
 /** The non-zero parts only, "<count> <word>": a zero says nothing a missing part would not (screenshot check F2). */
 function nonZeroParts(parts: ReadonlyArray<readonly [number, string]>, number: (value: number) => string): string[] {
   return parts.filter(([count]) => count !== 0).map(([count, word]) => `${number(count)} ${word}`);

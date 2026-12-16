@@ -6,8 +6,8 @@ export const OPERATIONS_INFO =
   'Maintenance operations from the CMMS, linked to the stops they repaired. Diagnosis, repair and functional test count as active repair; other operations do not.';
 
 /**
- * The one "?" of the Operations card (owner 14–15 Dec 2026: the rule and the data basis only): what counts as active
- * repair and the row order, the formula of mean active repair time, and how an operation finds its stop.
+ * The one "?" of the Operations card (owner 14–16 Dec 2026: the rule and the data basis only, a few short lines): what
+ * counts as active repair and the row order, the formula of mean active repair time, and how an operation finds its stop.
  */
 export function operationsHelp(): CardHelpContent {
   return {
@@ -15,19 +15,12 @@ export function operationsHelp(): CardHelpContent {
     title: 'About work-order operations',
     sections: [
       {
-        heading: 'What counts',
-        text: `${OPERATIONS_INFO} Start and end are the operation’s actual times, never the work order’s creation or closure; waiting (parts, permit, crew) is taken out. Rows run oldest first.`,
-      },
-      {
-        heading: 'Mean active repair time (MTTR)',
+        heading: 'Rules',
         lines: [
-          'Per stop: its diagnosis, repair and test operations, overlapping time counted once, minus waiting. A stop with none of them gives no active repair time.',
-          'Mean time to restore production comes from the stop itself, not from these operations; the two are never used one for the other.',
+          'Active repair = diagnosis, repair and functional test operations, at their actual start and end, waiting (parts, permit, crew) taken out. Rows oldest first.',
+          'Mean active repair time (MTTR) per stop = its active repair time, overlaps counted once; never the stop’s own time to restore production.',
+          'An operation naming no stop goes to the stop of its asset running at the operation start; “Not linked” when there is none.',
         ],
-      },
-      {
-        heading: 'Stop',
-        text: 'An operation that names no stop is linked to the stop of its asset running at the operation start; “Not linked” when there is none.',
       },
     ],
   };

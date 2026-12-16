@@ -23,14 +23,14 @@ describe('page 22: the help of Top recurring causes (rulings 22.5–22.8, 22.10,
     expect(help.sections.map((section) => section.heading)).toEqual(['How causes are ranked', 'Data basis']);
   });
 
-  it('the old ⓘ sentence word for word first; the scope, the counting, the approved-loss ranking, the drill’s scope', () => {
+  it('the old ⓘ sentence word for word first; the scope, the counting, the approved-loss ranking (owner 16 Dec 2026: a few lines)', () => {
     const [ranking] = causeReportHelp(MONEY).sections.map(wordsOf);
     expect(ranking.startsWith('Investigations of your units naming each code of the cause library; the top 20 by number of investigations.')).toBe(true);
-    expect(ranking).toContain('Every investigation to date counts, whatever its status');
+    expect(ranking).toContain('Every investigation to date, whatever its status');
     expect(ranking).toContain('rows are never added');
-    expect(ranking).toContain('orders the 20 codes named most often by their approved loss');
+    expect(ranking).toContain('orders the 20 codes named most by their approved loss');
     expect(ranking).toContain('are not ranked');
-    expect(ranking).toContain('carries neither the unit nor the cause kind');
+    expect(ranking).not.toContain('carries neither the unit nor the cause kind');
   });
 
   it('data basis with money: the value basis and the basis sentence as sent', () => {

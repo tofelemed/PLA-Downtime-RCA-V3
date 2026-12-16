@@ -1,43 +1,58 @@
-import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { RcaPortfolioRowView } from '@/api/v2/types/rca-portfolio';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { caseHref } from './portfolio-model';
 
 const LINK = 'text-primary underline-offset-2 hover:underline';
 
-/** Opening the disclosure is not a click on the row (the row opens the code's investigations). */
-const keepInCell = (event: MouseEvent) => event.stopPropagation();
+/** The newest investigations of a row (up to five): each its title (opens it), "Actions" and "Loss lines" with today's accessible names. */
+export function CaseSample({ row }: { row: RcaPortfolioRowView }) {
+  return (
+    <ul className="space-y-2" data-testid="portfolio-sample">
+      {row.cases.sample.map((c) => (
+        <li key={c.id} className="flex flex-wrap gap-x-3 gap-y-0.5">
+          <Link to={caseHref(c.id)} className={LINK} data-testid="portfolio-case-link">
+            {c.title}
+            <ExitGlyph className="h-3 w-3" />
+          </Link>
+          <Link to={caseHref(c.id, 'actions')} className={LINK} aria-label={`Actions of ${c.title}`}>
+            Actions
+          </Link>
+          <Link to={caseHref(c.id, 'links')} className={LINK} aria-label={`Loss lines and events of ${c.title}`}>
+            Loss lines
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export interface CaseSampleDialogProps {
+  /** the no-code row whose newest investigations are shown; null = closed */
+  row: RcaPortfolioRowView | null;
+  /** the row's name, "No root-cause code" */
+  title: string;
+  onClose: () => void;
+}
 
 /**
- * The row's newest investigations (up to five) behind a closed disclosure "Show n" (ruling 23.4): each its title (opens
- * it), "Actions" and "Loss lines" with today's accessible names. Nothing removed; the cell is one line until opened.
+ * The drill of the no-code row (ruling 23.5; owner 16 Dec 2026: no disclosure inside a cell): the investigation list
+ * cannot filter for "no code", so the row opens its newest investigations here, with the same links the cell held.
  */
-export function CaseSample({ row }: { row: RcaPortfolioRowView }) {
+export function CaseSampleDialog({ row, title, onClose }: CaseSampleDialogProps) {
   const { number } = useNumberFormat();
-  if (row.cases.sample.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
-    <details className="text-xs" data-testid="portfolio-sample">
-      <summary className="cursor-pointer whitespace-nowrap text-muted-foreground" onClick={keepInCell} aria-label="Newest investigations">
-        Show {number(row.cases.sample.length)}
-      </summary>
-      <ul className="mt-1 space-y-1">
-        {row.cases.sample.map((c) => (
-          <li key={c.id} className="flex flex-wrap gap-x-2 gap-y-0.5">
-            <Link to={caseHref(c.id)} className={LINK} data-testid="portfolio-case-link">
-              {c.title}
-              <ExitGlyph className="h-3 w-3" />
-            </Link>
-            <Link to={caseHref(c.id, 'actions')} className={LINK} aria-label={`Actions of ${c.title}`}>
-              Actions
-            </Link>
-            <Link to={caseHref(c.id, 'links')} className={LINK} aria-label={`Loss lines and events of ${c.title}`}>
-              Loss lines
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </details>
+    <DialogShell
+      open={row !== null}
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      title={title}
+      subtitle={row ? `Newest ${number(row.cases.sample.length)} of ${plural(row.cases.total, 'investigation', 'investigations')}` : undefined}
+      testId="portfolio-sample-dialog"
+    >
+      {row && <CaseSample row={row} />}
+    </DialogShell>
   );
 }

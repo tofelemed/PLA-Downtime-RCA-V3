@@ -6,14 +6,9 @@ import { basisSentence, valueBasisLabel } from '@/features/ux-kit/labels/value-b
 /** The card's former ⓘ sentence, word for word (ruling 22.12). */
 const NOTE = 'Investigations of your units naming each code of the cause library; the top 20 by number of investigations.';
 
-const SCOPE_LINE = 'Every investigation to date counts, whatever its status, for the header unit and the chosen cause kind.';
-const COUNT_LINE = 'An investigation naming several codes counts in each of their rows, so rows are never added and there is no total; naming a code in two causes, it counts once in Investigations and twice in Causes recorded.';
-const LOSS_LINES = [
-  'Approved loss: the events and loss lines linked to those investigations, approved revisions only, the same figure as each investigation’s outcome.',
-  '“Approved loss” orders the 20 codes named most often by their approved loss in US dollars, not valued last; a code outside those 20 is not listed, however large its loss.',
-];
-const NO_CODE_LINE = 'Investigations naming no code of the library are not ranked.';
-const DRILL_LINE = 'A row or bar opens RCA analysis filtered by the code; it carries neither the unit nor the cause kind, so it can list more investigations than the row counts.';
+const SCOPE_LINE = 'Every investigation to date, whatever its status, for the header unit and the chosen cause kind; investigations naming no library code are not ranked.';
+const COUNT_LINE = 'An investigation counts in the row of each code it names, so rows are never added; a code named in two causes counts once in Investigations, twice in Causes recorded.';
+const LOSS_LINES = ['“Approved loss” orders the 20 codes named most by their approved loss in US dollars (approved revisions only), not valued last.'];
 
 export interface CauseReportHelpInput {
   view: RcaCauseReportView['view'];
@@ -27,7 +22,7 @@ function rankingOf({ withMoney }: CauseReportHelpInput): HelpSection {
   return {
     heading: 'How causes are ranked',
     text: createElement('span', { 'data-testid': 'cause-report-note' }, NOTE),
-    lines: [SCOPE_LINE, COUNT_LINE, ...(withMoney ? LOSS_LINES : []), NO_CODE_LINE, DRILL_LINE],
+    lines: [SCOPE_LINE, COUNT_LINE, ...(withMoney ? LOSS_LINES : [])],
   };
 }
 

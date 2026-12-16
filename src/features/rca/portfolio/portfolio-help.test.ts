@@ -24,30 +24,26 @@ describe('page 23: the one "?" of the cause portfolio (owner 14 Dec 2026: rankin
     const help = portfolioHelp(INPUT);
     expect(help.title).toBe('About the cause portfolio');
     expect(help.eyebrow).toBe('Reliability');
-    expect(help.sections.map((section) => section.heading)).toEqual(['How rows are built', 'How the figures fit together', 'Data basis']);
+    expect(help.sections.map((section) => section.heading)).toEqual(['How rows are built', 'Formulas', 'Data basis']);
   });
 
-  it('how rows are built: the grouping by the chosen kind, the order, no total and what a row opens', () => {
+  it('how rows are built: the grouping by the chosen kind, the order, the no-code row and no total (owner 16 Dec 2026: a few lines)', () => {
     const rows = wordsOf(portfolioHelp(INPUT).sections[0]);
-    expect(rows).toContain('grouped by the cause code of their root causes, most investigations first');
-    expect(rows).toContain('“No root-cause code” row');
-    expect(rows).toContain('rows are never added and there is no total');
-    expect(rows).toContain('carries neither the window, the unit nor the cause kind');
+    expect(rows).toContain('by the cause code of their root causes, most investigations first');
+    expect(rows).toContain('“No root-cause code”');
+    expect(rows).toContain('rows are never added');
     expect(wordsOf(portfolioHelp({ ...INPUT, kind: 'direct' }).sections[0])).toContain('No direct-cause code');
   });
 
-  it('the note first in How the figures fit together, unchanged; the realised difference, its sign and the D14 rule', () => {
+  it('the note first in Formulas, unchanged; the realised difference with the D14 rule; the counts', () => {
     const fit = portfolioHelp(INPUT).sections[1];
     expect(wordsOf(fit.lines?.[0])).toBe(NOTE);
     const fitWords = wordsOf(fit);
-    expect(fitWords).toContain('Actions and Effectiveness count the actions of those investigations');
-    expect(fitWords).toContain('what the baseline expected against what was observed, summed over each investigation’s latest evaluated action');
-    expect(fitWords).toContain('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
-    expect(fitWords).toContain('“fewer” or “less” means better than the baseline, “more” means worse');
-    expect(fitWords).toContain('It is a difference, not a rate per investigation');
-    expect(fitWords).toContain('Actions reading “Not enough evidence yet” are left out of the realized figure; “Not verifiable yet” when no verified figure is left');
+    expect(fitWords).toContain('Realized difference = observed − expected (the baseline scaled to the verification window by run hours)');
+    expect(fitWords).toContain('summed over each investigation’s latest evaluated action');
+    expect(fitWords).toContain('actions reading “Not enough evidence yet” are left out (“Not verifiable yet” when none is left)');
+    expect(fitWords).toContain('Not verified yet = an action not cancelled and without a verdict');
     expect(fitWords).toContain('Claims in another currency are counted, never converted.');
-    expect(fitWords).not.toContain('a minus means more');
   });
 
   it('data basis: the window opened, the value basis and the basis sentence', () => {

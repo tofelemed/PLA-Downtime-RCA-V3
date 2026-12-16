@@ -178,7 +178,7 @@ describe('page 22: card, columns, bars, drill (owner 14–15 Dec 2026; rulings 2
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'About recurring causes' })).toBeInTheDocument();
     expect(within(dialog).getByTestId('cause-report-note')).toHaveTextContent('Investigations of your units naming each code of the cause library; the top 20 by number of investigations.');
-    for (const words of ['Every investigation to date counts', 'rows are never added', 'orders the 20 codes named most often', 'not ranked', 'carries neither the unit nor the cause kind', 'Value basis: Contribution margin']) expect(dialog).toHaveTextContent(words);
+    for (const words of ['Every investigation to date', 'rows are never added', 'orders the 20 codes named most', 'not ranked', 'Value basis: Contribution margin']) expect(dialog).toHaveTextContent(words);
     expect(within(dialog).getByTestId('cause-report-basis')).toHaveTextContent('Approved plan lines of the latest approved revision of each period.');
   });
 
