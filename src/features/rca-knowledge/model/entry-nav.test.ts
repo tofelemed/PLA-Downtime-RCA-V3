@@ -4,8 +4,9 @@ import { backHref, entryLink, listFiltersOf, neighbourQuery } from './entry-nav'
 const ENTRY = { createdAt: '2026-10-18T05:30:00.000Z' };
 
 describe('page 25: moving between entries through the list the entry was opened from', () => {
-  it('listFiltersOf reads the list filters of the search the row carried; unknown keys and "all" are dropped', () => {
-    expect(listFiltersOf('?published=unpublished&q=gear&unitId=u1')).toEqual({ published: false, q: 'gear', unitId: 'u1' });
+  it('listFiltersOf reads the list filters of the search the row carried; unknown keys, the unit and "all" are dropped', () => {
+    // the unit comes from the header, never from the address (P03 D3)
+    expect(listFiltersOf('?published=unpublished&q=gear&unitId=u1')).toEqual({ published: false, q: 'gear' });
     expect(listFiltersOf('?view=shared&unitId=all&cursor=abc&assetId=a1')).toEqual({ assetId: 'a1' });
     expect(listFiltersOf(undefined)).toEqual({});
   });

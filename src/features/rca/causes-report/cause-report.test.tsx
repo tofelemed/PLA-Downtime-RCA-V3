@@ -43,6 +43,7 @@ describe('item 1.1 recurring-cause ranking', () => {
 
   beforeEach(() => {
     actAs('SuperAdmin', 'u-1');
+    vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
     urls = [];
     report = REPORT;
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
