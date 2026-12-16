@@ -4,23 +4,21 @@ import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 import { basisSentence, valueBasisLabel } from '@/features/ux-kit/labels/value-basis';
 import { toDigits, type DigitSystem } from '@/lib/dates';
 
-/** How the ranking is built (the rule, trimmed: owner 14 Dec 2026 "? only for a formula or a hard rule"). */
+/** How the ranking is built: the rule in a few lines (owner 16 Dec 2026: "?" only for a formula, a ranking rule or the data basis). */
 function rankingOf(report: BadActorReportView): HelpSection {
-  const unit = report.uom ? ` (${report.uom}, the unit with the most approved loss)` : '';
+  const unit = report.uom ? ` Quantity in ${report.uom}, the unit with the most approved loss.` : '';
   return {
     heading: 'How assets are ranked',
     lines: [
-      `Largest first by the chosen measure over the window; the top ${report.limit} only, so no total.`,
-      `Approved lost quantity${unit} and value: approved loss lines of approved periods starting in the window, attributed to the asset (and failure mode) of their cause event. Periods not approved, or that no approved plan or declared target covers, add nothing.`,
-      'Incidents: unplanned stops and failure work orders starting in the window, a repeat incident once. Unplanned downtime: each unplanned stop’s own time in the window.',
-      'A row opens the asset’s unplanned stops overlapping the window (no work orders), so their count can differ from Incidents.',
+      `Largest first by the chosen measure over the window; the top ${report.limit} only, so no total.${unit}`,
+      'Incidents = unplanned stops + failure work orders starting in the window, a repeat incident once. Unplanned downtime = each unplanned stop’s time inside the window.',
     ],
   };
 }
 
 const TRIGGER: HelpSection = {
   heading: 'Bad-actor trigger',
-  text: 'Fires when the asset’s cumulative same-mode unplanned downtime reaches the RCA policy’s limit (multiplied by the critical-asset factor for a critical asset). The figure on hover is today’s; the rule counted its own window back from the stop it fired on, so after a firing it can read below the limit.',
+  text: 'Fires when the asset’s same-mode unplanned downtime reaches the RCA policy limit × the critical-asset factor (critical assets only). The figure on hover is today’s, so after a firing it can read below the limit.',
 };
 
 /** Where the value view comes from (ruling 21.10, pla-sme M4). */

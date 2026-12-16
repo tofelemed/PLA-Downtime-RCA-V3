@@ -126,7 +126,7 @@ describe('page 26: the one "?" and Import (owner 15 Dec 2026)', () => {
     expect(helps.map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Operations']);
     fireEvent.click(helps[0]);
     const operationsHelp = await screen.findByRole('dialog', { name: 'About work-order operations' });
-    expect(operationsHelp).toHaveTextContent('Maintenance operations from the CMMS, linked to the stops they repaired.');
+    expect(operationsHelp).toHaveTextContent('Active repair = diagnosis, repair and functional test operations');
     expect(operationsHelp).toHaveTextContent('Mean active repair time (MTTR)');
     expect(operationsHelp).toHaveTextContent('oldest first');
     expect(operationsHelp.textContent).not.toMatch(/upsert|server|MQTT|gateway/i);

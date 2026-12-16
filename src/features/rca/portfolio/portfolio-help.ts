@@ -2,12 +2,10 @@ import { createElement, Fragment } from 'react';
 import type { RcaPortfolioCauseKind, RcaPortfolioView } from '@/api/v2/types/rca-portfolio';
 import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 import { basisSentence, valueBasisLabel } from '@/features/ux-kit/labels/value-basis';
-import { REALIZED_SCALING } from '../model/realized-difference';
 import { noCodeLabel } from './portfolio-model';
 
-const REALIZED_RULE = `Realized difference: per measure, what the baseline expected against what was observed, summed over each investigation’s latest evaluated action. ${REALIZED_SCALING} “fewer” or “less” means better than the baseline, “more” means worse; “As expected” when they are equal. It is a difference, not a rate per investigation: a short verification window gives small fractions (“0.01 fewer recurrences than expected”).`;
-const NOT_VERIFIABLE_RULE = 'Actions reading “Not enough evidence yet” are left out of the realized figure; “Not verifiable yet” when no verified figure is left.';
-const COUNT_RULE = 'Actions and Effectiveness count the actions of those investigations; “Not verified yet” is an action that is not cancelled and has no verdict; overdue = past its due day and still open.';
+const REALIZED_RULE = 'Realized difference = observed − expected (the baseline scaled to the verification window by run hours), per measure, summed over each investigation’s latest evaluated action; actions reading “Not enough evidence yet” are left out (“Not verifiable yet” when none is left).';
+const COUNT_RULE = 'Not verified yet = an action not cancelled and without a verdict. Overdue = past its due day and still open.';
 const CLAIMS_RULE = 'Claims in another currency are counted, never converted.';
 
 export interface PortfolioHelpInput {
@@ -22,14 +20,13 @@ export interface PortfolioHelpInput {
   withMoney: boolean;
 }
 
-/** The ranking rule: what a row is, its order, why rows are never added and what a row opens. */
+/** The ranking rule: what a row is, its order, and why rows are never added. */
 function rowsOf(kind: RcaPortfolioCauseKind): HelpSection {
   return {
     heading: 'How rows are built',
     lines: [
-      `Investigations opened in the window, grouped by the cause code of their ${kind} causes, most investigations first; those naming no such code form the “${noCodeLabel(kind)}” row.`,
-      'An investigation counts in every row of its codes, so rows are never added and there is no total.',
-      'A row opens RCA analysis filtered by its code; that list carries neither the window, the unit nor the cause kind, so it can list more, and older, investigations.',
+      `Investigations opened in the window, by the cause code of their ${kind} causes, most investigations first; none such → “${noCodeLabel(kind)}”.`,
+      'An investigation counts in the row of each of its codes, so rows are never added.',
     ],
   };
 }
@@ -37,7 +34,7 @@ function rowsOf(kind: RcaPortfolioCauseKind): HelpSection {
 /** The figures' rules: the report's note word for word first, then the counts and the realised difference. */
 function figuresOf({ note, withMoney }: PortfolioHelpInput): HelpSection {
   const noteLine = createElement('span', { 'data-testid': 'portfolio-note' }, note);
-  return { heading: 'How the figures fit together', lines: [noteLine, COUNT_RULE, REALIZED_RULE, NOT_VERIFIABLE_RULE, ...(withMoney ? [CLAIMS_RULE] : [])] };
+  return { heading: 'Formulas', lines: [noteLine, REALIZED_RULE, COUNT_RULE, ...(withMoney ? [CLAIMS_RULE] : [])] };
 }
 
 /** The window opened, then (money roles) the value basis and the basis sentence as sent. */
@@ -48,9 +45,9 @@ function dataBasisOf({ view, basis, windowText, withMoney }: PortfolioHelpInput)
 }
 
 /**
- * The one "?" of the cause portfolio (owner 14 Dec 2026: only a formula, a ranking rule or the data basis): how rows are
- * built, how the figures fit together (the report's note word for word, the counts, the realised difference and the D14
- * rule) and the data basis.
+ * The one "?" of the cause portfolio (owner 14–16 Dec 2026: only a formula, a ranking rule or the data basis, a few
+ * short lines): how rows are built, the formulas (the report's note word for word, the realised difference with the D14
+ * rule, the counts) and the data basis.
  */
 export function portfolioHelp(input: PortfolioHelpInput): CardHelpContent {
   return { eyebrow: 'Reliability', title: 'About the cause portfolio', sections: [rowsOf(input.kind), figuresOf(input), dataBasisOf(input)] };

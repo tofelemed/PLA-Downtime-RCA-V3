@@ -16,7 +16,8 @@ describe('page 24: knowledge base "?" (owner 14 Dec: data basis and rules only)'
     expect(help.title).toBe('About knowledge entries');
     expect(help.eyebrow).toBe('Knowledge base');
     expect(help.sections.map((section) => section.heading)).toEqual(['Data basis', 'Lesson status', 'Record quality']);
-    expect(wordsOf(help)).toContain('An entry is written, unpublished, when an investigation of this plant closes');
+    expect(wordsOf(help)).toContain('Written, unpublished, from the investigation’s own record when an investigation of this plant closes');
+    expect(wordsOf(help)).toContain('Verified practice = actions verified effective');
     expect(wordsOf(help)).toContain('root cause written 30 + problem statement 15');
   });
 
@@ -25,7 +26,7 @@ describe('page 24: knowledge base "?" (owner 14 Dec: data basis and rules only)'
     expect(help.title).toBe('About lessons from other plants');
     expect(help.eyebrow).toBe('Knowledge base');
     expect(help.sections.map((section) => section.heading)).toEqual(['Data basis', 'Lesson status']);
-    expect(wordsOf(help)).toContain('People, assets, investigations and events stay with that plant.');
+    expect(wordsOf(help)).toContain('its people, assets, investigations and events stay with that plant.');
   });
 
   it('no code words in either help', () => {

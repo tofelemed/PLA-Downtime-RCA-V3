@@ -9,7 +9,7 @@ export function TeamSummary() {
   const { rca } = useCaseWorkspace();
   const users = useUserNames();
   return (
-    <CaseCard title="Team" help={teamHelp('overview')}>
+    <CaseCard title="Team" help={teamHelp()}>
       <CaseFacts layout="stacked" testId="team-summary">
         <CaseFact label="Team lead">{rca.teamLeadId ? users.nameOf(rca.teamLeadId) : 'No team lead'}</CaseFact>
         <CaseFact label="Team members">{rca.teamMemberIds.length ? rca.teamMemberIds.map(users.nameOf).join(', ') : 'No team members yet.'}</CaseFact>

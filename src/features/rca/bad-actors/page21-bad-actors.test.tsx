@@ -223,7 +223,8 @@ describe('page 21: one card, one "?", one "!" (owner P01 D4; rulings 21.3, 21.4,
 describe('page 21: the table (owner 14 Dec 2026 shared table; rulings S7, 21.5–21.7)', () => {
   it('headings carry the unit and the currency; code and name in their own cells; cells print bare figures and keep their hints', async () => {
     await loaded();
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+    // long headings sit on two lines (owner 16 Dec 2026): their one-line name is the accessible name
+    expect(screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-label') ?? th.textContent)).toEqual([
       '#', 'Code', 'Asset', 'Approved lost quantity (t)', 'Approved value (USD)', 'Incidents', 'Unplanned downtime', 'Bad-actor trigger', 'Investigation', 'Investigate',
     ]);
     const value = screen.getAllByTestId('bad-actor-value')[0];

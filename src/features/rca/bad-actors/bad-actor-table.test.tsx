@@ -35,7 +35,7 @@ describe('bad-actor table (QA PLA M5 / M6, unit spacing)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('names failure modes from the dictionary, else in words; bare figures under headings that carry the unit (page 21 S7); the scroll box is a focusable region', async () => {
+  it('names failure modes from the dictionary, else in words; bare figures under headings that carry the unit (page 21 S7); a table that fits its card is no scroll region (owner 16 Dec 2026)', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
@@ -50,7 +50,7 @@ describe('bad-actor table (QA PLA M5 / M6, unit spacing)', () => {
     expect(screen.getAllByTestId('bad-actor-value')[0].textContent).toBe('4,200');
     expect(screen.getAllByText('28')[0].textContent).toBe('28');
     expect(screen.getByRole('columnheader', { name: 'Approved lost quantity (t)' })).toBeInTheDocument();
-    const region = screen.getByRole('region', { name: /Bad actors/ });
-    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(screen.queryByRole('region', { name: /Bad actors/ })).toBeNull();
+    expect(screen.getByText('Gearbox failure (dictionary)')).toHaveAttribute('title', 'Gearbox failure (dictionary)');
   });
 });

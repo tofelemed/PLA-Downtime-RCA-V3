@@ -5,39 +5,32 @@ import { evidencePackageHelp, newCaseHelp, similarHelp } from './new-case-help';
 const headings = (content: CardHelpContent) => content.sections.map((section) => section.heading);
 const words = (content: CardHelpContent) => JSON.stringify(content);
 
-const STANDALONE = 'The investigation starts as Draft. Link events, approved loss lines or work orders from it afterwards.';
 const LOSS_LINE = 'The new investigation is linked to the loss line, with its approved impact in the evidence package.';
-const EVENT = 'Add the event to an existing investigation or open a new one. The link stores the evidence package; it never codes the event or changes its loss.';
 const TWICE = 'Linking twice is harmless: an existing link is kept.';
 const STORED = 'Stored with the link: revisions, cause codes, trend window, recurrence and approved impact.';
 
-describe('page 20: the help of the three cards (rulings 5, 10, 11)', () => {
-  it('the Investigation help has the parts of its path', () => {
-    expect(headings(newCaseHelp('standalone'))).toEqual(['What it does', 'Fields', 'Who may open']);
-    expect(headings(newCaseHelp('lossLine'))).toEqual(['What it does', 'Fields', 'Starting from a loss line', 'Who may open']);
-    expect(headings(newCaseHelp('event'))).toEqual(['What it does', 'Fields', 'Starting from an event', 'Who may open']);
+/** The Investigation help, which a path must have. */
+const helpOf = (path: 'standalone' | 'lossLine' | 'event'): CardHelpContent => {
+  const help = newCaseHelp(path);
+  if (!help) throw new Error(`no help for ${path}`);
+  return help;
+};
+
+describe('page 20: the help of the cards (rulings 5, 10, 11; owner 16 Dec 2026: rules only, a few lines)', () => {
+  it('a plain new investigation has no "?" (no rule left); the loss-line and event paths keep their linking rules', () => {
+    expect(newCaseHelp('standalone')).toBeUndefined();
+    expect(headings(helpOf('lossLine'))).toEqual(['Rules']);
+    expect(headings(helpOf('event'))).toEqual(['Rules']);
+    expect(words(helpOf('lossLine'))).toContain(LOSS_LINE);
   });
 
-  it('the former header sentences and the link sentence, word for word', () => {
-    expect(words(newCaseHelp('standalone'))).toContain(STANDALONE);
-    expect(words(newCaseHelp('lossLine'))).toContain(LOSS_LINE);
-    expect(words(newCaseHelp('event'))).toContain(EVENT);
-    expect(words(newCaseHelp('event'))).toContain(TWICE);
-    expect(words(newCaseHelp('standalone'))).not.toContain(TWICE);
-  });
-
-  it('fields name the consequence class (Ask 1); the event path names the search and the link note', () => {
-    const fields = (path: 'standalone' | 'event') => newCaseHelp(path).sections[1].terms?.map((term) => term.term) ?? [];
-    expect(fields('standalone')).toEqual(['Title', 'Problem statement', 'Priority', 'Target close date', 'Unit', 'Consequence class', 'Template']);
-    expect(fields('event')).toEqual([
-      'Title', 'Problem statement', 'Priority', 'Target close date', 'Unit', 'Consequence class', 'Template', 'New or existing', 'Find the investigation', 'Why this link',
-    ]);
-    expect(words(newCaseHelp('event'))).toContain('reopen it before linking');
-  });
-
-  it('who may open names the writers and the independent closure approver', () => {
-    expect(words(newCaseHelp('standalone'))).toContain('Reliability engineers and manager approvers');
-    expect(words(newCaseHelp('standalone'))).toContain('cannot later approve its closure');
+  it('the event path: the search rule, the closed-investigation rule, the evidence package and the repeat link', () => {
+    const event = words(helpOf('event'));
+    expect(event).toContain('same asset, same reason, within ±7 days of the event');
+    expect(event).toContain('A closed investigation cannot take a link.');
+    expect(event).toContain('it never codes the event or changes its loss');
+    expect(event).toContain(TWICE);
+    expect(helpOf('event').sections[0].lines).toHaveLength(2);
   });
 
   it('the evidence package help keeps the former description and states the recurrence rule', () => {
@@ -58,16 +51,14 @@ describe('page 20: the help of the three cards (rulings 5, 10, 11)', () => {
   });
 
   it('titles are in sentence case and no help says "server"', () => {
-    const all = [newCaseHelp('standalone'), newCaseHelp('lossLine'), newCaseHelp('event'), evidencePackageHelp(), similarHelp()];
-    expect(all.map((content) => content.title)).toEqual([
-      'About new investigations', 'About new investigations', 'About new investigations', 'About the evidence package', 'About similar past investigations',
-    ]);
+    const all = [helpOf('lossLine'), helpOf('event'), evidencePackageHelp(), similarHelp()];
+    expect(all.map((content) => content.title)).toEqual(['Linking rules', 'Linking rules', 'About the evidence package', 'About similar past investigations']);
     for (const content of all) expect(words(content)).not.toMatch(/server/i);
   });
 
   it('the eyebrow is the page title of the path', () => {
-    expect(newCaseHelp('standalone').eyebrow).toBe('New investigation');
-    expect(newCaseHelp('event').eyebrow).toBe('Investigate an event');
+    expect(helpOf('lossLine').eyebrow).toBe('New investigation');
+    expect(helpOf('event').eyebrow).toBe('Investigate an event');
     expect(evidencePackageHelp().eyebrow).toBe('Investigate an event');
   });
 });

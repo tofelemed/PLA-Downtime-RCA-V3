@@ -27,28 +27,20 @@ export const THRESHOLDS_HELP =
   "Each action's thresholds are frozen when its verification is planned; the note under the residual risk says when today's RCA policy asks for other ones.";
 
 /**
- * The Workflow card's help (page 19 rulings 8, 13–15): the old ⓘ word for word, the moves and who makes them, the
- * approver's independence, the frozen verdict and the run-hour note.
+ * The Workflow card's "?" (owner 16 Dec 2026: rules only, a few short lines): what each move needs, the approver's
+ * independence, what is frozen and when.
  */
 export const WORKFLOW_HELP: CardHelpContent = {
-  title: 'About the workflow',
+  title: 'Workflow rules',
   sections: [
-    { heading: 'What it shows', text: 'Investigation → monitoring of the actions → closure approval. SuperAdmin may approve their own investigation; other approvers must be independent.' },
     {
       heading: 'Moves',
-      terms: [
-        { term: 'Start, analyse, go back', text: 'Draft → In progress → Analysis, and back: reliability engineers and manager approvers.' },
-        { term: 'Accept the investigation', text: 'The accept checks listed in the card must be met; the team is locked from then on and the actions are monitored.' },
-        { term: 'Request closure', text: 'Actions done with evidence or cancelled, effectiveness verified, residual risk written; the verdict is frozen.' },
-        {
-          term: 'Approve, reject, reopen',
-          text: 'An independent manager approver, never the creator, the team lead, a team member, the closure requester or a past investigator. Rejecting and reopening need a reason.',
-        },
+      lines: [
+        'Accept: the accept checks in the card are met; the team is locked.',
+        'Request closure: actions done with evidence or cancelled, effectiveness verified, residual risk written; the verdict is frozen.',
+        'Approve, reject, reopen: an independent manager approver (never the creator, lead, a member, the closure requester or a past investigator); SuperAdmin may decide alone, marked self-decided. Reject and reopen need a reason.',
+        "Each action's thresholds are frozen when its verification is planned.",
       ],
     },
-    { heading: 'Effectiveness', text: EFFECTIVENESS_HELP },
-    { heading: 'Residual risk', text: RESIDUAL_RISK_HINT },
-    { heading: 'Reason', text: 'Required to go back, reject or reopen: say why, in a sentence.' },
-    { heading: 'Thresholds', text: THRESHOLDS_HELP },
   ],
 };
