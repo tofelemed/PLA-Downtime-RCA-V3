@@ -183,7 +183,7 @@ describe('the Outcome card, on Overview since owner P03 D8 (ruling 41, F3b, D14)
     const help = within(await screen.findByRole('dialog')).getByTestId('card-help-body');
     expect(help).toHaveTextContent('Three figures, never added up');
     expect(help).toHaveTextContent('Approved plan lines of approved periods.');
-    expect(help).toHaveTextContent('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
+    expect(help).toHaveTextContent('expected = the baseline scaled to that window by run hours');
     expect(help).toHaveTextContent('Not verifiable yet');
   });
 
